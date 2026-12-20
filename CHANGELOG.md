@@ -1,5 +1,5 @@
 
- * Bundle `etc` resources in presets for OpenCV ([pull #1833](https://github.com/bytedeco/javacpp-presets/pull/1833))
+ * Bundle `etc` resources in presets for OpenCV ([pull #1836](https://github.com/bytedeco/javacpp-presets/pull/1836))
  * Add `torch::data::DataLoaderOptions::timeout` setter in presets for PyTorch ([pull #1833](https://github.com/bytedeco/javacpp-presets/pull/1833))
  * Add `PyRef` helper class to release references with try-with-resources in presets for CPython ([issue #1825](https://github.com/bytedeco/javacpp-presets/issues/1825))
  * Enable AVIF support in presets for OpenCV ([pull #1830](https://github.com/bytedeco/javacpp-presets/pull/1830))
