@@ -1,4 +1,5 @@
 
+ * Add `torch::data::DataLoaderOptions::timeout` setter in presets for PyTorch ([pull #1833](https://github.com/bytedeco/javacpp-presets/pull/1833))
  * Add `PyRef` helper class to release references with try-with-resources in presets for CPython ([issue #1825](https://github.com/bytedeco/javacpp-presets/issues/1825))
  * Enable AVIF support in presets for OpenCV ([pull #1830](https://github.com/bytedeco/javacpp-presets/pull/1830))
  * Add presets for the Blosc2 3.6.2 compression library, including Blosc1 chunk format support for N5 and Zarr ([pull #1828](https://github.com/bytedeco/javacpp-presets/pull/1828))
