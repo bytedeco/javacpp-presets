@@ -1,4 +1,5 @@
 
+ * Add `PyRef` helper class to release references with try-with-resources in presets for CPython ([issue #1825](https://github.com/bytedeco/javacpp-presets/issues/1825))
  * Enable AVIF support in presets for OpenCV ([pull #1830](https://github.com/bytedeco/javacpp-presets/pull/1830))
  * Add presets for the Blosc2 3.6.2 compression library, including Blosc1 chunk format support for N5 and Zarr ([pull #1828](https://github.com/bytedeco/javacpp-presets/pull/1828))
  * Add `windows-arm64` builds for FFmpeg, OpenBLAS, CPython, NumPy, CUDA, NVIDIA Video Codec SDK, OpenCL, PyTorch, TensorRT, ONNX, ONNX Runtime ([pull #1826](https://github.com/bytedeco/javacpp-presets/pull/1826), [pull #1827](https://github.com/bytedeco/javacpp-presets/pull/1827), [pull #1829](https://github.com/bytedeco/javacpp-presets/pull/1829))
