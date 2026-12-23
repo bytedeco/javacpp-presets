@@ -2377,6 +2377,16 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
                    "@Namespace(\"at\") public static native @ByVal @Name(\"make_generator<at::CPUGeneratorImpl,uint64_t>\") Generator make_generator_cpu(@Cast(\"uint64_t&&\") long seed_in);"
                ))
                .put(new Info("c10::TensorOptions::TensorOptions<c10::Device>").javaNames("XXX"))
+               .put(new Info("c10::TensorOptions::memory_format(std::optional<c10::MemoryFormat>)").javaText(
+                   "public native @ByVal @NoException(true) TensorOptions memory_format(\n      @ByVal MemoryFormatOptional memory_format);\n\n" +
+                   "/** Same as the setters taking {@code Optional} values, for values that are always present. */\n" +
+                   "public native @ByVal @NoException(true) TensorOptions device(@ByVal Device device);\n" +
+                   "public native @ByVal @NoException(true) TensorOptions dtype(@ByVal TypeMeta dtype);\n" +
+                   "public native @ByVal @NoException(true) TensorOptions dtype(ScalarType dtype);\n" +
+                   "public native @ByVal @NoException(true) TensorOptions layout(@ByVal Layout layout);\n" +
+                   "public native @ByVal @NoException(true) TensorOptions requires_grad(@Cast(\"bool\") boolean requires_grad);\n" +
+                   "public native @ByVal @NoException(true) TensorOptions pinned_memory(@Cast(\"bool\") boolean pinned_memory);\n" +
+                   "public native @ByVal @NoException(true) TensorOptions memory_format(MemoryFormat memory_format);"))
         ;
 
         for (String[] t : new String[][]{
