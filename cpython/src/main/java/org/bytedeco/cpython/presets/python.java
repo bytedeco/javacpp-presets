@@ -303,7 +303,7 @@ public class python implements InfoMapper {
                              "_PyObject_CallOneArg", "_PyObject_CallMethodNoArgs", "_PyObject_CallMethodOneArg", "_PyObject_LookupSpecial", "_PyTZINFO_HEAD",
                              "_PyDateTime_TIMEHEAD", "_PyDateTime_DATETIMEHEAD", "PyDateTime_IMPORT", "PyDateTime_TimeZone_UTC",
                              "PyStructSequence_SET_ITEM", "PyStructSequence_GET_ITEM", "Py_PACK_FULL_VERSION", "Py_PACK_VERSION", "_Py_FALLTHROUGH",
-                             "_Py_NO_SANITIZE_MEMORY", "_Py_NO_SANITIZE_ADDRESS", "_Py_NO_SANITIZE_THREAD", "_Py_NO_SANITIZE_UNDEFINED",
+                             "_Py_NO_SANITIZE_MEMORY", "_Py_NO_SANITIZE_FUNCTION", "_Py_NO_SANITIZE_ADDRESS", "_Py_NO_SANITIZE_THREAD", "_Py_NO_SANITIZE_UNDEFINED",
                              "_Py_thread_local", "_Py_STDC_VERSION", "_Py_PACK_VERSION", "PyMutex_Lock", "PyMutex_Unlock", "PyMutex_IsLocked",
                              "_PyObject_Dump", "_PyABIInfo_DEFAULT").cppTypes().annotations())
 

@@ -187,12 +187,12 @@ public static final int PY_RELEASE_LEVEL_FINAL =  0xF;     /* Serial should be 0
 /*--start constants--*/
 public static final int PY_MAJOR_VERSION =        3;
 public static final int PY_MINOR_VERSION =        15;
-public static final int PY_MICRO_VERSION =        2;
+public static final int PY_MICRO_VERSION =        3;
 public static final int PY_RELEASE_LEVEL =        PY_RELEASE_LEVEL_FINAL;
 public static final int PY_RELEASE_SERIAL =       0;
 
 /* Version as a string */
-public static final String PY_VERSION =              "3.15.2";
+public static final String PY_VERSION =              "3.15.3";
 /*--end constants--*/
 
 
@@ -2330,6 +2330,10 @@ public static final int _Py_HAVE_PR_SET_VMA_ANON_NAME = 1;
 /* Define if you have the 'strerror_r' function. */
 public static final int _Py_HAVE_STRERROR_R = 1;
 
+/* Define if pthread_getattr_np under-reports the main thread's stack size
+   (musl behaviour). */
+/* #undef _Py_HAVE_UNRELIABLE_PTHREAD_GETATTR_NP */
+
 /* Thread stack size set by the linker (in bytes). */
 /* #undef _Py_LINKER_THREAD_STACK_SIZE */
 
@@ -2428,6 +2432,13 @@ public static final int __BSD_VISIBLE = 1;
 // #endif
 // #if UCHAR_MAX != 255
 // #  error "Python's source code assumes C's unsigned char is an 8-bit type"
+// #endif
+
+// _Py_STDC_VERSION: the version of the C standard.
+// gh-160208: The C++ standard allows __STDC_VERSION__ to be defined to an
+// arbitrary value, which means we can't use __STDC_VERSION__ on C++.
+// #if defined(__STDC_VERSION__) && !defined(__cplusplus)
+// #  define _Py_STDC_VERSION __STDC_VERSION__
 // #endif
 
 
@@ -2899,7 +2910,7 @@ public static final int Py_CAN_START_THREADS = 1;
 // #ifdef WITH_THREAD
 // #  ifdef thread_local
 // #    define _Py_thread_local thread_local
-// #  elif _Py_STDC_VERSION >= 201112L && !defined(__STDC_NO_THREADS__)
+// #  elif defined(_Py_STDC_VERSION) && _Py_STDC_VERSION >= 201112L && !defined(__STDC_NO_THREADS__)
 // #    define _Py_thread_local _Thread_local
 // #  elif defined(_MSC_VER)  /* AKA NT_THREADS */
 // #    define _Py_thread_local __declspec(thread)
@@ -2958,6 +2969,11 @@ public static final int Py_CAN_START_THREADS = 1;
 // #  define _Py_TYPEOF(expr) __typeof__(expr)
 // #endif
 
+// #ifdef _Py_TESTCEXT_NO_TYPEOF
+   // Exercise fallback implementations in test_cext.
+// #  undef _Py_TYPEOF
+// #endif
+
 
 /* A convenient way for code to know if sanitizers are enabled. */
 // #if defined(__has_feature)
@@ -2980,6 +2996,9 @@ public static final int Py_CAN_START_THREADS = 1;
 // #      define _Py_THREAD_SANITIZER
 // #      define _Py_NO_SANITIZE_THREAD __attribute__((no_sanitize_thread))
 // #    endif
+// #  endif
+// #  if __has_feature(undefined_behavior_sanitizer)
+// #    define _Py_NO_SANITIZE_FUNCTION __attribute__((no_sanitize("function")))
 // #  endif
 // #elif defined(__GNUC__)
 // #  if defined(__SANITIZE_ADDRESS__)
@@ -3004,6 +3023,9 @@ public static final int Py_CAN_START_THREADS = 1;
 // #endif
 // #ifndef _Py_NO_SANITIZE_MEMORY
 // #  define _Py_NO_SANITIZE_MEMORY
+// #endif
+// #ifndef _Py_NO_SANITIZE_FUNCTION
+// #  define _Py_NO_SANITIZE_FUNCTION
 // #endif
 // #ifndef _Py_MSAN_UNPOISON
 // #  define _Py_MSAN_UNPOISON(PTR, SIZE)
@@ -3090,13 +3112,6 @@ public static final int Py_CAN_START_THREADS = 1;
 // #ifndef Py_PYMACRO_H
 // #define Py_PYMACRO_H
 
-// _Py_STDC_VERSION: the version of the C standard.
-// gh-160208: The C++ standard allows __STDC_VERSION__ to be defined to an
-// arbitrary value, which means we can't use __STDC_VERSION__ on C++.
-// #if !defined(__cplusplus) && defined(__STDC_VERSION__)
-// #  define _Py_STDC_VERSION __STDC_VERSION__
-// #endif
-
 // gh-91782: On FreeBSD 12, if the _POSIX_C_SOURCE and _XOPEN_SOURCE macros are
 // defined, <sys/cdefs.h> disables C11 support and <assert.h> does not define
 // the static_assert() macro.
@@ -3114,7 +3129,7 @@ public static final int Py_CAN_START_THREADS = 1;
 // behaviour. So only define if building as C, not C++ (if __cplusplus is
 // not defined), and only for C11-17.
 // #if !defined(static_assert) && (defined(__GNUC__) || defined(__clang__))
-//      && !defined(_Py_STDC_VERSION)
+//      && defined(_Py_STDC_VERSION)
 //      && _Py_STDC_VERSION >= 201112L && _Py_STDC_VERSION <= 201710L
 // #  define static_assert _Static_assert
 // #endif
@@ -5000,20 +5015,28 @@ public static final int _Py_ATTR_CACHE_UNUSED = (30000);
  * not the same type than 'src': any pointer type is accepted for 'src'.
  */
 // #ifdef _Py_TYPEOF
+// #define Py_SETREF(dst, src)
+//     do {
+//         _Py_TYPEOF(&(dst)) _tmp_dst_ptr = &(dst);
+//         _Py_TYPEOF(dst) _tmp_old_dst = (*_tmp_dst_ptr);
+//         *_tmp_dst_ptr = (src);
+//         Py_DECREF(_PyObject_CAST(_tmp_old_dst));
+//     } while (0)
 // #elif defined(__cplusplus) && (__cplusplus >= 201103L ||  _MSVC_LANG >= 201103L)
 // #define Py_SETREF(dst, src)
 //     do {
 //         auto _tmp_dst_ptr = &(dst);
 //         auto _tmp_old_dst = (*_tmp_dst_ptr);
 //         *_tmp_dst_ptr = (src);
-//         Py_DECREF(_tmp_old_dst);
+//         Py_DECREF(_PyObject_CAST(_tmp_old_dst));
 //     } while (0)
 // #else
 // #define Py_SETREF(dst, src)
 //     do {
 //         PyObject **_tmp_dst_ptr = _Py_CAST(PyObject**, &(dst));
-//         PyObject *_tmp_old_dst = (*_tmp_dst_ptr);
+//         PyObject *_tmp_old_dst;
 //         PyObject *_tmp_src = _PyObject_CAST(src);
+//         memcpy(&_tmp_old_dst, _tmp_dst_ptr, sizeof(PyObject*));
 //         memcpy(_tmp_dst_ptr, &_tmp_src, sizeof(PyObject*));
 //         Py_DECREF(_tmp_old_dst);
 //     } while (0)
@@ -5023,20 +5046,28 @@ public static final int _Py_ATTR_CACHE_UNUSED = (30000);
  * Py_DECREF().
  */
 // #ifdef _Py_TYPEOF
+// #define Py_XSETREF(dst, src)
+//     do {
+//         _Py_TYPEOF(&(dst)) _tmp_dst_ptr = &(dst);
+//         _Py_TYPEOF(dst) _tmp_old_dst = (*_tmp_dst_ptr);
+//         *_tmp_dst_ptr = (src);
+//         Py_XDECREF(_PyObject_CAST(_tmp_old_dst));
+//     } while (0)
 // #elif defined(__cplusplus) && (__cplusplus >= 201103L ||  _MSVC_LANG >= 201103L)
 // #define Py_XSETREF(dst, src)
 //     do {
 //         auto _tmp_dst_ptr = &(dst);
 //         auto _tmp_old_dst = (*_tmp_dst_ptr);
 //         *_tmp_dst_ptr = (src);
-//         Py_XDECREF(_tmp_old_dst);
+//         Py_XDECREF(_PyObject_CAST(_tmp_old_dst));
 //     } while (0)
 // #else
 // #define Py_XSETREF(dst, src)
 //     do {
 //         PyObject **_tmp_dst_ptr = _Py_CAST(PyObject**, &(dst));
-//         PyObject *_tmp_old_dst = (*_tmp_dst_ptr);
+//         PyObject *_tmp_old_dst;
 //         PyObject *_tmp_src = _PyObject_CAST(src);
+//         memcpy(&_tmp_old_dst, _tmp_dst_ptr, sizeof(PyObject*));
 //         memcpy(_tmp_dst_ptr, &_tmp_src, sizeof(PyObject*));
 //         Py_XDECREF(_tmp_old_dst);
 //     } while (0)
@@ -5325,12 +5356,11 @@ they can have object code that is not dependent on Python compilation flags.
 // #endif  // Py_GIL_DISABLED
 // #endif  // Py_LIMITED_API
 
-// #if (defined(Py_LIMITED_API) && (Py_LIMITED_API+0 >= 0x030c0000 || defined(Py_REF_DEBUG)))
-//     || defined(_Py_OPAQUE_PYOBJECT)
-// Stable ABI implements Py_DECREF() as a function call on limited C API
-// version 3.12 and newer, abi3t, and on Python built in debug mode.
-// _Py_DecRef() was added to Python 3.10.0a7, use Py_DecRef() on older versions.
-// Py_DecRef() accepts NULL whereas _Py_DecRef() doesn't.
+// #if defined(Py_LIMITED_API) || defined(_Py_OPAQUE_PYOBJECT)
+// gh-158401: The stable ABI now implements Py_DECREF() as a function call
+// on all limited C API versions. _Py_DecRef() was added to Python 3.10.0a7,
+// use Py_DecRef() on older versions. Py_DecRef() accepts NULL, whereas
+// _Py_DecRef() doesn't.
 @NoException public static native void Py_DECREF(PyObject op);
 
 // #elif defined(Py_GIL_DISABLED) && defined(Py_REF_DEBUG)
@@ -5395,6 +5425,15 @@ they can have object code that is not dependent on Python compilation flags.
  * __cplusplus is 199711L unless the /Zc:__cplusplus flag is used.
  */
 // #ifdef _Py_TYPEOF
+// #define Py_CLEAR(op)
+//     do {
+//         _Py_TYPEOF(&(op)) _tmp_op_ptr = &(op);
+//         _Py_TYPEOF(op) _tmp_old_op = (*_tmp_op_ptr);
+//         if (_tmp_old_op != _Py_NULL) {
+//             *_tmp_op_ptr = _Py_NULL;
+//             Py_DECREF(_PyObject_CAST(_tmp_old_op));
+//         }
+//     } while (0)
 // #elif defined(__cplusplus) && (__cplusplus >= 201103L ||  _MSVC_LANG >= 201103L)
 // #define Py_CLEAR(op)
 //     do {
@@ -5402,14 +5441,15 @@ they can have object code that is not dependent on Python compilation flags.
 //         auto _tmp_old_op = (*_tmp_op_ptr);
 //         if (_tmp_old_op != _Py_NULL) {
 //             *_tmp_op_ptr = _Py_NULL;
-//             Py_DECREF(_tmp_old_op);
+//             Py_DECREF(_PyObject_CAST(_tmp_old_op));
 //         }
 //     } while (0)
 // #else
 // #define Py_CLEAR(op)
 //     do {
 //         PyObject **_tmp_op_ptr = _Py_CAST(PyObject**, &(op));
-//         PyObject *_tmp_old_op = (*_tmp_op_ptr);
+//         PyObject *_tmp_old_op;
+//         memcpy(&_tmp_old_op, _tmp_op_ptr, sizeof(PyObject*));
 //         if (_tmp_old_op != _Py_NULL) {
 //             PyObject *_null_ptr = _Py_NULL;
 //             memcpy(_tmp_op_ptr, &_null_ptr, sizeof(PyObject*));
