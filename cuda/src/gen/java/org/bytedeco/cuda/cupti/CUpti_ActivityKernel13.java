@@ -285,6 +285,7 @@ public class CUpti_ActivityKernel13 extends Pointer {
 
   /**
    * The ID of the HW channel on which the kernel is launched.
+   * This field would be CUPTI_INVALID_CHANNEL_ID if the \ref isDeviceLaunched is set to 1.
    */
   public native @Cast("uint32_t") int channelID(); public native CUpti_ActivityKernel13 channelID(int setter);
 

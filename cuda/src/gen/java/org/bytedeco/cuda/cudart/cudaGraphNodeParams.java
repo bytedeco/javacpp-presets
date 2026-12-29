@@ -52,6 +52,8 @@ public class cudaGraphNodeParams extends Pointer {
         public native @ByRef @Name("free") cudaMemFreeNodeParams _free(); public native cudaGraphNodeParams _free(cudaMemFreeNodeParams setter);
         /** Conditional node parameters. */
         public native @ByRef cudaConditionalNodeParams conditional(); public native cudaGraphNodeParams conditional(cudaConditionalNodeParams setter);
+        /** Batch memcpy node parameters. */
+        public native @ByRef cudaMemcpyBatchNodeParams memcpyBatch(); public native cudaGraphNodeParams memcpyBatch(cudaMemcpyBatchNodeParams setter);
 
     /** Reserved bytes. Must be zero. */
     public native long reserved2(); public native cudaGraphNodeParams reserved2(long setter);

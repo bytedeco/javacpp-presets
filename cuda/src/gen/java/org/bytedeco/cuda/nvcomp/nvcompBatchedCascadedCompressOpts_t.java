@@ -12,7 +12,6 @@ import static org.bytedeco.cuda.global.cudart.*;
 
 import static org.bytedeco.cuda.global.nvcomp.*;
 
-// #endif
 
 /**
  * \brief Cascaded compression options for the low-level API
@@ -36,32 +35,23 @@ public class nvcompBatchedCascadedCompressOpts_t extends Pointer {
     }
 
   /**
-   * \brief The size of each internal chunk of data to decompress independently with
+   * \brief Options that may also be provided during decompression to improve
+   * performance.
+   */
+  public native @ByRef nvcompCascadedCommonOpts_t common_opts(); public native nvcompBatchedCascadedCompressOpts_t common_opts(nvcompCascadedCommonOpts_t setter);
+  /**
+   * \brief Mask of fine-grained encodings to consider.
+   */
+  public native @Cast("uint64_t") long fine_grained_encoding_flags(); public native nvcompBatchedCascadedCompressOpts_t fine_grained_encoding_flags(long setter);
+  /**
+   * \brief Balances compression throughput and compression ratio.
    *
-   * Cascaded compression. The value should be in the range of [512, 16384]
-   * depending on the datatype of the input and the shared memory size of
-   * the GPU being used.  This is not the size of chunks passed into the API.
-   * Recommended size is 4096.
-   *
-   * \note Not currently used and a default of 4096 is just used.
+   * In asymmetric mode, higher levels consider more optional encoding stages.
+   * The current maximum useful level is 7, or 3 when only Delta is enabled.
+   * Higher values select the highest supported level. Symmetric mode currently
+   * ignores this option. The default is 3.
    */
-  public native @Cast("size_t") long internal_chunk_bytes(); public native nvcompBatchedCascadedCompressOpts_t internal_chunk_bytes(long setter);
-  /**
-   * \brief The datatype used to define the bit-width for compression
-   */
-  public native @Cast("nvcompType_t") int type(); public native nvcompBatchedCascadedCompressOpts_t type(int setter);
-  /**
-   * \brief The number of Run Length Encodings to perform.
-   */
-  public native int num_RLEs(); public native nvcompBatchedCascadedCompressOpts_t num_RLEs(int setter);
-  /**
-   * \brief The number of Delta Encodings to perform.
-   */
-  public native int num_deltas(); public native nvcompBatchedCascadedCompressOpts_t num_deltas(int setter);
-  /**
-   * \brief Whether or not to bitpack the final layers.
-   */
-  public native int use_bp(); public native nvcompBatchedCascadedCompressOpts_t use_bp(int setter);
+  public native @Cast("uint8_t") byte compression_level(); public native nvcompBatchedCascadedCompressOpts_t compression_level(byte setter);
   /**
    * \brief These bytes are unused and must be zeroed. This ensures
    *        compatibility if additional fields are added in the future.

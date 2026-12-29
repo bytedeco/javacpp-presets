@@ -98,9 +98,9 @@ public class cublas extends org.bytedeco.cuda.presets.cublas {
 // #endif /* __cplusplus */
 
 public static final int CUBLAS_VER_MAJOR = 13;
-public static final int CUBLAS_VER_MINOR = 8;
+public static final int CUBLAS_VER_MINOR = 11;
 public static final int CUBLAS_VER_PATCH = 0;
-public static final int CUBLAS_VER_BUILD = 4;
+public static final int CUBLAS_VER_BUILD = 59;
 public static final int CUBLAS_VERSION = (CUBLAS_VER_MAJOR * 10000 + CUBLAS_VER_MINOR * 100 + CUBLAS_VER_PATCH);
 
 /* CUBLAS status type returns */
@@ -13553,6 +13553,9 @@ public static final int
    * scaling factor.
    */
   CUBLASLT_MATMUL_MATRIX_SCALE_PER_BATCH_SCALAR_32F = 6,
+  /** Scaling factors are tensors that contain a dedicated scaling factor stored as an 8-bit CUDA_R_8F_UE5M3 value for
+   * each 16-element block in the innermost dimension of the corresponding data tensor. Rubin-class GPUs only. */
+  CUBLASLT_MATMUL_MATRIX_SCALE_VEC16_UE5M3 = 8,
   /** Scaling factors are tensors of packed CUDA_R_8U (UE8M0) values in a simple column-major layout.
    * Four E8M0 exponents covering consecutive 128-element K-blocks are packed into one uint32.
    * The uint32 elements are stored M-major (for A) or N-major (for B) with shape
@@ -14903,7 +14906,17 @@ public static final int
    *
    * uint32_t, default: 0
    */
-  CUBLASLT_MATMUL_PREF_GROUPED_DESC_D_AVERAGE_COLS = 15;
+  CUBLASLT_MATMUL_PREF_GROUPED_DESC_D_AVERAGE_COLS = 15,
+
+  /** Experimental: A and B are the same matrix (same device pointer, leading dimension and batch stride, or the
+   * same pointer array). A hint for cublasLtMatmulAlgoGetHeuristic(), which has no operand pointers. It lets the
+   * heuristic choose kernels that exploit the symmetric product and never changes the result. cublasLtMatmul()
+   * derives it from the pointers and returns CUBLAS_STATUS_NOT_SUPPORTED when it runs an algorithm obtained with
+   * this hint on a B that is not A.
+   *
+   * int32_t, default: 0
+   */
+  CUBLASLT_MATMUL_PREF_A_EQUALS_B = 16;
 
 /** Internal. Do not use directly.
  */

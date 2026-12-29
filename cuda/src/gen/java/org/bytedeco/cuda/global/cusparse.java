@@ -83,12 +83,12 @@ public class cusparse extends org.bytedeco.cuda.presets.cusparse {
 //##############################################################################
 
 public static final int CUSPARSE_VER_MAJOR = 12;
-public static final int CUSPARSE_VER_MINOR = 8;
-public static final int CUSPARSE_VER_PATCH = 6;
-public static final int CUSPARSE_VER_BUILD = 72;
+public static final int CUSPARSE_VER_MINOR = 9;
+public static final int CUSPARSE_VER_PATCH = 8;
+public static final int CUSPARSE_VER_BUILD = 2;
 public static final int CUSPARSE_VERSION = (CUSPARSE_VER_MAJOR * 1000 + 
                           CUSPARSE_VER_MINOR *  100 + 
-                          CUSPARSE_VER_PATCH);
+        CUSPARSE_VER_PATCH);
 
 // #############################################################################
 // # BASIC MACROS
@@ -10080,7 +10080,21 @@ public static native @Cast("cusparseStatus_t") int cusparseBsrSetStridedBatch(@C
 /** enum cusparseSpMatAttribute_t */
 public static final int
     CUSPARSE_SPMAT_FILL_MODE = 0,
-    CUSPARSE_SPMAT_DIAG_TYPE = 1;
+    CUSPARSE_SPMAT_DIAG_TYPE = 1,
+    CUSPARSE_SPMAT_STORAGE = 2,
+    CUSPARSE_SPMAT_SYMMETRY_TYPE = 3;
+
+/** enum cusparseSpMatStorage_t */
+public static final int
+    CUSPARSE_STORE_FULL  = 0,
+    CUSPARSE_STORE_LOWER = 1,
+    CUSPARSE_STORE_UPPER = 2;
+
+/** enum cusparseSymmetryType_t */
+public static final int
+    CUSPARSE_GENERAL   = 0,
+    CUSPARSE_SYMMETRIC = 1,
+    CUSPARSE_HERMITIAN = 2;
 
 public static native @Cast("cusparseStatus_t") int cusparseSpMatGetAttribute(@Cast("cusparseConstSpMatDescr_t") cusparseSpMatDescr spMatDescr,
                           @Cast("cusparseSpMatAttribute_t") int attribute,
@@ -10640,6 +10654,67 @@ public static native @Cast("cusparseStatus_t") int cusparseSpMV_preprocess(cuspa
                         Pointer externalBuffer);
 
 // #############################################################################
+// # SPARSE MATRIX-VECTOR MULTIPLICATION - GENERIC DESCRIPTOR API
+// #############################################################################
+// #ifdef CUSPARSE_ENABLE_EXPERIMENTAL_API
+
+/** enum cusparseApiParam_t */
+public static final int
+    CUSPARSE_PARAM_OP     = 0,
+    CUSPARSE_PARAM_ALG    = 1,
+    CUSPARSE_PARAM_BUFFER = 2;
+// Targeting ../cusparse/cusparseSpMVDescr.java
+
+
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMV_createDescr(@ByPtrPtr cusparseSpMVDescr descr);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMV_destroyDescr(cusparseSpMVDescr descr);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMVDescrSetParam(cusparseSpMVDescr descr,
+                          @Cast("cusparseApiParam_t") int param,
+                          Pointer data,
+                          @Cast("size_t") long dataSize);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMVDescrGetParam(cusparseSpMVDescr descr,
+                          @Cast("cusparseApiParam_t") int param,
+                          Pointer data,
+                          @Cast("size_t") long dataSize);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMVGeneric(cusparseContext handle,
+                    @Const Pointer alpha,
+                    @Cast("cusparseConstSpMatDescr_t") cusparseSpMatDescr matA,
+                    @Cast("cusparseConstDnVecDescr_t") cusparseDnVecDescr vecX,
+                    @Const Pointer beta,
+                    @Cast("cusparseConstDnVecDescr_t") cusparseDnVecDescr vecY,
+                    @Cast("cusparseDnVecDescr_t") cusparseDnVecDescr vecZ,
+                    @Cast("cudaDataType") int computeType,
+                    cusparseSpMVDescr descr);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMVGeneric_bufferSize(cusparseContext handle,
+                               @Const Pointer alpha,
+                               @Cast("cusparseConstSpMatDescr_t") cusparseSpMatDescr matA,
+                               @Cast("cusparseConstDnVecDescr_t") cusparseDnVecDescr vecX,
+                               @Const Pointer beta,
+                               @Cast("cusparseConstDnVecDescr_t") cusparseDnVecDescr vecY,
+                               @Cast("cusparseDnVecDescr_t") cusparseDnVecDescr vecZ,
+                               @Cast("cudaDataType") int computeType,
+                               cusparseSpMVDescr descr,
+                               @Cast("size_t*") SizeTPointer bufferSize);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMVGeneric_preprocess(cusparseContext handle,
+                               @Const Pointer alpha,
+                               @Cast("cusparseConstSpMatDescr_t") cusparseSpMatDescr matA,
+                               @Cast("cusparseConstDnVecDescr_t") cusparseDnVecDescr vecX,
+                               @Const Pointer beta,
+                               @Cast("cusparseConstDnVecDescr_t") cusparseDnVecDescr vecY,
+                               @Cast("cusparseDnVecDescr_t") cusparseDnVecDescr vecZ,
+                               @Cast("cudaDataType") int computeType,
+                               cusparseSpMVDescr descr);
+
+// #endif // defined(CUSPARSE_ENABLE_EXPERIMENTAL_API)
+
+// #############################################################################
 // # SPARSE MATRIX-VECTOR MULTIPLICATION - CUSTOM EPILOGUE
 // #############################################################################
 // #ifdef CUSPARSE_ENABLE_EXPERIMENTAL_API
@@ -10704,6 +10779,63 @@ public static native @Cast("cusparseStatus_t") int cusparseSpMVOp(cusparseContex
                @Cast("cusparseConstDnVecDescr_t") cusparseDnVecDescr vecX,
                @Cast("cusparseConstDnVecDescr_t") cusparseDnVecDescr vecY,
                @Cast("cusparseDnVecDescr_t") cusparseDnVecDescr vecZ);
+// Targeting ../cusparse/cusparseSpMatPointers_t.java
+
+
+// Targeting ../cusparse/cusparseSpMatSizes_t.java
+
+
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMatGetSizes(@Cast("cusparseConstSpMatDescr_t") cusparseSpMatDescr spMatDescr,
+                      cusparseSpMatSizes_t sizes);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMatSetPointers(@Cast("cusparseSpMatDescr_t") cusparseSpMatDescr spMatDescr,
+                         @Const cusparseSpMatPointers_t pointers);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMatGetPointers(@Cast("cusparseSpMatDescr_t") cusparseSpMatDescr spMatDescr,
+                         cusparseSpMatPointers_t pointers);
+
+// #############################################################################
+// # GENERIC SPARSE-TO-SPARSE CONVERSION
+// #############################################################################
+
+/** enum cusparseSpMatConvertAlg_t */
+public static final int
+    CUSPARSE_SPMAT_CONVERT_ALG_DEFAULT = 0;
+// Targeting ../cusparse/cusparseSpMatConvertDescr.java
+
+
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMatConvertDescrCreate(@ByPtrPtr cusparseSpMatConvertDescr descr);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMatConvertDescrDestroy(cusparseSpMatConvertDescr descr);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMatConvert_bufferSize(cusparseContext handle,
+                                @Cast("cusparseOperation_t") int opA,
+                                @Cast("cusparseConstSpMatDescr_t") cusparseSpMatDescr sourceDescr,
+                                @Cast("cusparseSpMatDescr_t") cusparseSpMatDescr targetDescr,
+                                @Cast("cusparseAction_t") int copyValues,
+                                @Cast("cusparseSpMatConvertAlg_t") int alg,
+                                cusparseSpMatConvertDescr convertDescr,
+                                @Cast("size_t*") SizeTPointer bufferSize);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMatConvert_analysis(cusparseContext handle,
+                              @Cast("cusparseOperation_t") int opA,
+                              @Cast("cusparseConstSpMatDescr_t") cusparseSpMatDescr sourceDescr,
+                              @Cast("cusparseSpMatDescr_t") cusparseSpMatDescr targetDescr,
+                              @Cast("cusparseAction_t") int copyValues,
+                              @Cast("cusparseSpMatConvertAlg_t") int alg,
+                              cusparseSpMatConvertDescr convertDescr,
+                              Pointer externalBuffer);
+
+public static native @Cast("cusparseStatus_t") int cusparseSpMatConvert(cusparseContext handle,
+                     @Cast("cusparseOperation_t") int opA,
+                     @Cast("cusparseConstSpMatDescr_t") cusparseSpMatDescr sourceDescr,
+                     @Cast("cusparseSpMatDescr_t") cusparseSpMatDescr targetDescr,
+                     @Cast("cusparseAction_t") int copyValues,
+                     @Cast("cusparseSpMatConvertAlg_t") int alg,
+                     cusparseSpMatConvertDescr convertDescr,
+                     Pointer externalBuffer);
 // #endif
 
 // #############################################################################
@@ -10712,7 +10844,9 @@ public static native @Cast("cusparseStatus_t") int cusparseSpMVOp(cusparseContex
 
 /** enum cusparseSpSVAlg_t */
 public static final int
-    CUSPARSE_SPSV_ALG_DEFAULT = 0;
+    CUSPARSE_SPSV_ALG_DEFAULT = 0,
+    CUSPARSE_SPSV_ALG1        = 1,
+    CUSPARSE_SPSV_ALG2        = 2;
 
 /** enum cusparseSpSVUpdate_t */
 public static final int

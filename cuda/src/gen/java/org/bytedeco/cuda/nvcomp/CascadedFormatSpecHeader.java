@@ -35,31 +35,20 @@ public class CascadedFormatSpecHeader extends Pointer {
     }
 
   /**
-   * \brief The size of each internal chunk of data to decompress independently
-   * with
-   *
-   * Cascaded compression. The value should be in the range of [512, 16384]
-   * depending on the datatype of the input and the shared memory size of
-   * the GPU being used.  This is not the size of chunks passed into the API.
-   * Recommended size is 4096.
-   *
-   * \note Not currently used and a default of 4096 is just used.
+   * \brief Common options shared by compression and decompression.
    */
-  public native @Cast("size_t") long internal_chunk_bytes(); public native CascadedFormatSpecHeader internal_chunk_bytes(long setter);
+  public native @ByRef nvcompCascadedCommonOpts_t common_opts(); public native CascadedFormatSpecHeader common_opts(nvcompCascadedCommonOpts_t setter);
   /**
-   * \brief The datatype used to define the bit-width for compression
+   * \brief Mask of fine-grained encodings considered during compression.
    */
-  public native @Cast("nvcompType_t") int type(); public native CascadedFormatSpecHeader type(int setter);
+  public native @Cast("uint64_t") long fine_grained_encoding_flags(); public native CascadedFormatSpecHeader fine_grained_encoding_flags(long setter);
   /**
-   * \brief The number of Run Length Encodings to perform.
+   * \brief The requested compression level.
    */
-  public native int num_RLEs(); public native CascadedFormatSpecHeader num_RLEs(int setter);
+  public native @Cast("uint8_t") byte compression_level(); public native CascadedFormatSpecHeader compression_level(byte setter);
   /**
-   * \brief The number of Delta Encodings to perform.
+   * \brief Unused; must be zero. Reserved for future FormatSpec extensions.
    */
-  public native int num_deltas(); public native CascadedFormatSpecHeader num_deltas(int setter);
-  /**
-   * \brief Whether or not to bitpack the final layers.
-   */
-  public native int use_bp(); public native CascadedFormatSpecHeader use_bp(int setter);
+  public native @Cast("char") byte reserved(int i); public native CascadedFormatSpecHeader reserved(int i, byte setter);
+  @MemberGetter public native @Cast("char*") BytePointer reserved();
 }

@@ -10645,20 +10645,35 @@ public static native @Cast("NppStatus") int nppiCrossCorrValid_Norm_64f_AC4R_Ctx
                                      @Cast("const Npp64f*") double[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, 
                                            @Cast("Npp64f*") double[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
 /**
- * One-channel 8-bit unsigned image CrossCorrValid_Norm. 
+ * One-channel 8-bit unsigned image CrossCorrValid_Norm.
+ *
+ * When nppStreamCtx.hWorkspace is set (via nppiWorkspaceCreate()), this
+ * function caches the template's FFT/statistics across consecutive calls
+ * whenever pTpl (device pointer), nTplStep, oTplRoiSize, and the derived FFT
+ * size match the immediately preceding call on the same workspace — with NO
+ * content verification (a zero-overhead pointer+dims cache). This is unsafe
+ * if the caller frees pTpl and a subsequent allocation happens to receive
+ * the same device address with different content (possible with allocator
+ * address reuse): the cache cannot detect that case and will silently reuse
+ * the stale FFT. Safe as long as a template's device pointer is not reused
+ * for different content between consecutive calls on the same workspace
+ * (e.g. a single persistent template buffer matched against a batch of
+ * images, never freed/reallocated in between — the common case). Ephemeral
+ * scratch (no workspace attached) always recomputes.
+ *
  * For common parameter descriptions, see \ref CommonSqrDistanceFullNormParameters.
  */
-public static native @Cast("NppStatus") int nppiCrossCorrValid_Norm_8u32f_C1R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, 
-                                      @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, 
+public static native @Cast("NppStatus") int nppiCrossCorrValid_Norm_8u32f_C1R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                      @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
                                             @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
-public static native @Cast("NppStatus") int nppiCrossCorrValid_Norm_8u32f_C1R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, 
-                                      @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, 
+public static native @Cast("NppStatus") int nppiCrossCorrValid_Norm_8u32f_C1R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                      @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
                                             @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
-public static native @Cast("NppStatus") int nppiCrossCorrValid_Norm_8u32f_C1R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, 
-                                      @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, 
+public static native @Cast("NppStatus") int nppiCrossCorrValid_Norm_8u32f_C1R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                      @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
                                             @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
 /**
- * Three-channel 8-bit unsigned image CrossCorrValid_Norm. 
+ * Three-channel 8-bit unsigned image CrossCorrValid_Norm.
  * For common parameter descriptions, see \ref CommonSqrDistanceFullNormParameters.
  */
 public static native @Cast("NppStatus") int nppiCrossCorrValid_Norm_8u32f_C3R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, 
@@ -12090,15 +12105,53 @@ public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_8s32f_A
  * One-channel 16-bit unsigned image CrossCorrValid_NormLevel.
  * For common parameter descriptions, see \ref CommonSqrDistanceFullNormParameters.
  */
-public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, 
-                                            @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, 
+public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                            @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
                                                   @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @Cast("Npp8u*") BytePointer pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
-public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, 
-                                            @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, 
+public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                            @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
                                                   @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @Cast("Npp8u*") ByteBuffer pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
-public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, 
-                                            @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, 
+public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                            @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
                                                   @Cast("Npp32f*") float[] pDst, int nDstStep, @Cast("Npp8u*") byte[] pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
+/**
+ * One-channel 16-bit unsigned image CrossCorrValid_NormLevel — fast, opt-in template cache.
+ *
+ * Identical to \ref nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx, except that
+ * when nppStreamCtx.hWorkspace is set (via nppiWorkspaceCreate()) and
+ * assumeTemplateUnchanged is nonzero, this skips recomputing the template's
+ * FFT/statistics whenever pTpl (device pointer), nTplStep, oTplRoiSize, and
+ * the derived FFT size match the immediately preceding call on the same
+ * workspace — with NO content verification (a zero-overhead pointer+dims
+ * cache). This is unsafe if the caller frees pTpl and a subsequent
+ * allocation happens to receive the same device address with different
+ * content (possible with allocator address reuse): the cache cannot detect
+ * that case and will silently reuse the stale FFT — this is exactly the
+ * aliasing bug that \ref nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx fixes by
+ * default, so only pass assumeTemplateUnchanged != 0 when the caller can
+ * independently guarantee a template's device pointer is never reused for
+ * different content between consecutive calls on the same workspace (e.g. a
+ * single persistent template buffer matched against a batch of images,
+ * never freed/reallocated in between). Pass assumeTemplateUnchanged = 0 to
+ * always recompute (equivalent to calling
+ * \ref nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx). For common parameter
+ * descriptions, see \ref CommonSqrDistanceFullNormParameters.
+ */
+public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx_Fast(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                                 @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
+                                                       @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @Cast("Npp8u*") BytePointer pDeviceBuffer,
+                                                       int assumeTemplateUnchanged,
+                                                       @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx_Fast(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                                 @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
+                                                       @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @Cast("Npp8u*") ByteBuffer pDeviceBuffer,
+                                                       int assumeTemplateUnchanged,
+                                                       @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_NormLevel_16u32f_C1R_Ctx_Fast(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize,
+                                                 @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize,
+                                                       @Cast("Npp32f*") float[] pDst, int nDstStep, @Cast("Npp8u*") byte[] pDeviceBuffer,
+                                                       int assumeTemplateUnchanged,
+                                                       @ByVal NppStreamContext nppStreamCtx);
 /**
  * Three-channel 16-bit unsigned image CrossCorrValid_NormLevel.
  * For common parameter descriptions, see \ref CommonSqrDistanceFullNormParameters.
@@ -17606,12 +17659,364 @@ public static native @Cast("NppStatus") int nppiEllipticalRadialProfile_32f_C1R_
 /** \} image_statistics_functions */
 
 
-// #ifdef __cplusplus /* extern "C" */
+// #ifdef __cplusplus
+
 // #endif
 
+/**
+ * \section crosscorrfullsad CrossCorrFull_SAD
+ * \defgroup crosscorrfullsad CrossCorrFull_SAD
+ * Primitives for computing the summed absolute distance (SAD) between two images with full mode.
+ * \{
+ */
+/**
+ * \name CrossCorrFull_SAD
+ * The functions compute {@code \sum_{i,j}|pTpl(i,j)-pSrc(i+r-H_t+1,j+c-W_t+1)|} with full mode.
+ * @param pSrc \ref source_image_pointer.
+ * @param nSrcStep \ref source_image_line_step.
+ * @param oSrcRoiSize \ref roi_specification.
+ * @param pTpl Pointer to the template image.
+ * @param nTplStep Number of bytes between successive rows in the template image.
+ * @param oTplRoiSize \ref roi_specification.
+ * @param pDst \ref destination_image_pointer.
+ * @param nDstStep \ref destination_image_line_step.
+ * @param nScaleFactor \ref integer_result_scaling.
+ * @param nppStreamCtx \ref application_managed_stream_context.
+ * @return \ref image_data_error_codes, \ref roi_error_codes
+ * \{
+ */
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrFull_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+/** \} CrossCorrFull_SAD */
+/** \} */
+
+/**
+ * \section crosscorrsamesad CrossCorrSame_SAD
+ * \defgroup crosscorrsamesad CrossCorrSame_SAD
+ * Primitives for computing the summed absolute distance (SAD) between two images with same mode.
+ * \{
+ */
+/**
+ * \name CrossCorrSame_SAD
+ * The functions compute {@code \sum_{i,j}|pTpl(i,j)-pSrc(i+r-\lfloor H_t/2\rfloor,j+c-\lfloor W_t/2\rfloor)|} with same mode.
+ * Output size equals source ROI size.
+ * @param pSrc \ref source_image_pointer.
+ * @param nSrcStep \ref source_image_line_step.
+ * @param oSrcRoiSize \ref roi_specification.
+ * @param pTpl Pointer to the template image.
+ * @param nTplStep Number of bytes between successive rows in the template image.
+ * @param oTplRoiSize \ref roi_specification.
+ * @param pDst \ref destination_image_pointer.
+ * @param nDstStep \ref destination_image_line_step.
+ * @param nScaleFactor \ref integer_result_scaling.
+ * @param nppStreamCtx \ref application_managed_stream_context.
+ * @return \ref image_data_error_codes, \ref roi_error_codes
+ * \{
+ */
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrSame_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+/** \} CrossCorrSame_SAD */
+/** \} */
+
+/**
+ * \section crosscorrvalidsad CrossCorrValid_SAD
+ * \defgroup crosscorrvalidsad CrossCorrValid_SAD
+ * Primitives for computing the summed absolute distance (SAD) between two images with valid mode.
+ * \{
+ */
+/**
+ * \name CrossCorrValid_SAD
+ * The functions compute {@code \sum_{i,j}|pTpl(i,j)-pSrc(i+r,j+c)|} with valid mode.
+ * Output size is {@code (W_s-W_t+1)\times(H_s-H_t+1)}.
+ * @param pSrc \ref source_image_pointer.
+ * @param nSrcStep \ref source_image_line_step.
+ * @param oSrcRoiSize \ref roi_specification.
+ * @param pTpl Pointer to the template image.
+ * @param nTplStep Number of bytes between successive rows in the template image.
+ * @param oTplRoiSize \ref roi_specification.
+ * @param pDst \ref destination_image_pointer.
+ * @param nDstStep \ref destination_image_line_step.
+ * @param nScaleFactor \ref integer_result_scaling.
+ * @param nppStreamCtx \ref application_managed_stream_context.
+ * @return \ref image_data_error_codes, \ref roi_error_codes
+ * \{
+ */
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C1RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C3RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_C4RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") BytePointer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") ByteBuffer pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u_AC4RSfs_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp8u*") byte[] pDst, int nDstStep, int nScaleFactor, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C1R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C3R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_C4R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") FloatPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") FloatBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") FloatBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_32f_AC4R_Ctx(@Cast("const Npp32f*") float[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp32f*") float[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_C4R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8u32f_AC4R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8u*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C1R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C3R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_C4R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") BytePointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") ByteBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_8s32f_AC4R_Ctx(@Cast("const Npp8s*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp8s*") byte[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C1R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C3R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_C4R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") ShortPointer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortPointer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") ShortBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") ShortBuffer pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValid_SAD_16u32f_AC4R_Ctx(@Cast("const Npp16u*") short[] pSrc, int nSrcStep, @ByVal NppiSize oSrcRoiSize, @Cast("const Npp16u*") short[] pTpl, int nTplStep, @ByVal NppiSize oTplRoiSize, @Cast("Npp32f*") float[] pDst, int nDstStep, @ByVal NppStreamContext nppStreamCtx);
+/** \} CrossCorrValid_SAD */
+/** \} */
+
+/**
+ * \section crosscorrvalidbatchsad CrossCorrValidBatchSAD
+ * \defgroup crosscorrvalidbatchsad CrossCorrValidBatchSAD
+ * Fused batch SAD: compute valid-mode summed absolute distance from one source
+ * image against an array of nTplCount templates in a single GPU kernel pass.
+ *
+ * The source halo tile and all template pixels are loaded into shared memory
+ * once per tile, amortising global-memory traffic across the template batch.
+ *
+ * \b Output layout: the destination buffer stores results for all templates
+ * in a flat [nTplCount * outH] × outW arrangement with row pitch nDstStep,
+ * where template t's plane starts at byte offset <tt>t * outH * nDstStep</tt>.
+ * outW = oSrcROI.width - oTplROI.width + 1,
+ * outH = oSrcROI.height - oTplROI.height + 1.
+ *
+ * \b Template layout: pTpls is a device pointer with nTplCount templates
+ * stacked vertically; template t starts at
+ * <tt>pTpls + t * oTplROI.height * nTplStep</tt>.
+ *
+ * \b Shared memory limit: nTplCount × oTplROI.height × oTplROI.width bytes
+ * for templates plus the source halo tile must fit within the device's maximum
+ * shared memory per block (typically 48 KB).  For the primary use case
+ * (nTplCount=20, 9×9) the requirement is approximately 2.2 KB.
+ *
+ * \b Workspace: the batch SAD kernel uses GPU shared memory only; no device
+ * scratch buffer is required.  The pDeviceBuffer parameter is accepted for
+ * API consistency with NppWorkspace-managed callers and must be NULL or a
+ * valid device pointer; its value is currently unused.  nppiCrossCorrValidBatchSADGetBufferHostSize
+ * always returns 0.
+ *
+ * \{
+ */
+/**
+ * \name CrossCorrValidBatchSADGetBufferHostSize
+ * \{
+ */
+/**
+ * One-channel batch SAD buffer size query. Always returns 0 — no device scratch required.
+ * @param oSrcROI \ref roi_specification for the source image.
+ * @param oTplROI Size of each individual template.
+ * @param nTplCount Number of templates.
+ * @param hpBufferSize \ref host_pointer to the size (bytes) of the scratch buffer.
+ * @param nppStreamCtx \ref application_managed_stream_context.
+ */
+public static native @Cast("NppStatus") int nppiCrossCorrValidBatchSADGetBufferHostSize_8u32f_C1R_Ctx(@ByVal NppiSize oSrcROI, @ByVal NppiSize oTplROI, int nTplCount, @Cast("size_t*") SizeTPointer hpBufferSize, @ByVal NppStreamContext nppStreamCtx);
+
+/**
+ * Three-channel batch SAD buffer size query. Always returns 0.
+ * Same parameter conventions as the C1R variant.
+ */
+public static native @Cast("NppStatus") int nppiCrossCorrValidBatchSADGetBufferHostSize_8u32f_C3R_Ctx(@ByVal NppiSize oSrcROI, @ByVal NppiSize oTplROI, int nTplCount, @Cast("size_t*") SizeTPointer hpBufferSize, @ByVal NppStreamContext nppStreamCtx);
+/** \} CrossCorrValidBatchSADGetBufferHostSize */
+
+/**
+ * \name CrossCorrValidBatchSAD
+ * \{
+ */
+/**
+ * One-channel 8-bit unsigned batch SAD, 32-bit floating point output.
+ *
+ * @param pSrc \ref source_image_pointer.
+ * @param nSrcStep \ref source_image_line_step.
+ * @param oSrcROI \ref roi_specification for the source image.
+ * @param pTpls Device pointer to nTplCount templates (see layout above).
+ * @param nTplStep Number of bytes between successive rows in the template buffer.
+ * @param oTplROI Size of each individual template.
+ * @param nTplCount Number of templates.
+ * @param pDst \ref destination_image_pointer (see output layout above).
+ * @param nDstStep \ref destination_image_line_step.
+ * @param pDeviceBuffer Pointer to the required device memory allocation, \ref general_scratch_buffer.
+ *                      Use nppiCrossCorrValidBatchSADGetBufferHostSize_8u32f_C1R_Ctx to determine
+ *                      the required size (currently always 0; NULL is accepted).
+ *                      When NppWorkspace is active (nppStreamCtx.hWorkspace != 0), pass NULL to
+ *                      let the workspace manage the buffer automatically.
+ * @param nppStreamCtx \ref application_managed_stream_context.
+ * @return \ref image_data_error_codes, \ref roi_error_codes, or
+ *         NPP_NOT_SUFFICIENT_COMPUTE_CAPABILITY if the shared memory requirement exceeds
+ *         the device limit.
+ */
+public static native @Cast("NppStatus") int nppiCrossCorrValidBatchSAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcROI, @Cast("const Npp8u*") BytePointer pTpls, int nTplStep, @ByVal NppiSize oTplROI, int nTplCount, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @Cast("Npp8u*") BytePointer pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValidBatchSAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcROI, @Cast("const Npp8u*") ByteBuffer pTpls, int nTplStep, @ByVal NppiSize oTplROI, int nTplCount, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @Cast("Npp8u*") ByteBuffer pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValidBatchSAD_8u32f_C1R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcROI, @Cast("const Npp8u*") byte[] pTpls, int nTplStep, @ByVal NppiSize oTplROI, int nTplCount, @Cast("Npp32f*") float[] pDst, int nDstStep, @Cast("Npp8u*") byte[] pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
+
+/**
+ * Three-channel 8-bit unsigned batch SAD, 32-bit floating point output.
+ * SAD sums absolute differences across all three channels.
+ * Same parameter and layout conventions as the C1R variant.
+ */
+public static native @Cast("NppStatus") int nppiCrossCorrValidBatchSAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") BytePointer pSrc, int nSrcStep, @ByVal NppiSize oSrcROI, @Cast("const Npp8u*") BytePointer pTpls, int nTplStep, @ByVal NppiSize oTplROI, int nTplCount, @Cast("Npp32f*") FloatPointer pDst, int nDstStep, @Cast("Npp8u*") BytePointer pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValidBatchSAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") ByteBuffer pSrc, int nSrcStep, @ByVal NppiSize oSrcROI, @Cast("const Npp8u*") ByteBuffer pTpls, int nTplStep, @ByVal NppiSize oTplROI, int nTplCount, @Cast("Npp32f*") FloatBuffer pDst, int nDstStep, @Cast("Npp8u*") ByteBuffer pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
+public static native @Cast("NppStatus") int nppiCrossCorrValidBatchSAD_8u32f_C3R_Ctx(@Cast("const Npp8u*") byte[] pSrc, int nSrcStep, @ByVal NppiSize oSrcROI, @Cast("const Npp8u*") byte[] pTpls, int nTplStep, @ByVal NppiSize oTplROI, int nTplCount, @Cast("Npp32f*") float[] pDst, int nDstStep, @Cast("Npp8u*") byte[] pDeviceBuffer, @ByVal NppStreamContext nppStreamCtx);
+/** \} */
+/** \} CrossCorrValidBatchSAD */
+
+// #ifdef __cplusplus /* extern "C" */
+// #endif
 // #endif /* NV_NPPI_STATISTICS_FUNCTIONS_H */
-
-
 
 // Parsed from <nppi_linear_transforms.h>
 

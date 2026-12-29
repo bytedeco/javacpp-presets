@@ -37,11 +37,11 @@ public class nccl extends org.bytedeco.cuda.presets.nccl {
 // #endif
 
 public static final int NCCL_MAJOR = 2;
-public static final int NCCL_MINOR = 31;
-public static final int NCCL_PATCH = 2;
+public static final int NCCL_MINOR = 32;
+public static final int NCCL_PATCH = 7;
 public static final String NCCL_SUFFIX = "";
 
-public static final int NCCL_VERSION_CODE = 23102;
+public static final int NCCL_VERSION_CODE = 23207;
 // #define NCCL_VERSION(X,Y,Z) (((X) <= 2 && (Y) <= 8) ? (X) * 1000 + (Y) * 100 + (Z) : (X) * 10000 + (Y) * 100 + (Z))
 
 // #ifdef __cplusplus
@@ -89,6 +89,10 @@ public static final int NCCL_API_MAGIC = 0xcafebeef;
 public static final int NCCL_WIN_DEFAULT = 0x00;
 public static final int NCCL_WIN_COLL_SYMMETRIC = 0x01;
 public static final int NCCL_WIN_STRICT_ORDERING = 0x02;
+/* Restrict window registration to GIN only. By default, register for all supported capabilities. */
+public static final int NCCL_WIN_GIN_ONLY = 0x04;
+/* Restrict window registration to CFT COUNTED only. By default, register for non-COUNTED LEs. */
+public static final int NCCL_WIN_CFT_COUNTED = 0x08;
 
 public static final int NCCL_WIN_REQUIRED_ALIGNMENT = 4096;
 
@@ -110,6 +114,17 @@ public static final int
   ncclHostCftEnable = 1,
   ncclHostCftDisable = 2,
   ncclHostCftFallback = 3;
+
+/* Host NVLS component-disable flags. Individual component flags may be combined. */
+/** enum ncclNvlsHostMode_t */
+public static final int
+  ncclNvlsHostModeDefault = NCCL_CONFIG_UNDEF_INT, /* library default */
+  ncclNvlsHostModeEnable = 0,                      /* enable all host NVLS components */
+  ncclNvlsHostModeDisableTransport = 1 << 0,       /* disable NVLS transport and registered-buffer optimization */
+  ncclNvlsHostModeDisableSymmetricMultimem = 1 << 1;
+public static native @MemberGetter int ncclNvlsHostModeDisable();
+public static final int /* disable multimem in internal symmetric kernels and CE */
+  ncclNvlsHostModeDisable = ncclNvlsHostModeDisable();               /* disable all present and future host NVLS components */
 // Targeting ../nccl/ncclConfig_t.java
 
 
@@ -142,6 +157,7 @@ public static final int
 //   NCCL_CONFIG_UNDEF_INT,                    /* numRmaSig */
 //   NCCL_CONFIG_UNDEF_INT,                    /* rmaEagerInit */
 //   NCCL_CONFIG_UNDEF_INT,                    /* hostCftMode */
+//   NCCL_CONFIG_UNDEF_INT,                    /* nvlsHostMode */
 // }
 // Targeting ../nccl/ncclConfigExt.java
 
@@ -165,6 +181,7 @@ public static final int
 //   1,                                        /* forceAlgSelection */
 //   NCCL_CONFIG_UNDEF_INT,                    /* CTAPolicy */
 //   0,                                        /* userProfilerTag */
+//   NCCL_CONFIG_UNDEF_PTR,                    /* launchCompletionEvent */
 // }
 // Targeting ../nccl/ncclSimInfo_t.java
 
@@ -870,6 +887,30 @@ public static native @Cast("ncclResult_t") int pncclGroupEnd();
  */
 public static native @Cast("ncclResult_t") int ncclGroupSimulateEnd(ncclSimInfo_t simInfo);
 public static native @Cast("ncclResult_t") int pncclGroupSimulateEnd(ncclSimInfo_t simInfo);
+
+/*
+ * Encryption
+ *
+ * Request encryption of NCCL TCP sockets via user code.
+ */
+/** enum ncclEncryptionMode_t */
+public static final int
+  NCCL_ENCRYPTION_MODE_NONE = 0,                        // plaintext
+  NCCL_ENCRYPTION_MODE_PSK = 1;                          // PSK is set
+// Targeting ../nccl/ncclEncryptionConfig_t.java
+
+
+
+// #define NCCL_ENCRYPTION_CONFIG_INITIALIZER {
+//   sizeof(ncclEncryptionConfig_t),           /* size */
+//   NCCL_API_MAGIC,                           /* magic */
+//   NCCL_VERSION_CODE,                        /* version */
+//   NCCL_ENCRYPTION_MODE_NONE,                /* encryption mode */
+//   NCCL_CONFIG_UNDEF_PTR,                    /* tls psk */
+// }
+
+public static native @Cast("ncclResult_t") int ncclSetEncryption(@Const ncclEncryptionConfig_t config);
+public static native @Cast("ncclResult_t") int pncclSetEncryption(@Const ncclEncryptionConfig_t config);
 // Targeting ../nccl/ncclParamHandle.java
 
 

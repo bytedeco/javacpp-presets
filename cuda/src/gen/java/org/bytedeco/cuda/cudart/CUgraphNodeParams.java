@@ -66,6 +66,10 @@ public class CUgraphNodeParams extends Pointer {
         public native @ByRef CUDA_BATCH_MEM_OP_NODE_PARAMS_v2 memOp(); public native CUgraphNodeParams memOp(CUDA_BATCH_MEM_OP_NODE_PARAMS_v2 setter);
         /** Conditional node parameters. */
         public native @ByRef CUDA_CONDITIONAL_NODE_PARAMS conditional(); public native CUgraphNodeParams conditional(CUDA_CONDITIONAL_NODE_PARAMS setter);
+        /** Batch memcpy node parameters. */
+        public native @ByRef CUDA_MEMCPY_BATCH_NODE_PARAMS_V1 memcpyBatch(); public native CUgraphNodeParams memcpyBatch(CUDA_MEMCPY_BATCH_NODE_PARAMS_V1 setter);        
+        /** Fabric copy batch node parameters. */
+        public native @ByRef CUDA_FABRIC_CPY_BATCH_NODE_PARAMS_V1 fabricCpyBatch(); public native CUgraphNodeParams fabricCpyBatch(CUDA_FABRIC_CPY_BATCH_NODE_PARAMS_V1 setter);
         /** Padding as bytes */
         public native @Cast("char") byte asBytes(int i); public native CUgraphNodeParams asBytes(int i, byte setter);
         @MemberGetter public native @Cast("char*") BytePointer asBytes();

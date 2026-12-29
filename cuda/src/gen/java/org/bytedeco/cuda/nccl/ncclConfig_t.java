@@ -60,4 +60,5 @@ public class ncclConfig_t extends Pointer {
   public native int numRmaSig(); public native ncclConfig_t numRmaSig(int setter);
   public native int rmaEagerInit(); public native ncclConfig_t rmaEagerInit(int setter);
   public native int hostCftMode(); public native ncclConfig_t hostCftMode(int setter);
+  public native int nvlsHostMode(); public native ncclConfig_t nvlsHostMode(int setter);
 }

@@ -534,8 +534,10 @@ public static native @Cast("CUptiResult") int cuptiGetErrorMessage(@Cast("CUptiR
  * v130301 : CUDA Toolkit 13.3 with CUPTI update 1
  * v130400 : CUDA Toolkit 13.4
  * v130401 : CUDA Toolkit 13.4 with CUPTI update 1
+ * v130500 : CUDA Toolkit 13.5
+ * v130501 : CUDA Toolkit 13.5 with CUPTI update 1
  */
-public static final int CUPTI_API_VERSION = 130401;
+public static final int CUPTI_API_VERSION = 130501;
 
 /**
  * \brief Get the CUPTI API version.
@@ -706,6 +708,7 @@ public static final int invalidNumaId = ((int) 0xFFFFFFFF);
  * @see CUpti_ActivityMemcpyPtoP2
  * @see CUpti_ActivityMemcpyPtoP3
  * @see CUpti_ActivityMemcpyPtoP4
+ * @see CUpti_ActivityMemcpyPtoP5
  * @see CUpti_ActivityMemset
  * @see CUpti_ActivityMemset2
  * @see CUpti_ActivityMemset3
@@ -741,7 +744,7 @@ public static final int invalidNumaId = ((int) 0xFFFFFFFF);
  * @see CUpti_ActivityPCSampling2
  * @see CUpti_ActivityPCSampling3
  * @see CUpti_ActivityPCSamplingRecordInfo
- * @see CUpti_ActivityCudaEvent2
+ * @see CUpti_ActivityCudaEvent3
  * @see CUpti_ActivityStream
  * @see CUpti_ActivitySynchronization2
  * @see CUpti_ActivityInstructionCorrelation
@@ -928,7 +931,7 @@ public static final int
 
   /**
    * A peer to peer memory copy. The corresponding activity record
-   * structure is \ref CUpti_ActivityMemcpyPtoP4.
+   * structure is \ref CUpti_ActivityMemcpyPtoP5.
    */
   CUPTI_ACTIVITY_KIND_MEMCPY2 = 22,
 
@@ -1049,7 +1052,7 @@ public static final int
 
   /**
    * Information about a CUDA event (cudaEvent).
-   * The corresponding activity record structure is \ref CUpti_ActivityCudaEvent2.
+   * The corresponding activity record structure is \ref CUpti_ActivityCudaEvent3.
    */
   CUPTI_ACTIVITY_KIND_CUDA_EVENT = 36,
 
@@ -1175,6 +1178,9 @@ public static final int
 
   /**
    * Activity record for graph-level information.
+   * Successfully enabling this activity selects graph-level tracing for the CUPTI session.
+   * Disabling the activity stops delivery of graph records but does not restore
+   * node level tracing of graph nodes.
    * The corresponding activity record structure is
    * \ref CUpti_ActivityGraphTrace2.
    */
@@ -2681,6 +2687,7 @@ public static final int
   /**
    * uint32_t channelID;
    * ID of the hardware channel on which this memory copy was executed.
+   * This field would be CUPTI_INVALID_CHANNEL_ID if the \ref MEMCPY_FIELD_IS_DEVICE_LAUNCHED is set to 1.
    */
   MEMCPY_FIELD_CHANNEL_ID = 14,
 
@@ -2692,7 +2699,7 @@ public static final int
 
   /**
    * uint8_t isDeviceLaunched;
-   * This field is set to 1 if the kernel is part of a device launched graph.
+   * This field is set to 1 if the memcpy is part of a device launched graph.
    */
   MEMCPY_FIELD_IS_DEVICE_LAUNCHED = 16,
 
@@ -2721,7 +2728,7 @@ public static final int
    * Total number of defined fields.
    */
   MEMCPY_FIELD_MAX = 20;
-// Targeting ../cupti/CUpti_ActivityMemcpyPtoP4.java
+// Targeting ../cupti/CUpti_ActivityMemcpyPtoP5.java
 
 
 
@@ -2863,9 +2870,23 @@ public static final int
   MEMCPY2_FIELD_CHANNEL_TYPE = 19,
 
   /**
+   * uint32_t sourceGraphId;
+   * ID of the source graph from which this memcpy node was instantiated or last updated.
+   * 0 if not launched via a CUDA Graph.
+   */
+  MEMCPY2_FIELD_SOURCE_GRAPH_ID = 20,
+
+  /**
+   * uint64_t sourceGraphNodeId;
+   * ID of the source graph node from which this memcpy node was instantiated or last updated.
+   * 0 if not launched via a CUDA Graph.
+   */
+  MEMCPY2_FIELD_SOURCE_GRAPH_NODE_ID = 21,
+
+  /**
    * Total number of defined fields.
    */
-  MEMCPY2_FIELD_MAX = 20;
+  MEMCPY2_FIELD_MAX = 22;
 // Targeting ../cupti/CUpti_ActivityMemset5.java
 
 
@@ -2964,6 +2985,7 @@ public static final int
   /**
    * uint32_t channelID;
    * Hardware channel ID used by the memset.
+   * This field would be CUPTI_INVALID_CHANNEL_ID if the \ref MEMSET_FIELD_IS_DEVICE_LAUNCHED is set to 1.
    */
   MEMSET_FIELD_CHANNEL_ID = 13,
 
@@ -3533,6 +3555,7 @@ public static final int
   /**
    * uint32_t channelID;
    * ID of the hardware channel on which the kernel is launched.
+   * This field would be CUPTI_INVALID_CHANNEL_ID if the \ref KERNEL_FIELD_IS_DEVICE_LAUNCHED is set to 1.
    */
   KERNEL_FIELD_CHANNEL_ID = 35,
 
@@ -4461,7 +4484,7 @@ public static final int
 // Targeting ../cupti/CUpti_ActivitySharedAccess.java
 
 
-// Targeting ../cupti/CUpti_ActivityCudaEvent2.java
+// Targeting ../cupti/CUpti_ActivityCudaEvent3.java
 
 
 
@@ -4533,11 +4556,41 @@ public static final int
    */
   CUDA_EVENT_FIELD_CUDA_EVENT_SYNC_ID = 7,
 
+  /**
+   * uint64_t graphNodeId;
+   * Unique ID of the graph node that recorded this event through graph launch.
+   * 0 if the event is not recorded by a graph event record node.
+   */
+  CUDA_EVENT_FIELD_GRAPH_NODE_ID = 8,
+
+  /**
+   * uint32_t graphId;
+   * Unique ID of the graph that recorded this event through graph launch.
+   * 0 if the event is not recorded by a graph event record node.
+   */
+  CUDA_EVENT_FIELD_GRAPH_ID = 9,
+
+  /**
+   * uint32_t sourceGraphId;
+   * Unique ID of the source graph from which the executable graph node that recorded this
+   * event was instantiated or last updated.
+   * 0 if the event is not recorded by a graph event record node.
+   */
+  CUDA_EVENT_FIELD_SOURCE_GRAPH_ID = 10,
+
+  /**
+   * uint64_t sourceGraphNodeId;
+   * Unique ID of the source graph node from which the executable graph node that recorded
+   * this event was instantiated or last updated.
+   * 0 if the event is not recorded by a graph event record node.
+   */
+  CUDA_EVENT_FIELD_SOURCE_GRAPH_NODE_ID = 11,
+
 
   /**
    * Total number of defined fields.
    */
-  CUDA_EVENT_FIELD_MAX = 8;
+  CUDA_EVENT_FIELD_MAX = 12;
 // Targeting ../cupti/CUpti_ActivityStream.java
 
 
@@ -6800,7 +6853,7 @@ public static final int
      * The value is a uint8_t.
      *
      * This can be used to toggle collecting sync records for all synchronization operations (whether to include records for synchronization operations which return non-zero CUDA status).
-     * By default, this flag is set to 0. If this flag is set to 1, sync records are collected for all synchronization operations (even if they return non-zero CUDA status).
+     * By default, this flag is set to 1. If this flag is set to 1, sync records are collected for all synchronization operations (even if they return non-zero CUDA status).
      * Note that this attribute can be set by cuptiActivitySetAttribute_v2 and queried using cuptiActivityGetAttribute_v2 for the specified subscriber.
      *
      */
@@ -6843,7 +6896,9 @@ public static final int
      * Get the multi-subscriber graph level trace enabled flag.
      * The value is a uint8_t.
      *
-     * This attribute is only relevant for multi-subscriber mode. CUPTI currently does not support different subscribers to ask for node level trace and graph level trace concurrently.
+     * This attribute is honored only when allowMultipleSubscribers is set to 1 in \ref cuptiSubscribe_v2.
+     * Otherwise setting it succeeds without changing the trace mode.
+     * CUPTI does not support different subscribers requesting node-level and graph-level trace concurrently.
      * If this flag is disabled, body nodes of a graph are reported under normal concurrent kernel/ memcpy/ memset records.
      * If this flag is enabled, body nodes of a graph are not reported under normal concurrent kernel/ memcpy/ memset records,
      * but the graph is entirely reported as part of a single graph trace record(if CUPTI_ACTIVITY_KIND_GRAPH_TRACE is enabled for the subscriber).
@@ -6852,9 +6907,13 @@ public static final int
      * If 0, multi-subscriber graph level trace is disabled.
      * If 1, multi-subscriber graph level trace is enabled.
      * The default value is 0.
-     * Note that this attribute can be set by cuptiActivitySetAttribute_v2 and queried using cuptiActivityGetAttribute_v2 for the specified subscriber.
-     * However, this attribute must be set before enabling any activity kind by any subscriber.
-     * This attribute is not subscriber specific, and the subscriber parameter is ignored. All subscribers will share the same multi-subscriber graph level trace enabled flag.
+     * This attribute can be set by cuptiActivitySetAttribute_v2 and queried using cuptiActivityGetAttribute_v2.
+     * In multi-subscriber mode, it must be set before any activity kind is enabled by any subscriber.
+     * The first value is global and remains locked after activity disable and subscriber teardown.
+     * A value of 0 prevents \ref CUPTI_ACTIVITY_KIND_GRAPH_TRACE from being enabled. A value of 1
+     * immediately selects graph-level trace globally; each subscriber must still enable
+     * \ref CUPTI_ACTIVITY_KIND_GRAPH_TRACE to receive graph records.
+     * Graph trace mode remains active after the activity is disabled or all subscribers unsubscribe.
      *
      */
     CUPTI_ACTIVITY_ATTR_ENABLE_MULTI_SUBSCRIBER_GRAPH_TRACE = 20,
@@ -6876,6 +6935,8 @@ public static final int
      *
      * This attribute allows registering a custom timestamp callback function that CUPTI will use instead of its default CPU timer.
      * The value can be NULL to unregister the callback.
+     * Set it before CUDA is initialized, and in any case before any activity kind is enabled for the subscriber;
+     * see \ref cuptiActivityRegisterTimestampCallback for the effects of a later change.
      * Note that this attribute can be set by cuptiActivitySetAttribute_v2 and queried using cuptiActivityGetAttribute_v2 for the specified subscriber.
      *
      */
@@ -6892,7 +6953,30 @@ public static final int
      */
     CUPTI_ACTIVITY_ATTR_ENABLE_CIG_MODE = 23,
 
-    CUPTI_ACTIVITY_ATTR_COUNT = 24,
+    /**
+     * The memory size (in MB) reserved for storing timestamps for Hardware Event System (HES)
+     * for each context. The value is a size_t. This is a page-locked host memory.
+     *
+     * CUPTI pre-allocates a single circular buffer for HES for each context.
+     * The buffer gets filled as kernels, memcopies and memsets get launched and is emptied
+     * through internal flushes based on heuristics, or through user flushes.
+     *
+     * Having larger buffer size leaves less host memory for the application and will also require
+     * lesser user or internal flushes.
+     * Having smaller buffer size increases the risk of dropping timestamps for
+     * records if too many kernels or memcopies or memsets are launched at one time.
+     *
+     * The default value is 128 (128 MB) which can accommodate profiling data
+     * for roughly ~4000,000 kernels, memcopies and memsets combined.
+     *
+     * Note: This option applies only when \ref CUPTI_ACTIVITY_ATTR_ENABLE_HES is selected.
+     */
+    CUPTI_ACTIVITY_ATTR_HES_BUFFER_SIZE = 24,
+
+
+    CUPTI_ACTIVITY_ATTR_RESERVED_26 = 26,
+
+    CUPTI_ACTIVITY_ATTR_COUNT = 27,
 
 
 
@@ -7114,7 +7198,7 @@ public static native @Cast("CUptiResult") int cuptiGetGraphExecId(CUgraphExec_st
  * \brief Get the unique ID of a CUDA event
  *
  * Returns the unique ID of the CUDA event. The ID matches the eventId
- * field reported in \ref CUpti_ActivityCudaEvent2 activity records.
+ * field reported in \ref CUpti_ActivityCudaEvent3 activity records.
  *
  * @param event The CUDA event.
  * @param pEventId Returns the unique ID of the event.
@@ -7222,10 +7306,17 @@ public static final int CUpti_ActivityConfig_STRUCT_SIZE = CUpti_ActivityConfig_
  *
  * @param subscriber The subscriber handle.
  * @param kind The kind of activity record to collect
- * @param pActivityConfig The activity config. It can be NULL.
+ * @param pActivityConfig The activity config. It can be NULL when user-defined
+ * activity records are disabled for the subscriber. When
+ * \ref CUPTI_ACTIVITY_ATTR_USER_DEFINED_RECORDS is enabled, this parameter must
+ * point to a valid configuration with a nonempty
+ * \ref CUpti_ActivityConfig::fieldSelection.
  *
  * \retval CUPTI_SUCCESS
  * \retval CUPTI_ERROR_NOT_INITIALIZED
+ * \retval CUPTI_ERROR_INVALID_PARAMETER if subscriber is NULL, or if user-defined
+ * records are enabled and pActivityConfig is NULL or its field selection is empty
+ * or does not begin with the kind's *_FIELD_KIND field
  * \retval CUPTI_ERROR_NOT_COMPATIBLE if the activity kind cannot be enabled
  * \retval CUPTI_ERROR_INVALID_KIND if the activity kind is not supported
  */
@@ -7278,10 +7369,17 @@ public static native @Cast("CUptiResult") int cuptiActivityDisable_v2(@ByPtr CUp
  *
  * @param subscriber The subscriber handle.
  * @param kind The kind of activity record to collect
- * @param activityConfig The activity config. It can be NULL.
+ * @param activityConfig The activity config. It can be NULL when user-defined
+ * activity records are disabled for the subscriber. When
+ * \ref CUPTI_ACTIVITY_ATTR_USER_DEFINED_RECORDS is enabled, this parameter must
+ * point to a valid configuration with a nonempty
+ * \ref CUpti_ActivityConfig::fieldSelection.
  *
  * \retval CUPTI_SUCCESS
  * \retval CUPTI_ERROR_NOT_INITIALIZED
+ * \retval CUPTI_ERROR_INVALID_PARAMETER if subscriber is NULL, or if user-defined
+ * records are enabled and activityConfig is NULL or its field selection is empty
+ * or does not begin with the kind's *_FIELD_KIND field
  * \retval CUPTI_ERROR_UNKNOWN if buffer is not initialized.
  * \retval CUPTI_ERROR_NOT_COMPATIBLE if the activity kind cannot be enabled
  * \retval CUPTI_ERROR_INVALID_KIND if the activity kind is not supported
@@ -7990,28 +8088,49 @@ public static native @Cast("CUptiResult") int cuptiDeviceVirtualizationMode(@Cas
  * This API detaches the CUPTI from the running process. It destroys and cleans up all the
  * resources associated with CUPTI in the current process. After CUPTI detaches from the process,
  * the process will keep on running with no CUPTI attached to it.
- * For safe operation of the API, it is recommended this API is invoked from the exit callsite
- * of any of the CUDA Driver or Runtime API. Otherwise CUPTI client needs to make sure that
- * required CUDA synchronization and CUPTI activity buffer flush is done before calling the API.
+ * For dynamic detach, the recommended workflow is to request teardown and invoke this API
+ * from CUDA Driver or Runtime API exit callbacks. CUDA threads reaching these callbacks
+ * enter cuptiFinalize() so CUPTI can coordinate teardown before they continue. Keep the
+ * request active until callback-coordinated finalization has completed, and do not start
+ * reattachment or conflicting CUPTI operations while teardown is in progress.
+ * An API exit callback occurs on that API call's return path. For asynchronous
+ * launches, submission has finished, but GPU execution and other threads' submissions
+ * may still be in progress. This API releases CUPTI state. 
+ * It may block CUDA submission threads and wait for GPU work when required
+ * to clean up tracing resources. This does not guarantee completion of all GPU work
+ * submitted by the application; use explicit CUDA synchronization when it is required.
+ * If called outside this workflow, the client must coordinate its threads and invoke the
+ * API at a safe point: prevent concurrent CUDA submission and conflicting CUPTI operations,
+ * perform required CUDA synchronization, and flush activity buffers before finalizing.
+ * Synchronization or flushing alone does not prevent other threads from submitting work.
+ * This API does not tear down CUPTI when more than one subscriber is active. Use
+ * cuptiUnsubscribe() to end an individual subscriber's tracing session in that case.
+ * To reattach after finalization, recreate the subscriber, register activity buffer
+ * callbacks, and enable the required activity kinds; old subscriber handles are invalid.
  * Sample code showing the usage of the API in the cupti callback handler code:
  * <pre>{@code
+  #include <atomic>
+
+  std::atomic<bool> detachCupti{false};
+
   void CUPTIAPI
   cuptiCallbackHandler(void *userdata, CUpti_CallbackDomain domain,
-      CUpti_CallbackId cbid, void *cbdata)
+      CUpti_CallbackId callbackId, const void *pCallbackData)
   {
-    const CUpti_CallbackData *cbInfo = (CUpti_CallbackData *)cbdata;
-
     // Take this code path when CUPTI detach is requested
-    if (detachCupti) {
+    if (detachCupti.load(std::memory_order_acquire)) {
       switch(domain)
       {
         case CUPTI_CB_DOMAIN_RUNTIME_API:
         case CUPTI_CB_DOMAIN_DRIVER_API:
-          if (cbInfo->callbackSite == CUPTI_API_EXIT) {
-              // call the CUPTI detach API
-              cuptiFinalize();
+        {
+          const CUpti_CallbackData *pCallbackInfo = static_cast<const CUpti_CallbackData *>(pCallbackData);
+          if (pCallbackInfo->callbackSite == CUPTI_API_EXIT) {
+              CUptiResult status = cuptiFinalize();
+              // Report status and completion to the controller.
           }
           break;
+        }
         default:
           break;
       }
@@ -8196,14 +8315,11 @@ public static native @Cast("CUptiResult") int cuptiActivityEnableLaunchAttribute
  * For activities for which timestamps are captured directly on the CPU, the timestamp callback
  * is invoked immediately at the time of the activity.
  *
- * The registration of timestamp callback should be done before any of the CUPTI
- * activity kinds are enabled to make sure that all the records report the timestamp using
- * the callback function registered through cuptiActivityRegisterTimestampCallback API.
- *
- * Changing the timestamp callback function in CUPTI through
- * cuptiActivityRegisterTimestampCallback API in the middle of the profiling
- * session can cause records generated prior to the change to report
- * timestamps through previous timestamp method.
+ * The timestamp callback should be registered before CUDA is initialized, and in any case
+ * before any CUPTI activity kind is enabled. Registering or changing the callback later
+ * leaves records generated before the change on the previous timestamp method, and GPU
+ * timestamps in records around the change may be less accurately normalized to the new
+ * timestamp domain.
  * \note This API will be deprecated in a future release. In CUDA 13.4 and later, the corresponding
  * V2 activity attribute is \ref CUPTI_ACTIVITY_ATTR_TIMESTAMP_CALLBACK, which can be queried or
  * modified via \ref cuptiActivityGetAttribute_v2 and \ref cuptiActivitySetAttribute_v2.
@@ -8386,7 +8502,6 @@ public static native @Cast("CUptiResult") int cuptiActivityEnableRuntimeApi_v2(@
  * \retval CUPTI_ERROR_HES_TRACE_NOT_SUPPORTED_ON_MPS
  */
 public static native @Cast("CUptiResult") int cuptiActivityEnableHWTrace(@Cast("uint8_t") byte enable);
-
 
 /**
  *  \brief Enables tracking the source library for memory allocation requests.
@@ -8720,8 +8835,18 @@ public static final int
    * Params are set for the CUDA graph node in the executable graph.
    */
   CUPTI_CBID_RESOURCE_GRAPH_NODE_SET_PARAMS                 = 23,
+  /**
+   * A logical endpoint has been created. The resource data is of type
+   * CUpti_LogicalEndpointResourceData.
+   */
+  CUPTI_CBID_RESOURCE_LOGICAL_ENDPOINT_CREATED             = 24,
+  /**
+   * A logical endpoint is about to be destroyed. The resource data is of
+   * type CUpti_LogicalEndpointResourceData.
+   */
+  CUPTI_CBID_RESOURCE_LOGICAL_ENDPOINT_DESTROYED           = 25,
 
-  CUPTI_CBID_RESOURCE_SIZE = 24,
+  CUPTI_CBID_RESOURCE_SIZE = 26,
   CUPTI_CBID_RESOURCE_FORCE_INT                   = 0x7fffffff;
 
 /**
@@ -8776,6 +8901,14 @@ public static final int
   CUPTI_CBID_STATE_ERROR                          = 2,
   /**
    * Notification of warnings - low impact, recoverable.
+   *
+   * This callback can be invoked on CUPTI's internal worker thread, since some
+   * warnings are raised while that thread populates activity records. The
+   * handler should not call CUPTI APIs which block until an activity flush
+   * completes, such as \ref cuptiActivityFlushAll. When the handler runs on the
+   * worker thread, such a call cannot wait for the thread which invoked it, so
+   * the flush is only requested and may not have happened by the time the call
+   * returns.
    */
   CUPTI_CBID_STATE_WARNING                        = 3,
 
@@ -8791,6 +8924,30 @@ public static final int
 
 
 // Targeting ../cupti/CUpti_GraphData.java
+
+
+
+/**
+ * \brief Logical endpoint type reported in CUpti_LogicalEndpointResourceData.
+ *
+ * These values mirror the CUDA driver's CUlogicalEndpointType.
+ */
+/** enum CUpti_LogicalEndpointType */
+public static final int
+  /**
+   * Invalid logical endpoint type.
+   */
+    CUPTI_LOGICAL_ENDPOINT_TYPE_INVALID   = 0,
+  /**
+   * Unicast logical endpoint. The \p unicastDeviceId field is valid.
+   */
+    CUPTI_LOGICAL_ENDPOINT_TYPE_UNICAST   = 1,
+  /**
+   * Multicast logical endpoint. The \p multicastTeamSize field is valid.
+   */
+    CUPTI_LOGICAL_ENDPOINT_TYPE_MULTICAST = 2,
+    CUPTI_LOGICAL_ENDPOINT_TYPE_FORCE_INT = 0x7fffffff;
+// Targeting ../cupti/CUpti_LogicalEndpointResourceData.java
 
 
 // Targeting ../cupti/CUpti_SynchronizeData.java
@@ -11526,12 +11683,12 @@ public static native @Cast("CUptiResult") int cuptiMetricGetValue2(@Cast("CUpti_
 
 // Parsed from cupti_driver_cbid.h
 
+
 // *************************************************************************
 //      Definitions of indices for API functions, unique across entire API
 // *************************************************************************
 
-// This file is generated.  Any changes you make will be lost during the next clean build.
-// CUDA public interface, for type definitions and cu* function prototypes
+// This file is generated. Do not edit manually.
 
 // #if !defined(_CUPTI_DRIVER_CBID_H_)
 // #define _CUPTI_DRIVER_CBID_H_
@@ -11563,64 +11720,64 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuModuleUnload                                                 = 22,
     CUPTI_DRIVER_TRACE_CBID_cuModuleGetFunction                                            = 23,
     CUPTI_DRIVER_TRACE_CBID_cuModuleGetGlobal                                              = 24,
-    CUPTI_DRIVER_TRACE_CBID_cu64ModuleGetGlobal                                            = 25,
+    CUPTI_DRIVER_TRACE_CBID_cuda25                                                         = 25,
     CUPTI_DRIVER_TRACE_CBID_cuModuleGetTexRef                                              = 26,
     CUPTI_DRIVER_TRACE_CBID_cuMemGetInfo                                                   = 27,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemGetInfo                                                 = 28,
+    CUPTI_DRIVER_TRACE_CBID_cuda28                                                         = 28,
     CUPTI_DRIVER_TRACE_CBID_cuMemAlloc                                                     = 29,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemAlloc                                                   = 30,
+    CUPTI_DRIVER_TRACE_CBID_cuda30                                                         = 30,
     CUPTI_DRIVER_TRACE_CBID_cuMemAllocPitch                                                = 31,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemAllocPitch                                              = 32,
+    CUPTI_DRIVER_TRACE_CBID_cuda32                                                         = 32,
     CUPTI_DRIVER_TRACE_CBID_cuMemFree                                                      = 33,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemFree                                                    = 34,
+    CUPTI_DRIVER_TRACE_CBID_cuda34                                                         = 34,
     CUPTI_DRIVER_TRACE_CBID_cuMemGetAddressRange                                           = 35,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemGetAddressRange                                         = 36,
+    CUPTI_DRIVER_TRACE_CBID_cuda36                                                         = 36,
     CUPTI_DRIVER_TRACE_CBID_cuMemAllocHost                                                 = 37,
     CUPTI_DRIVER_TRACE_CBID_cuMemFreeHost                                                  = 38,
     CUPTI_DRIVER_TRACE_CBID_cuMemHostAlloc                                                 = 39,
     CUPTI_DRIVER_TRACE_CBID_cuMemHostGetDevicePointer                                      = 40,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemHostGetDevicePointer                                    = 41,
+    CUPTI_DRIVER_TRACE_CBID_cuda41                                                         = 41,
     CUPTI_DRIVER_TRACE_CBID_cuMemHostGetFlags                                              = 42,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyHtoD                                                   = 43,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemcpyHtoD                                                 = 44,
+    CUPTI_DRIVER_TRACE_CBID_cuda44                                                         = 44,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyDtoH                                                   = 45,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemcpyDtoH                                                 = 46,
+    CUPTI_DRIVER_TRACE_CBID_cuda46                                                         = 46,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyDtoD                                                   = 47,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemcpyDtoD                                                 = 48,
+    CUPTI_DRIVER_TRACE_CBID_cuda48                                                         = 48,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyDtoA                                                   = 49,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemcpyDtoA                                                 = 50,
+    CUPTI_DRIVER_TRACE_CBID_cuda50                                                         = 50,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyAtoD                                                   = 51,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemcpyAtoD                                                 = 52,
+    CUPTI_DRIVER_TRACE_CBID_cuda52                                                         = 52,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyHtoA                                                   = 53,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyAtoH                                                   = 54,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyAtoA                                                   = 55,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpy2D                                                     = 56,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpy2DUnaligned                                            = 57,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpy3D                                                     = 58,
-    CUPTI_DRIVER_TRACE_CBID_cu64Memcpy3D                                                   = 59,
+    CUPTI_DRIVER_TRACE_CBID_cuda59                                                         = 59,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyHtoDAsync                                              = 60,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemcpyHtoDAsync                                            = 61,
+    CUPTI_DRIVER_TRACE_CBID_cuda61                                                         = 61,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyDtoHAsync                                              = 62,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemcpyDtoHAsync                                            = 63,
+    CUPTI_DRIVER_TRACE_CBID_cuda63                                                         = 63,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyDtoDAsync                                              = 64,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemcpyDtoDAsync                                            = 65,
+    CUPTI_DRIVER_TRACE_CBID_cuda65                                                         = 65,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyHtoAAsync                                              = 66,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyAtoHAsync                                              = 67,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpy2DAsync                                                = 68,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpy3DAsync                                                = 69,
-    CUPTI_DRIVER_TRACE_CBID_cu64Memcpy3DAsync                                              = 70,
+    CUPTI_DRIVER_TRACE_CBID_cuda70                                                         = 70,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD8                                                     = 71,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD8                                                   = 72,
+    CUPTI_DRIVER_TRACE_CBID_cuda72                                                         = 72,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD16                                                    = 73,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD16                                                  = 74,
+    CUPTI_DRIVER_TRACE_CBID_cuda74                                                         = 74,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD32                                                    = 75,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD32                                                  = 76,
+    CUPTI_DRIVER_TRACE_CBID_cuda76                                                         = 76,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD2D8                                                   = 77,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD2D8                                                 = 78,
+    CUPTI_DRIVER_TRACE_CBID_cuda78                                                         = 78,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD2D16                                                  = 79,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD2D16                                                = 80,
+    CUPTI_DRIVER_TRACE_CBID_cuda80                                                         = 80,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD2D32                                                  = 81,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD2D32                                                = 82,
+    CUPTI_DRIVER_TRACE_CBID_cuda82                                                         = 82,
     CUPTI_DRIVER_TRACE_CBID_cuFuncSetBlockShape                                            = 83,
     CUPTI_DRIVER_TRACE_CBID_cuFuncSetSharedSize                                            = 84,
     CUPTI_DRIVER_TRACE_CBID_cuFuncGetAttribute                                             = 85,
@@ -11634,15 +11791,15 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuTexRefDestroy                                                = 93,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefSetArray                                               = 94,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefSetAddress                                             = 95,
-    CUPTI_DRIVER_TRACE_CBID_cu64TexRefSetAddress                                           = 96,
+    CUPTI_DRIVER_TRACE_CBID_cuda96                                                         = 96,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefSetAddress2D                                           = 97,
-    CUPTI_DRIVER_TRACE_CBID_cu64TexRefSetAddress2D                                         = 98,
+    CUPTI_DRIVER_TRACE_CBID_cuda98                                                         = 98,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefSetFormat                                              = 99,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefSetAddressMode                                         = 100,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefSetFilterMode                                          = 101,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefSetFlags                                               = 102,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefGetAddress                                             = 103,
-    CUPTI_DRIVER_TRACE_CBID_cu64TexRefGetAddress                                           = 104,
+    CUPTI_DRIVER_TRACE_CBID_cuda104                                                        = 104,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefGetArray                                               = 105,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefGetAddressMode                                         = 106,
     CUPTI_DRIVER_TRACE_CBID_cuTexRefGetFilterMode                                          = 107,
@@ -11669,7 +11826,7 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuGraphicsUnregisterResource                                   = 128,
     CUPTI_DRIVER_TRACE_CBID_cuGraphicsSubResourceGetMappedArray                            = 129,
     CUPTI_DRIVER_TRACE_CBID_cuGraphicsResourceGetMappedPointer                             = 130,
-    CUPTI_DRIVER_TRACE_CBID_cu64GraphicsResourceGetMappedPointer                           = 131,
+    CUPTI_DRIVER_TRACE_CBID_cuda131                                                        = 131,
     CUPTI_DRIVER_TRACE_CBID_cuGraphicsResourceSetMapFlags                                  = 132,
     CUPTI_DRIVER_TRACE_CBID_cuGraphicsMapResources                                         = 133,
     CUPTI_DRIVER_TRACE_CBID_cuGraphicsUnmapResources                                       = 134,
@@ -11729,50 +11886,50 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuGraphicsVDPAURegisterVideoSurface                            = 188,
     CUPTI_DRIVER_TRACE_CBID_cuGraphicsVDPAURegisterOutputSurface                           = 189,
     CUPTI_DRIVER_TRACE_CBID_cuModuleGetSurfRef                                             = 190,
-    CUPTI_DRIVER_TRACE_CBID_cuSurfRefCreate                                                = 191,
-    CUPTI_DRIVER_TRACE_CBID_cuSurfRefDestroy                                               = 192,
-    CUPTI_DRIVER_TRACE_CBID_cuSurfRefSetFormat                                             = 193,
+    CUPTI_DRIVER_TRACE_CBID_cuda191                                                        = 191,
+    CUPTI_DRIVER_TRACE_CBID_cuda192                                                        = 192,
+    CUPTI_DRIVER_TRACE_CBID_cuda193                                                        = 193,
     CUPTI_DRIVER_TRACE_CBID_cuSurfRefSetArray                                              = 194,
-    CUPTI_DRIVER_TRACE_CBID_cuSurfRefGetFormat                                             = 195,
+    CUPTI_DRIVER_TRACE_CBID_cuda195                                                        = 195,
     CUPTI_DRIVER_TRACE_CBID_cuSurfRefGetArray                                              = 196,
-    CUPTI_DRIVER_TRACE_CBID_cu64DeviceTotalMem                                             = 197,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D10ResourceGetMappedPointer                              = 198,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D10ResourceGetMappedSize                                 = 199,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D10ResourceGetMappedPitch                                = 200,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D10ResourceGetSurfaceDimensions                          = 201,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D9ResourceGetSurfaceDimensions                           = 202,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D9ResourceGetMappedPointer                               = 203,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D9ResourceGetMappedSize                                  = 204,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D9ResourceGetMappedPitch                                 = 205,
-    CUPTI_DRIVER_TRACE_CBID_cu64D3D9MapVertexBuffer                                        = 206,
-    CUPTI_DRIVER_TRACE_CBID_cu64GLMapBufferObject                                          = 207,
-    CUPTI_DRIVER_TRACE_CBID_cu64GLMapBufferObjectAsync                                     = 208,
+    CUPTI_DRIVER_TRACE_CBID_cuda197                                                        = 197,
+    CUPTI_DRIVER_TRACE_CBID_cuda198                                                        = 198,
+    CUPTI_DRIVER_TRACE_CBID_cuda199                                                        = 199,
+    CUPTI_DRIVER_TRACE_CBID_cuda200                                                        = 200,
+    CUPTI_DRIVER_TRACE_CBID_cuda201                                                        = 201,
+    CUPTI_DRIVER_TRACE_CBID_cuda202                                                        = 202,
+    CUPTI_DRIVER_TRACE_CBID_cuda203                                                        = 203,
+    CUPTI_DRIVER_TRACE_CBID_cuda204                                                        = 204,
+    CUPTI_DRIVER_TRACE_CBID_cuda205                                                        = 205,
+    CUPTI_DRIVER_TRACE_CBID_cuda206                                                        = 206,
+    CUPTI_DRIVER_TRACE_CBID_cuda207                                                        = 207,
+    CUPTI_DRIVER_TRACE_CBID_cuda208                                                        = 208,
     CUPTI_DRIVER_TRACE_CBID_cuD3D11GetDevices                                              = 209,
     CUPTI_DRIVER_TRACE_CBID_cuD3D11CtxCreateOnDevice                                       = 210,
     CUPTI_DRIVER_TRACE_CBID_cuD3D10GetDevices                                              = 211,
     CUPTI_DRIVER_TRACE_CBID_cuD3D10CtxCreateOnDevice                                       = 212,
     CUPTI_DRIVER_TRACE_CBID_cuD3D9GetDevices                                               = 213,
     CUPTI_DRIVER_TRACE_CBID_cuD3D9CtxCreateOnDevice                                        = 214,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemHostAlloc                                               = 215,
+    CUPTI_DRIVER_TRACE_CBID_cuda215                                                        = 215,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD8Async                                                = 216,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD8Async                                              = 217,
+    CUPTI_DRIVER_TRACE_CBID_cuda217                                                        = 217,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD16Async                                               = 218,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD16Async                                             = 219,
+    CUPTI_DRIVER_TRACE_CBID_cuda219                                                        = 219,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD32Async                                               = 220,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD32Async                                             = 221,
+    CUPTI_DRIVER_TRACE_CBID_cuda221                                                        = 221,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD2D8Async                                              = 222,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD2D8Async                                            = 223,
+    CUPTI_DRIVER_TRACE_CBID_cuda223                                                        = 223,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD2D16Async                                             = 224,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD2D16Async                                           = 225,
+    CUPTI_DRIVER_TRACE_CBID_cuda225                                                        = 225,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD2D32Async                                             = 226,
-    CUPTI_DRIVER_TRACE_CBID_cu64MemsetD2D32Async                                           = 227,
-    CUPTI_DRIVER_TRACE_CBID_cu64ArrayCreate                                                = 228,
-    CUPTI_DRIVER_TRACE_CBID_cu64ArrayGetDescriptor                                         = 229,
-    CUPTI_DRIVER_TRACE_CBID_cu64Array3DCreate                                              = 230,
-    CUPTI_DRIVER_TRACE_CBID_cu64Array3DGetDescriptor                                       = 231,
-    CUPTI_DRIVER_TRACE_CBID_cu64Memcpy2D                                                   = 232,
-    CUPTI_DRIVER_TRACE_CBID_cu64Memcpy2DUnaligned                                          = 233,
-    CUPTI_DRIVER_TRACE_CBID_cu64Memcpy2DAsync                                              = 234,
+    CUPTI_DRIVER_TRACE_CBID_cuda227                                                        = 227,
+    CUPTI_DRIVER_TRACE_CBID_cuda228                                                        = 228,
+    CUPTI_DRIVER_TRACE_CBID_cuda229                                                        = 229,
+    CUPTI_DRIVER_TRACE_CBID_cuda230                                                        = 230,
+    CUPTI_DRIVER_TRACE_CBID_cuda231                                                        = 231,
+    CUPTI_DRIVER_TRACE_CBID_cuda232                                                        = 232,
+    CUPTI_DRIVER_TRACE_CBID_cuda233                                                        = 233,
+    CUPTI_DRIVER_TRACE_CBID_cuda234                                                        = 234,
     CUPTI_DRIVER_TRACE_CBID_cuCtxCreate_v2                                                 = 235,
     CUPTI_DRIVER_TRACE_CBID_cuD3D10CtxCreate_v2                                            = 236,
     CUPTI_DRIVER_TRACE_CBID_cuD3D11CtxCreate_v2                                            = 237,
@@ -11786,7 +11943,7 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuMemFree_v2                                                   = 245,
     CUPTI_DRIVER_TRACE_CBID_cuMemGetAddressRange_v2                                        = 246,
     CUPTI_DRIVER_TRACE_CBID_cuMemHostGetDevicePointer_v2                                   = 247,
-    CUPTI_DRIVER_TRACE_CBID_cuMemcpy_v2                                                    = 248,
+    CUPTI_DRIVER_TRACE_CBID_cuda248                                                        = 248,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD8_v2                                                  = 249,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD16_v2                                                 = 250,
     CUPTI_DRIVER_TRACE_CBID_cuMemsetD32_v2                                                 = 251,
@@ -11809,7 +11966,7 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuD3D9MapVertexBuffer_v2                                       = 268,
     CUPTI_DRIVER_TRACE_CBID_cuGLMapBufferObject_v2                                         = 269,
     CUPTI_DRIVER_TRACE_CBID_cuGLMapBufferObjectAsync_v2                                    = 270,
-    CUPTI_DRIVER_TRACE_CBID_cuMemHostAlloc_v2                                              = 271,
+    CUPTI_DRIVER_TRACE_CBID_cuda271                                                        = 271,
     CUPTI_DRIVER_TRACE_CBID_cuArrayCreate_v2                                               = 272,
     CUPTI_DRIVER_TRACE_CBID_cuArrayGetDescriptor_v2                                        = 273,
     CUPTI_DRIVER_TRACE_CBID_cuArray3DCreate_v2                                             = 274,
@@ -11853,9 +12010,9 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuDeviceCanAccessPeer                                          = 312,
     CUPTI_DRIVER_TRACE_CBID_cuCtxEnablePeerAccess                                          = 313,
     CUPTI_DRIVER_TRACE_CBID_cuCtxDisablePeerAccess                                         = 314,
-    CUPTI_DRIVER_TRACE_CBID_cuMemPeerRegister                                              = 315,
-    CUPTI_DRIVER_TRACE_CBID_cuMemPeerUnregister                                            = 316,
-    CUPTI_DRIVER_TRACE_CBID_cuMemPeerGetDevicePointer                                      = 317,
+    CUPTI_DRIVER_TRACE_CBID_cuda315                                                        = 315,
+    CUPTI_DRIVER_TRACE_CBID_cuda316                                                        = 316,
+    CUPTI_DRIVER_TRACE_CBID_cuda317                                                        = 317,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyPeer                                                   = 318,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyPeerAsync                                              = 319,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpy3DPeer                                                 = 320,
@@ -11913,8 +12070,8 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuGetErrorString                                               = 372,
     CUPTI_DRIVER_TRACE_CBID_cuGetErrorName                                                 = 373,
     CUPTI_DRIVER_TRACE_CBID_cuOccupancyMaxActiveBlocksPerMultiprocessor                    = 374,
-    CUPTI_DRIVER_TRACE_CBID_cuCompilePtx                                                   = 375,
-    CUPTI_DRIVER_TRACE_CBID_cuBinaryFree                                                   = 376,
+    CUPTI_DRIVER_TRACE_CBID_cuda375                                                        = 375,
+    CUPTI_DRIVER_TRACE_CBID_cuda376                                                        = 376,
     CUPTI_DRIVER_TRACE_CBID_cuStreamAttachMemAsync                                         = 377,
     CUPTI_DRIVER_TRACE_CBID_cuPointerSetAttribute                                          = 378,
     CUPTI_DRIVER_TRACE_CBID_cuMemHostRegister_v2                                           = 379,
@@ -12002,12 +12159,12 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuStreamWriteValue32_ptsz                                      = 461,
     CUPTI_DRIVER_TRACE_CBID_cuStreamBatchMemOp                                             = 462,
     CUPTI_DRIVER_TRACE_CBID_cuStreamBatchMemOp_ptsz                                        = 463,
-    CUPTI_DRIVER_TRACE_CBID_reserved464                                                    = 464,
-    CUPTI_DRIVER_TRACE_CBID_reserved465                                                    = 465,
+    CUPTI_DRIVER_TRACE_CBID_cuda464                                                        = 464,
+    CUPTI_DRIVER_TRACE_CBID_cuda465                                                        = 465,
     CUPTI_DRIVER_TRACE_CBID_cuNNSetAllocator                                               = 466,
     CUPTI_DRIVER_TRACE_CBID_cuMemPrefetchAsync                                             = 467,
     CUPTI_DRIVER_TRACE_CBID_cuMemPrefetchAsync_ptsz                                        = 468,
-    CUPTI_DRIVER_TRACE_CBID_reserved469                                                    = 469,
+    CUPTI_DRIVER_TRACE_CBID_cuda469                                                        = 469,
     CUPTI_DRIVER_TRACE_CBID_cuEGLStreamConsumerConnectWithFlags                            = 470,
     CUPTI_DRIVER_TRACE_CBID_cuMemRangeGetAttribute                                         = 471,
     CUPTI_DRIVER_TRACE_CBID_cuMemRangeGetAttributes                                        = 472,
@@ -12097,8 +12254,8 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuMemGetAllocationGranularity                                  = 556,
     CUPTI_DRIVER_TRACE_CBID_cuMemGetAllocationPropertiesFromHandle                         = 557,
     CUPTI_DRIVER_TRACE_CBID_cuMemGetAccess                                                 = 558,
-    CUPTI_DRIVER_TRACE_CBID_cuStreamSetFlags                                               = 559,
-    CUPTI_DRIVER_TRACE_CBID_cuStreamSetFlags_ptsz                                          = 560,
+    CUPTI_DRIVER_TRACE_CBID_cuda559                                                        = 559,
+    CUPTI_DRIVER_TRACE_CBID_cuda560                                                        = 560,
     CUPTI_DRIVER_TRACE_CBID_cuGraphExecUpdate                                              = 561,
     CUPTI_DRIVER_TRACE_CBID_cuGraphExecMemcpyNodeSetParams                                 = 562,
     CUPTI_DRIVER_TRACE_CBID_cuGraphExecMemsetNodeSetParams                                 = 563,
@@ -12324,15 +12481,15 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuStreamBeginCaptureToCig                                      = 783,
     CUPTI_DRIVER_TRACE_CBID_cuMemPrefetchBatchAsync                                        = 784,
     CUPTI_DRIVER_TRACE_CBID_cuMemPrefetchBatchAsync_ptsz                                   = 785,
-    CUPTI_DRIVER_TRACE_CBID_reserved786                                                    = 786,
-    CUPTI_DRIVER_TRACE_CBID_reserved787                                                    = 787,
-    CUPTI_DRIVER_TRACE_CBID_reserved788                                                    = 788,
+    CUPTI_DRIVER_TRACE_CBID_cuda786                                                        = 786,
+    CUPTI_DRIVER_TRACE_CBID_cuda787                                                        = 787,
+    CUPTI_DRIVER_TRACE_CBID_cuda788                                                        = 788,
     CUPTI_DRIVER_TRACE_CBID_cuMemDiscardBatchAsync                                         = 789,
     CUPTI_DRIVER_TRACE_CBID_cuMemDiscardBatchAsync_ptsz                                    = 790,
     CUPTI_DRIVER_TRACE_CBID_cuMemDiscardAndPrefetchBatchAsync                              = 791,
     CUPTI_DRIVER_TRACE_CBID_cuMemDiscardAndPrefetchBatchAsync_ptsz                         = 792,
-    CUPTI_DRIVER_TRACE_CBID_reserved793                                                    = 793,
-    CUPTI_DRIVER_TRACE_CBID_reserved794                                                    = 794,
+    CUPTI_DRIVER_TRACE_CBID_cuda793                                                        = 793,
+    CUPTI_DRIVER_TRACE_CBID_cuda794                                                        = 794,
     CUPTI_DRIVER_TRACE_CBID_cuCtxGetDevice_v2                                              = 795,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyBatchAsync_v2                                          = 796,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyBatchAsync_v2_ptsz                                     = 797,
@@ -12344,7 +12501,7 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuMemSetMemPool                                                = 803,
     CUPTI_DRIVER_TRACE_CBID_cuDeviceGetP2PAtomicCapabilities                               = 804,
     CUPTI_DRIVER_TRACE_CBID_cuDeviceGetHostAtomicCapabilities                              = 805,
-    CUPTI_DRIVER_TRACE_CBID_reserved806                                                    = 806,
+    CUPTI_DRIVER_TRACE_CBID_cuda806                                                        = 806,
     CUPTI_DRIVER_TRACE_CBID_cuStreamGetDevResource                                         = 807,
     CUPTI_DRIVER_TRACE_CBID_cuStreamGetDevResource_ptsz                                    = 808,
     CUPTI_DRIVER_TRACE_CBID_cuGraphNodeGetContainingGraph                                  = 809,
@@ -12355,24 +12512,24 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuStreamBeginCaptureToCig_ptsz                                 = 814,
     CUPTI_DRIVER_TRACE_CBID_cuStreamEndCaptureToCig                                        = 815,
     CUPTI_DRIVER_TRACE_CBID_cuStreamEndCaptureToCig_ptsz                                   = 816,
-    CUPTI_DRIVER_TRACE_CBID_reserved817                                                    = 817,
-    CUPTI_DRIVER_TRACE_CBID_reserved818                                                    = 818,
-    CUPTI_DRIVER_TRACE_CBID_reserved819                                                    = 819,
+    CUPTI_DRIVER_TRACE_CBID_cuda817                                                        = 817,
+    CUPTI_DRIVER_TRACE_CBID_cuda818                                                        = 818,
+    CUPTI_DRIVER_TRACE_CBID_cuda819                                                        = 819,
     CUPTI_DRIVER_TRACE_CBID_cuMulticastBindMem_v2                                          = 820,
     CUPTI_DRIVER_TRACE_CBID_cuMulticastBindAddr_v2                                         = 821,
     CUPTI_DRIVER_TRACE_CBID_cuDevSmResourceSplit                                           = 822,
-    CUPTI_DRIVER_TRACE_CBID_reserved823                                                    = 823,
-    CUPTI_DRIVER_TRACE_CBID_reserved824                                                    = 824,
-    CUPTI_DRIVER_TRACE_CBID_reserved825                                                    = 825,
-    CUPTI_DRIVER_TRACE_CBID_reserved826                                                    = 826,
-    CUPTI_DRIVER_TRACE_CBID_reserved827                                                    = 827,
-    CUPTI_DRIVER_TRACE_CBID_reserved828                                                    = 828,
-    CUPTI_DRIVER_TRACE_CBID_reserved829                                                    = 829,
-    CUPTI_DRIVER_TRACE_CBID_reserved830                                                    = 830,
+    CUPTI_DRIVER_TRACE_CBID_cuda823                                                        = 823,
+    CUPTI_DRIVER_TRACE_CBID_cuda824                                                        = 824,
+    CUPTI_DRIVER_TRACE_CBID_cuda825                                                        = 825,
+    CUPTI_DRIVER_TRACE_CBID_cuda826                                                        = 826,
+    CUPTI_DRIVER_TRACE_CBID_cuda827                                                        = 827,
+    CUPTI_DRIVER_TRACE_CBID_cuda828                                                        = 828,
+    CUPTI_DRIVER_TRACE_CBID_cuda829                                                        = 829,
+    CUPTI_DRIVER_TRACE_CBID_cuda830                                                        = 830,
     CUPTI_DRIVER_TRACE_CBID_cuLaunchHostFunc_v2                                            = 831,
     CUPTI_DRIVER_TRACE_CBID_cuLaunchHostFunc_v2_ptsz                                       = 832,
-    CUPTI_DRIVER_TRACE_CBID_reserved833                                                    = 833,
-    CUPTI_DRIVER_TRACE_CBID_reserved834                                                    = 834,
+    CUPTI_DRIVER_TRACE_CBID_cuda833                                                        = 833,
+    CUPTI_DRIVER_TRACE_CBID_cuda834                                                        = 834,
     CUPTI_DRIVER_TRACE_CBID_cuFuncGetParamCount                                            = 835,
     CUPTI_DRIVER_TRACE_CBID_cuKernelGetParamCount                                          = 836,
     CUPTI_DRIVER_TRACE_CBID_cuMemcpyWithAttributesAsync                                    = 837,
@@ -12400,13 +12557,22 @@ public static final int
     CUPTI_DRIVER_TRACE_CBID_cuLogicalEndpointQuery                                         = 859,
     CUPTI_DRIVER_TRACE_CBID_cuMemGetLocationInfo                                           = 860,
     CUPTI_DRIVER_TRACE_CBID_cuCheckpointOperationComplete                                  = 861,
-    CUPTI_DRIVER_TRACE_CBID_reserved862                                                    = 862,
+    CUPTI_DRIVER_TRACE_CBID_cuda862                                                        = 862,
     CUPTI_DRIVER_TRACE_CBID_cuGraphAddNode_v3                                              = 863,
     CUPTI_DRIVER_TRACE_CBID_cuGraphNodeSetParams_v2                                        = 864,
     CUPTI_DRIVER_TRACE_CBID_cuDeviceGetFabricClusterUuid                                   = 865,
     CUPTI_DRIVER_TRACE_CBID_cuDeviceGetCliqueCount                                         = 866,
     CUPTI_DRIVER_TRACE_CBID_cuDeviceGetCliqueInfo                                          = 867,
-    CUPTI_DRIVER_TRACE_CBID_SIZE                                                           = 868,
+    CUPTI_DRIVER_TRACE_CBID_cuda868                                                        = 868,
+    CUPTI_DRIVER_TRACE_CBID_cuda869                                                        = 869,
+    CUPTI_DRIVER_TRACE_CBID_cuda870                                                        = 870,
+    CUPTI_DRIVER_TRACE_CBID_cuda871                                                        = 871,
+    CUPTI_DRIVER_TRACE_CBID_cuda872                                                        = 872,
+    CUPTI_DRIVER_TRACE_CBID_cuda873                                                        = 873,
+    CUPTI_DRIVER_TRACE_CBID_cuda874                                                        = 874,
+    CUPTI_DRIVER_TRACE_CBID_cuda875                                                        = 875,
+    CUPTI_DRIVER_TRACE_CBID_cuda876                                                        = 876,
+    CUPTI_DRIVER_TRACE_CBID_SIZE                                                           = 877,
     CUPTI_DRIVER_TRACE_CBID_FORCE_INT                                                      = 0x7fffffff;
 
 // #endif
@@ -12992,7 +13158,8 @@ public static final int
     CUPTI_RUNTIME_TRACE_CBID_cudaStreamBeginRecaptureToGraph_ptsz_v13030                   = 563,
     CUPTI_RUNTIME_TRACE_CBID_cuda564                                                       = 564,
     CUPTI_RUNTIME_TRACE_CBID_cudaMemGetLocationInfo_v13040                                 = 565,
-    CUPTI_RUNTIME_TRACE_CBID_SIZE                                                          = 566,
+    CUPTI_RUNTIME_TRACE_CBID_cuda566                                                       = 566,
+    CUPTI_RUNTIME_TRACE_CBID_SIZE                                                          = 567,
     CUPTI_RUNTIME_TRACE_CBID_FORCE_INT                                                     = 0x7fffffff;
 
 // #endif

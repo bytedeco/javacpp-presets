@@ -16,10 +16,27 @@ import static org.bytedeco.cuda.global.nvcomp.*;
 /**
  * \brief Format specification for Snappy compression
  */
-@Namespace("nvcomp") @Opaque @Properties(inherit = org.bytedeco.cuda.presets.nvcomp.class)
+@Namespace("nvcomp") @Properties(inherit = org.bytedeco.cuda.presets.nvcomp.class)
 public class SnappyFormatSpecHeader extends Pointer {
-    /** Empty constructor. Calls {@code super((Pointer)null)}. */
-    public SnappyFormatSpecHeader() { super((Pointer)null); }
+    static { Loader.load(); }
+    /** Default native constructor. */
+    public SnappyFormatSpecHeader() { super((Pointer)null); allocate(); }
+    /** Native array allocator. Access with {@link Pointer#position(long)}. */
+    public SnappyFormatSpecHeader(long size) { super((Pointer)null); allocateArray(size); }
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
     public SnappyFormatSpecHeader(Pointer p) { super(p); }
+    private native void allocate();
+    private native void allocateArray(long size);
+    @Override public SnappyFormatSpecHeader position(long position) {
+        return (SnappyFormatSpecHeader)super.position(position);
+    }
+    @Override public SnappyFormatSpecHeader getPointer(long i) {
+        return new SnappyFormatSpecHeader((Pointer)this).offsetAddress(i);
+    }
+
+  /**
+   * \brief Unused; must be zero. Reserved for future FormatSpec extensions.
+   */
+  public native @Cast("char") byte reserved(int i); public native SnappyFormatSpecHeader reserved(int i, byte setter);
+  @MemberGetter public native @Cast("char*") BytePointer reserved();
 }

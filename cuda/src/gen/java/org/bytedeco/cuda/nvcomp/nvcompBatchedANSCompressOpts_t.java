@@ -44,16 +44,37 @@ public class nvcompBatchedANSCompressOpts_t extends Pointer {
    * - NVCOMP_TYPE_(U)CHAR: 1-byte, generic data type
    * - NVCOMP_TYPE_FLOAT16: 2-byte floating-point data type. Applicable to all half-precision data formats.
    * - NVCOMP_TYPE_FLOAT8_E4M3: 1-byte FP8 (E4M3) floating-point data type.
+   * - NVCOMP_TYPE_FLOAT32: 4-byte IEEE-754 single-precision floating-point data type.
    */
   public native @Cast("nvcompType_t") int data_type(); public native nvcompBatchedANSCompressOpts_t data_type(int setter);
   /**
    * \brief Maximum sub chunk count override for compression.
-   * 0 = auto-compute from GPU properties and batch size (default).
-   * Nonzero = must be a power-of-2 between 4 and 64.
+   * 0: default of 8. Nonzero must be a power-of-2 between 4 and 64.
    * Leave zero unless you can tune the performance of your e2e application based on this value.
-   * Recommend starting with a value of 64 for small batches, 8 for large batches.
    */
   public native @Cast("uint8_t") byte max_sub_chunk_count(); public native nvcompBatchedANSCompressOpts_t max_sub_chunk_count(byte setter);
+  /**
+   * \brief Number of interleaved rANS states per lane.
+   * 0: auto (default): two interleaved streams for every data type.
+   * 1: single stream.
+   * 2: two interleaved streams.
+   */
+  public native @Cast("uint8_t") byte states_per_lane(); public native nvcompBatchedANSCompressOpts_t states_per_lane(byte setter);
+  /**
+   * \brief Reduces the amount of data used to build the histogram by this log2 factor.
+   * 0: exact model (default). N keeps 1/2^N of the slice (1 = 1/2, 2 = 1/4, 3 = 1/8,
+   * up to nvcompANSMaxHistogramReductionLog2). Useful to speed up compression when
+   * full chunks are known to be sampled from a common distribution.
+   * Applies to every data type. Chunks below 4096 ANS symbols are always histogrammed
+   * exactly, whatever the requested reduction.
+   */
+  public native @Cast("uint8_t") byte histogram_reduction_log2(); public native nvcompBatchedANSCompressOpts_t histogram_reduction_log2(byte setter);
+  /**
+   * \brief Enable compaction for increased compression ratio, with minimal throughput impact.
+   * 0: off (default). Decompressible by nvCOMP 6.0 and later.
+   * 1: on. Only decompressible by nvCOMP 6.1 and later.
+   */
+  public native @Cast("uint8_t") byte enable_compaction(); public native nvcompBatchedANSCompressOpts_t enable_compaction(byte setter);
   /**
    * \brief These bytes are unused and must be zeroed. This ensures
    *        compatibility if additional fields are added in the future.

@@ -80,7 +80,7 @@ public static final int NPP_VER_MAJOR = 13;
 /**
  * Minor version
  */
-public static final int NPP_VER_MINOR = 2;
+public static final int NPP_VER_MINOR = 3;
 /**
  * Patch version
  */
@@ -88,7 +88,7 @@ public static final int NPP_VER_PATCH = 0;
 /**
  * Build version
  */
-public static final int NPP_VER_BUILD = 58;
+public static final int NPP_VER_BUILD = 6;
 
 /**
  * Full version

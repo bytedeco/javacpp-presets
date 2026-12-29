@@ -48,7 +48,7 @@ public class __nv_bfloat162 extends Pointer {
     /**
      * \ingroup CUDA_MATH__BFLOAT16_MISC
      * \brief Constructor by default.
-     * \details Emtpy default constructor, result is uninitialized.
+     * \details Empty default constructor, result is uninitialized.
      */
 // #if defined(__CPP_VERSION_AT_LEAST_11_BF16)
     public __nv_bfloat162() { super((Pointer)null); allocate(); }

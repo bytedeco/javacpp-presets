@@ -48,7 +48,7 @@ public class __half2 extends Pointer {
     /**
      * \ingroup CUDA_MATH__HALF_MISC
      * \brief Constructor by default.
-     * \details Emtpy default constructor, result is uninitialized.
+     * \details Empty default constructor, result is uninitialized.
      */
 // #if defined(__CPP_VERSION_AT_LEAST_11_FP16)
     public __half2() { super((Pointer)null); allocate(); }

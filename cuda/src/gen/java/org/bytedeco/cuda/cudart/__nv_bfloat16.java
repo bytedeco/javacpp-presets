@@ -34,7 +34,7 @@ public class __nv_bfloat16 extends Pointer {
     /**
      * \ingroup CUDA_MATH__BFLOAT16_MISC
      * \brief Constructor by default.
-     * \details Emtpy default constructor, result is uninitialized.
+     * \details Empty default constructor, result is uninitialized.
      */
 // #if defined(__CPP_VERSION_AT_LEAST_11_BF16)
     public __nv_bfloat16() { super((Pointer)null); allocate(); }
@@ -116,7 +116,7 @@ public class __nv_bfloat16 extends Pointer {
 /*
  * Implicit type conversions to/from integer types were only available to nvcc compilation.
  * Introducing them for all compilers is a potentially breaking change that may affect
- * overloads resolution and will require users to update their code.
+ * overload resolution and will require users to update their code.
  * Define __CUDA_BF16_DISABLE_IMPLICIT_INTEGER_CONVERTS_FOR_HOST_COMPILERS__ to opt-out.
  */
 // #if !(defined __CUDA_BF16_DISABLE_IMPLICIT_INTEGER_CONVERTS_FOR_HOST_COMPILERS__) || (defined __CUDACC__)

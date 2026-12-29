@@ -125,6 +125,7 @@ public class CUpti_ActivityMemset5 extends Pointer {
 
   /**
    * The ID of the HW channel on which the memory set is occurring.
+   * This field would be CUPTI_INVALID_CHANNEL_ID if the \ref isDeviceLaunched is set to 1.
    */
   public native @Cast("uint32_t") int channelID(); public native CUpti_ActivityMemset5 channelID(int setter);
 

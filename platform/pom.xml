@@ -279,7 +279,7 @@
     <dependency>
       <groupId>org.bytedeco</groupId>
       <artifactId>cuda-platform</artifactId>
-      <version>13.4-9.26-${project.version}</version>
+      <version>13.5-9.29-${project.version}</version>
     </dependency>
     <dependency>
       <groupId>org.bytedeco</groupId>

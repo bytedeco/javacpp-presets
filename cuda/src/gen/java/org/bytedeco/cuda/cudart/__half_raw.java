@@ -43,7 +43,7 @@ public class __half_raw extends Pointer {
     }
 
     /**
-     * Storage field contains bits representation of the \p half floating-point number.
+     * Storage field contains bit representation of the \p half floating-point number.
      */
     public native @Cast("unsigned short") short x(); public native __half_raw x(short setter);
 }

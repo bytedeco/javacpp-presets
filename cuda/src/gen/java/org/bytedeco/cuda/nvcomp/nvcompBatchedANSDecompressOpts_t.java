@@ -41,23 +41,34 @@ public class nvcompBatchedANSDecompressOpts_t extends Pointer {
   /**
    * \brief ANS data type to use for decompression.
    *
-   * The ANS format spec is self-describing, so the data type argument is optional.
-   * If NVCOMP_TYPE_CHAR (0, the default), is set, the data type will be determined
-   * from the bitstream. Otherwise, the data type selected here must match what's in
-   * the bitstream. If this does not match, decompression will not complete
-   * and nvcompStatus values will be set to nvcompErrorCannotDecompress.
+   * - NVCOMP_TYPE_BITS: unknown (the default). The type is read from the bitstream, so any
+   *   ANS stream decodes; naming a type instead must match the bitstream.
+   * - NVCOMP_TYPE_(U)CHAR: 1-byte, generic data type
+   * - NVCOMP_TYPE_FLOAT16: 2-byte floating-point data type. Applicable to all half-precision data formats.
+   * - NVCOMP_TYPE_FLOAT8_E4M3: 1-byte FP8 (E4M3) floating-point data type.
+   * - NVCOMP_TYPE_FLOAT32: 4-byte IEEE-754 single-precision floating-point data type.
    */
   public native @Cast("nvcompType_t") int data_type(); public native nvcompBatchedANSDecompressOpts_t data_type(int setter);
   /**
-   * \brief Maximum sub chunk count override for compression.
-   * 0 = auto-compute from GPU properties and batch size (default).
-   * For decompression -- if the user does not have the setting used during compression, 0 should be used to
-   * autodetect the right value. If a nonzero value that is less than the compression setting is used, decompression will fail.
-   * Nonzero = must be a power-of-2 between 4 and 64.
-   * Leave zero unless you can tune the performance of your e2e application based on this value.
-   * Recommend starting with a value of 64 for small batches, 8 for large batches.
+   * \brief Maximum sub chunk count override for decompression.
+   * 0: infer the value from the compressed bitstream.
+   * Nonzero must be a power-of-2 between 4 and 64; smaller than the stream's
+   * count fails decompression.
    */
   public native @Cast("uint8_t") byte max_sub_chunk_count(); public native nvcompBatchedANSDecompressOpts_t max_sub_chunk_count(byte setter);
+  /**
+   * \brief Number of interleaved rANS states per lane used during compression.
+   * 0: infer the value from the compressed bitstream. Otherwise it must match the bitstream,
+   *    and setting it lets a more specialized kernel be launched once data_type names a type.
+   * 1: single stream.
+   * 2: two interleaved streams.
+   */
+  public native @Cast("uint8_t") byte states_per_lane(); public native nvcompBatchedANSDecompressOpts_t states_per_lane(byte setter);
+
+  /**
+   * \brief Skip per-chunk validation in the decompress kernel.
+   */
+  public native @Cast("uint8_t") byte skip_validate(); public native nvcompBatchedANSDecompressOpts_t skip_validate(byte setter);
   /**
    * \brief These bytes are unused and must be zeroed. This ensures
    *        compatibility if additional fields are added in the future.

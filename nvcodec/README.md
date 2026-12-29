@@ -62,7 +62,7 @@ You can find more encoder and decoder samples in the [`samples`](samples) subdir
         <dependency>
             <groupId>org.bytedeco</groupId>
             <artifactId>cuda-platform-redist</artifactId>
-            <version>13.4-9.26-1.5.15-SNAPSHOT</version>
+            <version>13.5-9.29-1.5.15-SNAPSHOT</version>
         </dependency>
     </dependencies>
     <build>

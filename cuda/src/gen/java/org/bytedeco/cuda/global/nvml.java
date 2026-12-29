@@ -760,6 +760,9 @@ public static final int NVML_PERF_CF_PM_SENSOR_MAX_SIGNALS =                    
 // Targeting ../nvml/nvmlBBXTimeData_v1_t.java
 
 
+// Targeting ../nvml/nvmlGpuUptime_v1_t.java
+
+
 
 /** \} */
 
@@ -817,8 +820,8 @@ public static final int
     NVML_BRAND_GEFORCE_RTX          = 15,  // Unused
     NVML_BRAND_TITAN_RTX            = 16,  // Unused
     NVML_BRAND_NVIDIA_DLA           = 17,  // Deprecated NVIDIA Deep Learning Accelerator
-    NVML_BRAND_NVIDIA_VGAMEDEV      = 18,  // NVIDIA RTX Virtual Game Dev
     NVML_BRAND_NVIDIA_NPU           = 19,  // NVIDIA NPU
+    NVML_BRAND_NVIDIA_VGAMEDEV      = 18,  // NVIDIA RTX Virtual Game Dev
     // Keep this last
     NVML_BRAND_COUNT                = 20;
 
@@ -1200,7 +1203,7 @@ public static final int
     NVML_ERROR_GPU_IS_LOST = 15,
     /** The GPU requires a reset before it can be used again */
     NVML_ERROR_RESET_REQUIRED = 16,
-    /** The GPU control device has been blocked by the operating system/cgroups */
+    /** A generic operating system error occurred */
     NVML_ERROR_OPERATING_SYSTEM = 17,
     /** RM detects a driver/library version mismatch */
     NVML_ERROR_LIB_RM_VERSION_MISMATCH = 18,
@@ -1680,8 +1683,10 @@ public static final int
     NVML_DEVICE_VGPU_CAP_MIG_TIMESLICING_SUPPORTED        = 10,
     /** Set/Get MIG timesliced mode reporting, without impacting the underlying functionality */
     NVML_DEVICE_VGPU_CAP_MIG_TIMESLICING_ENABLED          = 11,
+    /** Query whether the GPU supports UVM stun */
+    NVML_DEVICE_VGPU_CAP_UVM_STUN                         = 12,
     // Keep this last
-    NVML_DEVICE_VGPU_CAP_COUNT = 12;
+    NVML_DEVICE_VGPU_CAP_COUNT = 13;
 
 /** \} */
 
@@ -2882,8 +2887,17 @@ public static final int NVML_FI_DEV_BANK_REMAPPER_HISTOGRAM_MAX =     305;
 public static final int NVML_FI_DEV_BANK_REMAPPER_HISTOGRAM_NONE =    306;
 /** If any banks are pending remapping. 1=yes 0=no */
 public static final int NVML_FI_DEV_PENDING_BANK_REMAPPING =          307;
+
+/** Current GPU temperature in degrees C with sub-degree precision */
+public static final int NVML_FI_DEV_GPU_TEMP =                        308;
+/** Running total of time the GPU has been limited by power smoothing in ns */
+public static final int NVML_FI_PWR_SMOOTHING_LIMITED_TIME =          309;
+
+/** The Admin state of the Nvlink, represented by NVML_NVLINK_ADMIN_STATE_* */
+public static final int NVML_FI_DEV_NVLINK_GET_ADMIN_STATE =          310;
+
 /** One greater than the largest field ID defined above */
-public static final int NVML_FI_MAX =                                 308;
+public static final int NVML_FI_MAX =                                 311;
 
 /**
  * NVML_FI_DEV_MCLK_SWITCH_TYPE enumerations
@@ -3510,15 +3524,21 @@ public static final int
  * Confidential Compute CPU Capabilities values
  */
 /** No confidential compute CPU capability. */
-public static final int NVML_CC_SYSTEM_CPU_CAPS_NONE =         0;
+public static final int NVML_CC_SYSTEM_CPU_CAPS_NONE =              0;
 /** AMD SEV CPU capability. */
-public static final int NVML_CC_SYSTEM_CPU_CAPS_AMD_SEV =      1;
+public static final int NVML_CC_SYSTEM_CPU_CAPS_AMD_SEV =           1;
 /** Intel TDX CPU capability. */
-public static final int NVML_CC_SYSTEM_CPU_CAPS_INTEL_TDX =    2;
+public static final int NVML_CC_SYSTEM_CPU_CAPS_INTEL_TDX =         2;
 /** AMD SEV-SNP CPU capability. */
-public static final int NVML_CC_SYSTEM_CPU_CAPS_AMD_SEV_SNP =  3;
+public static final int NVML_CC_SYSTEM_CPU_CAPS_AMD_SEV_SNP =       3;
 /** AMD SNP-VTOM CPU capability. */
-public static final int NVML_CC_SYSTEM_CPU_CAPS_AMD_SNP_VTOM = 4;
+public static final int NVML_CC_SYSTEM_CPU_CAPS_AMD_SNP_VTOM =      4;
+/** ARM CCA CPU capability. */
+public static final int NVML_CC_SYSTEM_CPU_CAPS_ARM_CCA =           5;
+/** Intel TDX Connect CPU capability. */
+public static final int NVML_CC_SYSTEM_CPU_CAPS_INTEL_TDX_CONNECT = 6;
+/** AMD SEV-TIO CPU capability. */
+public static final int NVML_CC_SYSTEM_CPU_CAPS_AMD_SEV_TIO =       7;
 
 /**
  * Confidenial Compute GPU Capabilities values
@@ -3527,6 +3547,8 @@ public static final int NVML_CC_SYSTEM_CPU_CAPS_AMD_SNP_VTOM = 4;
 public static final int NVML_CC_SYSTEM_GPUS_CC_NOT_CAPABLE = 0;
 /** GPUs are confidential compute capable. */
 public static final int NVML_CC_SYSTEM_GPUS_CC_CAPABLE =     1;
+/** GPUs are Baremetal Secure AI capable. */
+public static final int NVML_CC_SYSTEM_GPUS_CC_BMSAI_CAPABLE = 2;
 // Targeting ../nvml/nvmlConfComputeSystemCaps_t.java
 
 
@@ -3556,6 +3578,8 @@ public static final int NVML_CC_SYSTEM_ENVIRONMENT_PROD =        2;
 public static final int NVML_CC_SYSTEM_FEATURE_DISABLED = 0;
 /** Feature is enabled. */
 public static final int NVML_CC_SYSTEM_FEATURE_ENABLED =  1;
+/** Feature is enabled for Baremetal Secure AI. */
+public static final int NVML_CC_SYSTEM_FEATURE_BMSAI_ENABLED = 2;
 // Targeting ../nvml/nvmlConfComputeSystemState_t.java
 
 
@@ -3575,6 +3599,23 @@ public static final int NVML_CC_SYSTEM_MULTIGPU_NVLE =           2;
 /** Version macro for \a nvmlSystemConfComputeSettings_v1_t */
 public static native @MemberGetter int nvmlSystemConfComputeSettings_v1();
 public static final int nvmlSystemConfComputeSettings_v1 = nvmlSystemConfComputeSettings_v1();
+
+/**
+ * Confidential Compute TDISP state values
+ */
+/** The GPUs are not running behind a TDI. */
+public static final int NVML_CC_SYSTEM_TDISP_STATE_DISABLED =  0;
+/** The TDIs are UNLOCKED, i.e. TDISP FW-only mode. */
+public static final int NVML_CC_SYSTEM_TDISP_STATE_NOT_READY = 1;
+/** The TDIs completed the TSM handshake and reached RUN, i.e. TDISP secure mode. */
+public static final int NVML_CC_SYSTEM_TDISP_STATE_READY =     2;
+// Targeting ../nvml/nvmlSystemConfComputeSettings_v2_t.java
+
+
+
+/** Version macro for \a nvmlSystemConfComputeSettings_v2_t */
+public static native @MemberGetter int nvmlSystemConfComputeSettings_v2();
+public static final int nvmlSystemConfComputeSettings_v2 = nvmlSystemConfComputeSettings_v2();
 // Targeting ../nvml/nvmlConfComputeMemSizeInfo_t.java
 
 
@@ -3742,6 +3783,8 @@ public static final int NVML_GPU_FABRIC_HEALTH_MASK_INCORRECT_CONFIGURATION_INCO
 public static final int NVML_GPU_FABRIC_HEALTH_MASK_INCORRECT_CONFIGURATION_INVALID_LOCATION =     7;
 /** Fabric Health Mask: Incorrect Configuration - GPU State Invalid */
 public static final int NVML_GPU_FABRIC_HEALTH_MASK_INCORRECT_CONFIGURATION_GPU_STATE_INVALID =    8;
+/** Fabric Health Mask: Incorrect Configuration - Fabric Out of Sync */
+public static final int NVML_GPU_FABRIC_HEALTH_MASK_INCORRECT_CONFIGURATION_FABRIC_OUT_OF_SYNC =   9;
 
 /** Fabric Health Mask Bit Shift for Incorrect Configuration */
 public static final int NVML_GPU_FABRIC_HEALTH_MASK_SHIFT_INCORRECT_CONFIGURATION = 8;
@@ -3777,6 +3820,23 @@ public static final int NVML_GPU_FABRIC_HEALTH_MASK_GFM_STATE_DISCONNECTED =   2
 public static final int NVML_GPU_FABRIC_HEALTH_MASK_SHIFT_GFM_STATE =  14;
 /** Fabric Health Mask Width for Global Fabric Manager State */
 public static final int NVML_GPU_FABRIC_HEALTH_MASK_WIDTH_GFM_STATE =  0x3;
+
+/**
+ * Fabric Access Capacity
+ */
+/** Fabric Health Mask: Access Capacity state not supported */
+public static final int NVML_GPU_FABRIC_HEALTH_MASK_ACCESS_CAPACITY_NOT_SUPPORTED =                0;
+/** Fabric Health Mask: Access Capacity is Full */
+public static final int NVML_GPU_FABRIC_HEALTH_MASK_ACCESS_CAPACITY_FULL =                         1;
+/** Fabric Health Mask: Access Capacity is Limited */
+public static final int NVML_GPU_FABRIC_HEALTH_MASK_ACCESS_CAPACITY_LIMITED =                      2;
+/** Fabric Health Mask: Access Capacity is Limited due to Admin Disabled Links */
+public static final int NVML_GPU_FABRIC_HEALTH_MASK_ACCESS_CAPACITY_LIMITED_ADMIN_DISABLED_LINKS = 3;
+
+/** Fabric Health Mask Bit Shift for Access Capacity */
+public static final int NVML_GPU_FABRIC_HEALTH_MASK_SHIFT_ACCESS_CAPACITY = 18;
+/** Fabric Health Mask Width for Access Capacity */
+public static final int NVML_GPU_FABRIC_HEALTH_MASK_WIDTH_ACCESS_CAPACITY = 0x7;
 
 /**
  * Fabric Health
@@ -3850,6 +3910,31 @@ public static final int NVML_GPU_FABRIC_CLIQUE_TYPE_MULTICAST_LOGICAL_ENDPOINT =
 
 
 
+/**
+ * GPU Fabric capabilities.
+ *
+ * A capability describes the fabric configuration for this GPU, and is static for
+ * the lifetime of the GPU partition. It is distinct from the health mask, which
+ * describes the current runtime condition. The macros below define individual
+ * bits in the \a fabricCaps member of \ref nvmlGpuFabricInfo_v5_t. Multiple bits
+ * may be set, so test a capability using bitwise AND. For example:
+ * <pre>{@code
+ * if (gpuFabricInfo.fabricCaps &
+ *     NVML_GPU_FABRIC_CAP_UC_LOOPBACK_ENABLED)
+ * {
+ *     // NVLink traffic from this GPU can target the GPU itself.
+ * }
+ * }</pre>
+ *
+ * \ref NVML_GPU_FABRIC_CAP_UC_LOOPBACK_ENABLED reports that the fabric manager enabled
+ * unicast loopback, so NVLink traffic from the GPU can target the GPU itself.
+ */
+/** Fabric manager enabled unicast loopback: NVLink traffic from the GPU can target the GPU itself */
+public static final long NVML_GPU_FABRIC_CAP_UC_LOOPBACK_ENABLED =      (1L << 2);
+// Targeting ../nvml/nvmlGpuFabricInfo_v5_t.java
+
+
+
 /** \} */
 
 /**
@@ -3881,6 +3966,14 @@ public static final int NVML_INIT_FLAG_FORCE_INIT =   (1 << 2);
  *
  * For all products.
  *
+ */
+/**
+ * \note With the environment variable \c NVML_MPS_DEVICE_ENUMERATION set to
+ *       1, this API selects the MPS locality-domain view described in
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @return
  * - \ref NVML_SUCCESS                   if the NVML Library was properly initialized.
  * - \ref NVML_ERROR_DRIVER_NOT_LOADED   if the NVIDIA driver is not running.
@@ -3908,6 +4001,15 @@ public static native @Cast("nvmlReturn_t") int nvmlInit_v2();
  *
  * For all products.
  *
+ */
+/**
+ * \note With the environment variable \c NVML_MPS_DEVICE_ENUMERATION set to
+ *       1, this API selects the MPS locality-domain view.
+ *       \ref NVML_INIT_FLAG_NO_ATTACH is not supported in that view. See
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param flags [in]                     NVML_INIT_FLAG_* flags that can modify NVML Init behavior.
  *
  * @return
@@ -3939,6 +4041,13 @@ public static native @Cast("nvmlReturn_t") int nvmlInitWithFlags(@Cast("unsigned
  *
  * For all products.
  *
+ */
+/**
+ * \note The final matching shutdown releases the process-local MPS
+ *       locality-domain view described in \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @return
  * - \ref NVML_SUCCESS                 if the NVML Library was properly shut down.
  * - \ref NVML_ERROR_UNINITIALIZED     if the NVML Library was not previously initialized.
@@ -3960,6 +4069,13 @@ public static native @Cast("nvmlReturn_t") int nvmlShutdown();
  *
  * For all products.
  *
+ */
+/**
+ * \note This helper is available in the MPS locality-domain view described in
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param result                               NVML error code to convert
  *
  * @return String representation of the error.
@@ -4094,6 +4210,13 @@ public static native @Cast("nvmlReturn_t") int nvmlSystemGetDriverVersion(@Cast(
  *
  * For all products.
  *
+ */
+/**
+ * \note This query is available in the MPS locality-domain view described in
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * The version identifier is an alphanumeric string.  It will not exceed 80 characters in length
  * (including the NULL terminator).  See \ref nvmlConstants::NVML_SYSTEM_NVML_VERSION_BUFFER_SIZE.
  *
@@ -4480,6 +4603,14 @@ public static native @Cast("nvmlReturn_t") int nvmlUnitGetDevices(nvmlUnit_st un
  *       library.
  *       Old _v1 version of nvmlDeviceGetCount doesn't count devices that NVML has no permission to talk to.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the number of
+ *       MPS-reported device entries. Each locality domain has its own NVML
+ *       index and \c nvmlDevice_t handle. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param deviceCount                          Reference in which to return the number of accessible devices
  *
  * @return
@@ -4542,6 +4673,13 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetAttributes_v2(nvmlDe
  *       If you don't touch macros that map old (_v1) versions to _v2 versions at the top of the file you don't
  *       need to worry about that.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the locality-domain
+ *       handle associated with \a index. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param index                                The index of the target GPU, >= 0 and < \a accessibleDevices
  * @param device                               Reference in which to return the device handle
  *
@@ -4607,6 +4745,14 @@ public static native @Cast("nvmlReturn_t") @Deprecated int nvmlDeviceGetHandleBy
  * Starting from NVML 5, this API causes NVML to initialize the target GPU
  * NVML may initialize additional GPUs as it searches for the target GPU
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the locality-domain
+ *       handle whose MPS-provided UUID matches \a uuid. See
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @return
  *         - \ref NVML_SUCCESS                  if \a device has been set
  *         - \ref NVML_ERROR_UNINITIALIZED      if the library has not been successfully initialized
@@ -4634,6 +4780,14 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetHandleByUUID(String 
  * This API causes NVML to initialize the target GPU
  * NVML may initialize additional GPUs as it searches for the target GPU
  *
+ */
+/**
+ * \note This API returns \ref NVML_ERROR_NOT_SUPPORTED in the MPS
+ *       locality-domain view. Use \ref nvmlDeviceGetHandleByUUID() with the
+ *       ASCII UUID instead. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @return
  *         - \ref NVML_SUCCESS                          if \a device has been set
  *         - \ref NVML_ERROR_UNINITIALIZED              if the library has not been successfully initialized
@@ -4660,6 +4814,15 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetHandleByUUIDV(@Cast(
  * \note NVML 4.304 and older version of nvmlDeviceGetHandleByPciBusId"_v1" returns NVML_ERROR_NOT_FOUND
  *       instead of NVML_ERROR_NO_PERMISSION.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, multiple locality domains can share a
+ *       PCI bus ID. This API returns the first matching handle in NVML
+ *       enumeration order. Use UUID or index to select a specific locality
+ *       domain. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param pciBusId                             The PCI bus id of the target GPU
  *                                             Accept the following formats (all numbers in hexadecimal):
  *                                               domain:bus:device.function in format %x:%x:%x.%x
@@ -4694,6 +4857,13 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetHandleByPciBusId_v2(
  * When used with MIG device handles the API returns MIG device names which can be used to identify devices
  * based on their attributes.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the name supplied by
+ *       MPS for the locality domain. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param name                                 Reference in which to return the product name
  * @param length                               The maximum allowed length of the string returned in \a name
@@ -4750,6 +4920,13 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetBrand(nvmlDevice_st 
  *
  * Note: The NVML index may not correlate with other APIs, such as the CUDA device index.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the NVML index of the
+ *       locality-domain handle. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param index                                Reference in which to return the NVML index of the device
  *
@@ -4910,6 +5087,14 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetCpuAffinityWithinSco
  * For Kepler &tm; or newer fully supported devices.
  * Supported on Linux only.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the CPU affinity of
+ *       the physical parent associated with the locality-domain handle. See
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param cpuSetSize                           The size of the cpuSet array that is safe to access
  * @param cpuSet                               Array reference in which to return a bitmask of CPUs, 64 CPUs per
@@ -4967,6 +5152,14 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceClearCpuAffinity(nvmlDe
  * Get the NUMA node of the given GPU device.
  * This only applies to platforms where the GPUs are NUMA nodes.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the NUMA node
+ *       supplied by MPS for the locality domain. See
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device [in]                  The device handle
  * @param node [out]                    NUMA node ID of the device
  *
@@ -5087,6 +5280,14 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetTopologyNearestGpus(
 /**
  * Retrieve the status for a given p2p capability index between a given pair of GPU
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the directed P2P
+ *       status supplied by MPS for the two locality-domain handles. See
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device1                              The first device
  * @param device2                              The second device
  * @param p2pIndex                             p2p Capability Index being looked for between \a device1 and \a device2
@@ -5114,6 +5315,13 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetP2PStatus(nvmlDevice
  * When used with MIG device handles the API returns globally unique UUIDs which can be used to identify MIG
  * devices across both GPU and MIG devices. UUIDs are immutable for the lifetime of a MIG device.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the UUID supplied by
+ *       MPS for the locality domain. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param uuid                                 Reference in which to return the GPU UUID
  * @param length                               The maximum allowed length of the string returned in \a uuid
@@ -5318,6 +5526,27 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetLastBBXFlushTime(nvm
  */
 
 public static native @Cast("nvmlReturn_t") int nvmlDeviceGetBBXTimeData_v1(nvmlDevice_st device, nvmlBBXTimeData_v1_t timeData);
+
+/**
+ * Retrieves the GPU uptime. The uptime denotes the number of seconds elapsed
+ * since the GPU was initialized by the driver. The uptime resets to zero on a host reboot,
+ * driver unload/reload, or a GPU reset.
+ *
+ * For MIG device handles, the parent GPU uptime is returned.
+ *
+ * @param device                               The identifier of the target device
+ * @param uptime                               Reference in which to return the GPU uptime
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                 if \a uptime has been set
+ *         - \ref NVML_ERROR_UNINITIALIZED     if the library has not been successfully initialized
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT  if \a device is invalid or \a uptime is NULL
+ *         - \ref NVML_ERROR_NOT_SUPPORTED     if the device does not support this feature
+ *         - \ref NVML_ERROR_GPU_IS_LOST       if the target GPU has fallen off the bus or is otherwise inaccessible
+ *         - \ref NVML_ERROR_UNKNOWN           on any unexpected error
+ */
+public static native @Cast("nvmlReturn_t") int nvmlDeviceGetGpuUptime_v1(nvmlDevice_st device, nvmlGpuUptime_v1_t uptime);
+
 /**
  * Retrieves the display mode for the device.
  *
@@ -5424,6 +5653,15 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetPciInfoExt(nvmlDevic
  *
  * See \ref nvmlPciInfo_t for details on the available PCI info.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API and its v1 and v2 variants
+ *       return the PCI attributes supplied by MPS. Multiple locality domains
+ *       can report the same physical parent's PCI attributes. See
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param pci                                  Reference in which to return the PCI info
  *
@@ -6011,6 +6249,11 @@ public static final int nvmlTemperature_v1 = nvmlTemperature_v1();
  *
  * For all products.
  *
+ * Note: This API reports the current GPU temperature rounded to a whole degree Celsius.
+ * For the current GPU temperature at higher precision, use
+ * \ref nvmlDeviceGetFieldValues with the \ref NVML_FI_DEV_GPU_TEMP field, which returns the
+ * temperature in degrees C as a double value.
+ *
  * @param device [in]                      Target device identifier.
  * @param temperature [in,out]                 Structure specifying the sensor type (input) and retrieved
  *                                              temperature value (output).
@@ -6024,7 +6267,6 @@ public static final int nvmlTemperature_v1 = nvmlTemperature_v1();
  *         - \ref NVML_ERROR_UNKNOWN            on any unexpected error
  */
 public static native @Cast("nvmlReturn_t") int nvmlDeviceGetTemperatureV(nvmlDevice_st device, @Cast("nvmlTemperature_t*") nvmlTemperature_v1_t temperature);
-
 
 /**
  * Retrieves the temperature threshold for the GPU with the specified threshold type in degrees C.
@@ -6726,7 +6968,7 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceSetAdaptiveTgpMode_v1(n
  * %RUBIN_OR_NEWER%
  *
  * Populates \a info with the in-band request, out-of-band enablement status, out-of-band
- * override status, arbitrated enablement state, and adjusted base power limit. The adjusted base
+ * override status, arbitrated enablement state, and adjusted TGP power limit. The adjusted TGP
  * power is valid only when feature is enabled.
  * See \ref nvmlAdaptiveTgpModeInfo_v1_t for field details.
  *
@@ -6738,6 +6980,7 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceSetAdaptiveTgpMode_v1(n
  *         - \ref NVML_ERROR_UNINITIALIZED     if the library has not been successfully initialized
  *         - \ref NVML_ERROR_INVALID_ARGUMENT  if \a device is invalid or \a info is NULL
  *         - \ref NVML_ERROR_NOT_SUPPORTED     if the device does not support Adaptive TGP Mode
+ *         - \ref NVML_ERROR_NOT_READY         if the Adaptive TGP Mode status is not available yet
  *         - \ref NVML_ERROR_GPU_IS_LOST       if the target GPU has fallen off the bus or is otherwise inaccessible
  *         - \ref NVML_ERROR_UNKNOWN           on any unexpected error
  *
@@ -6803,6 +7046,14 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetGpuOperationMode(nvm
  *       but instead shares memory with the system. As a result, \ref NVML_ERROR_NOT_SUPPORTED
  *       will be returned in this case.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns MPS-provided total,
+ *       used, and free memory for the locality domain. Reserved memory is
+ *       included in used memory. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param memory                               Reference in which to return the memory information
  *
@@ -6845,6 +7096,14 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetMemoryInfo(nvmlDevic
  *       but instead shares memory with the system. As a result, \ref NVML_ERROR_NOT_SUPPORTED
  *       will be returned in this case.
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns MPS-provided total,
+ *       used, free, and reserved memory for the locality domain. See
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param memory                               Reference in which to return the memory information
  *
@@ -6950,6 +7209,14 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetComputeMode(nvmlDevi
  * CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR attributes that would be
  * returned by CUDA's cuDeviceGetAttribute().
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the compute
+ *       capability supplied by MPS for the locality domain. See
+ *       \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param major                                Reference in which to return the major CUDA compute capability
  * @param minor                                Reference in which to return the minor CUDA compute capability
@@ -8122,6 +8389,33 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetGpuFabricInfo_v4(nvm
                                                    nvmlGpuFabricInfo_v4_t gpuFabricInfo);
 
 /**
+ * Retrieves GPU fabric information including per-type clique assignments and
+ * fabric capabilities.
+ *
+ * Returns fabric data via \ref nvmlGpuFabricInfo_v5_t. This is \ref
+ * nvmlDeviceGetGpuFabricInfo_v4 plus \a fabricCaps, which reports what the
+ * fabric supports and what is enabled for this GPU partition.
+ * See NVML_GPU_FABRIC_CAP_*.
+ *
+ * <pre>{@code
+ *     nvmlGpuFabricInfo_v5_t fabricInfo = {0};
+ *     nvmlReturn_t result = nvmlDeviceGetGpuFabricInfo_v5(device, &fabricInfo);
+ * }</pre>
+ *
+ * For Hopper &tm; or newer fully supported devices.
+ *
+ * @param device                               The identifier of the target device
+ * @param gpuFabricInfo                        Information about GPU fabric state, cliques and capabilities
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                 Upon success
+ *         - \ref NVML_ERROR_NOT_SUPPORTED     If \a device doesn't support gpu fabric
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT  If \a device or \a gpuFabricInfo is invalid
+ */
+public static native @Cast("nvmlReturn_t") int nvmlDeviceGetGpuFabricInfo_v5(nvmlDevice_st device,
+                                                   nvmlGpuFabricInfo_v5_t gpuFabricInfo);
+
+/**
  * Get Conf Computing System capabilities.
  *
  * For Ampere &tm; or newer fully supported devices.
@@ -8341,6 +8635,32 @@ public static native @Cast("nvmlReturn_t") int nvmlSystemSetConfComputeKeyRotati
 public static native @Cast("nvmlReturn_t") int nvmlSystemGetConfComputeSettings(@Cast("nvmlSystemConfComputeSettings_t*") nvmlSystemConfComputeSettings_v1_t settings);
 
 /**
+ * Get Conf Computing System Settings, version 2.
+ *
+ * Returns everything \ref nvmlSystemGetConfComputeSettings reports, plus the
+ * TDISP state of the GPUs in \a tdispState.
+ *
+ * All GPUs, and therefore all TDIs, are expected to be in the same state. If
+ * they are not, the system level state is ambiguous and NVML_ERROR_UNKNOWN is
+ * returned.
+ *
+ * For Hopper &tm; or newer fully supported devices.
+ * Supported on Linux, Windows TCC.
+ *
+ * @param settings                                     System CC settings
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                         If the query is success
+ *         - \ref NVML_ERROR_UNINITIALIZED             If the library has not been successfully initialized
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT          If \a settings is NULL
+ *         - \ref NVML_ERROR_NOT_SUPPORTED             If the device does not support this feature
+ *         - \ref NVML_ERROR_GPU_IS_LOST               If the target GPU has fallen off the bus or is otherwise inaccessible
+ *         - \ref NVML_ERROR_ARGUMENT_VERSION_MISMATCH If the provided version is invalid/unsupported
+ *         - \ref NVML_ERROR_UNKNOWN                   On any unexpected error
+ */
+public static native @Cast("nvmlReturn_t") int nvmlSystemGetConfComputeSettings_v2(nvmlSystemConfComputeSettings_v2_t settings);
+
+/**
  * Retrieve GSP firmware version.
  *
  * The caller passes in buffer via \a version and corresponding GSP firmware numbered version
@@ -8452,6 +8772,13 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceSetPowerManagementLimit
  * See \ref nvmlDeviceGetAccountingStats for more details.
  * See \ref nvmlDeviceSetAccountingMode
  *
+ */
+/**
+ * \note In the MPS locality-domain view, this API returns the physical parent's
+ *       accounting mode as reported by MPS. See \ref nvmlMpsDeviceEnumeration.
+ *
+ */
+/**
  * @param device                               The identifier of the target device
  * @param mode                                 Reference in which to return the current accounting mode
  *
@@ -9708,6 +10035,7 @@ public static final int NVML_NVLINK_BER_EXP_WIDTH = 0xff;
 //     (((var) >> NVML_NVLINK_##type##_SHIFT) &
 //     (NVML_NVLINK_##type##_WIDTH))                    
 
+
 /*
  * NVML_FI_DEV_NVLINK_GET_STATE state enums
  */
@@ -9719,6 +10047,20 @@ public static final int NVML_NVLINK_STATE_ACTIVE =   0x1;
 public static final int NVML_NVLINK_STATE_SLEEP =    0x2;
 /** NVLink is active, but not usable for traffic */
 public static final int NVML_NVLINK_STATE_ACTIVE_TRAFFIC_DISABLED = 0x3;
+
+/*
+ * NVML_FI_DEV_NVLINK_GET_ADMIN_STATE state enums
+ */
+/** NVLink Admin state is not supported */
+public static final int NVML_NVLINK_ADMIN_STATE_NOT_SUPPORTED = 0x0;
+/** NVLink Admin state is invalid */
+public static final int NVML_NVLINK_ADMIN_STATE_INVALID =       0x1;
+/** NVLink Admin state is up */
+public static final int NVML_NVLINK_ADMIN_STATE_UP =            0x2;
+/** NVLink Admin state is down */
+public static final int NVML_NVLINK_ADMIN_STATE_DOWN =          0x3;
+/** NVLink Admin state is in diagnostic mode */
+public static final int NVML_NVLINK_ADMIN_STATE_DIAG =          0x4;
 
 /**
  * Represents Nvlink Version
@@ -9798,6 +10140,9 @@ public static final int NVML_NVLINK_FIRMWARE_VERSION_LENGTH =        100;
 /** Version macro for \a nvmlNvLinkInfo_v2_t */
 public static native @MemberGetter int nvmlNvLinkInfo_v2();
 public static final int nvmlNvLinkInfo_v2 = nvmlNvLinkInfo_v2();
+// Targeting ../nvml/nvmlNvLinkInfo_v3_t.java
+
+
 
 /**
  * Retrieves the state of the device's NvLink for the link specified
@@ -10209,6 +10554,22 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceSetNvlinkBwModeAsync_v1
 public static native @Cast("nvmlReturn_t") int nvmlDeviceGetNvLinkInfo(nvmlDevice_st device, @Cast("nvmlNvLinkInfo_t*") nvmlNvLinkInfo_v2_t info);
 
 /**
+ * Query NVLINK information associated with this device (v3).
+ *
+ * @param device [in]                              The identifier of the target device
+ * @param info [out]                                Reference to \a nvmlNvLinkInfo_v3_t
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                          if query is success
+ *         - \ref NVML_ERROR_UNINITIALIZED              if the library has not been successfully initialized
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT           if \a device is invalid, or \a info is NULL
+ *         - \ref NVML_ERROR_NOT_SUPPORTED              if the device does not support this feature
+ *         - \ref NVML_ERROR_GPU_IS_LOST                if the target GPU has fallen off the bus or is otherwise inaccessible
+ *         - \ref NVML_ERROR_UNKNOWN                    on any unexpected error
+ */
+public static native @Cast("nvmlReturn_t") int nvmlDeviceGetNvLinkInfo_v3(nvmlDevice_st device, nvmlNvLinkInfo_v3_t info);
+
+/**
  * Per-link NVLink telemetry sample types.
  */
 /** enum nvmlNvlinkTelemetrySampleType_t */
@@ -10252,6 +10613,129 @@ public static final int
  */
 public static native @Cast("nvmlReturn_t") int nvmlDeviceGetNvLinkTelemetrySamples_v1(nvmlDevice_st device,
                                                             nvmlNvlinkTelemetrySamples_v1_t samples);
+
+/**
+ * Maximum number of entries in the NVLink FLA/SPA(GPA) remap tables.
+ */
+public static final int NVML_NVLINK_MAX_REMAP_TABLE_ENTRIES_V2 =  4096;
+public static final int NVML_NVLINK_REMAP_TABLE_ENTRIES_CHUNK =   128;
+// Targeting ../nvml/nvmlNvlinkGetRemapTableInfo_v1_t.java
+
+
+
+/**
+ * Get the NVLink remap table information.
+ *
+ * This API returns the remap table addresses for all the entries in the FLA and SPA/GPA remap tables.
+ *
+ * @param device [in]             The identifier of the target device.
+ * @param remapTableInfo [out]     Reference to \ref nvmlNvlinkGetRemapTableInfo_v1_t struct.
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                         if the operation completed successfully
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT          if \a device or \a remapTableInfo is invalid
+ *         - \ref NVML_ERROR_NOT_SUPPORTED             if the device does not support this feature
+ *         - \ref NVML_ERROR_NO_PERMISSION             if the user doesn't have permission to perform this operation
+ *         - \ref NVML_ERROR_UNKNOWN                   if an error was encountered during the operation
+ */
+public static native @Cast("nvmlReturn_t") int nvmlDeviceGetNvlinkRemapTableInfo_v1(nvmlDevice_st device,
+                                                          nvmlNvlinkGetRemapTableInfo_v1_t remapTableInfo);
+// Targeting ../nvml/nvmlNvlinkSetNvleReady_v1_t.java
+
+
+
+/**
+ * Set the NVLink NVLE ready state.
+ *
+ * This API signals whether NVLE (NVLink Encryption) is ready on the given device.
+ *
+ * @param device [in]             The identifier of the target device.
+ * @param setNvleReady [in]       Reference to \ref nvmlNvlinkSetNvleReady_v1_t struct.
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                         if the operation completed successfully
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT          if \a device or \a setNvleReady is invalid
+ *         - \ref NVML_ERROR_NOT_SUPPORTED             if the device does not support this feature
+ *         - \ref NVML_ERROR_NO_PERMISSION             if the user doesn't have permission to perform this operation
+ *         - \ref NVML_ERROR_UNKNOWN                   if an error was encountered during the operation
+ */
+public static native @Cast("nvmlReturn_t") int nvmlDeviceSetNvlinkNvleReady_v1(nvmlDevice_st device,
+                                                     nvmlNvlinkSetNvleReady_v1_t setNvleReady);
+// Targeting ../nvml/nvmlNvlinkLockRemapTable_v1_t.java
+
+
+
+/**
+ * Lock the NVLink remap table to prevent MSE from making further updates.
+ *
+ * This API requests to lock the remap table to prevent MSE (Multi-Socket Engine)
+ * from making any further updates to the remap table for the given links.
+ *
+ * @param device [in]             The identifier of the target device.
+ * @param remapTableLockInfo [in,out] Reference to \ref nvmlNvlinkLockRemapTable_v1_t struct.
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                         if the operation completed successfully
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT          if \a device or \a remapTableLockInfo is invalid
+ *         - \ref NVML_ERROR_NOT_SUPPORTED             if the device does not support this feature
+ *         - \ref NVML_ERROR_NO_PERMISSION             if the user doesn't have permission to perform this operation
+ *         - \ref NVML_ERROR_UNKNOWN                   if an error was encountered during the operation
+ */
+public static native @Cast("nvmlReturn_t") int nvmlDeviceLockNvlinkRemapTable_v1(nvmlDevice_st device,
+                                                       nvmlNvlinkLockRemapTable_v1_t remapTableLockInfo);
+
+/**
+ * Size in bytes of the NVLink NVLE private (opaque) info buffer.
+ */
+public static final int NVML_NVLINK_NVLE_PRIVATE_INFO_SIZE = 256;
+// Targeting ../nvml/nvmlNvlinkNvlePrivateInfo_v1_t.java
+
+
+
+/**
+ * Size in bytes of the AES-256-GCM key secret used for NVLink encryption.
+ */
+public static final int NVML_NVLINK_NVLE_AES_256_GCM_KEY_SIZE_BYTES = 32;
+// Targeting ../nvml/nvmlNvlinkSetupNvleEncryptionKey_v1_t.java
+
+
+
+/**
+ * Setup the NVLink NVLE encryption key.
+ *
+ * This API sets the NVLE encryption key between GPUs with the given ALIDs.
+ *
+ * @param device [in]             The identifier of the target device.
+ * @param encryptionKey [in]      Reference to \ref nvmlNvlinkSetupNvleEncryptionKey_v1_t struct.
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                         if the operation completed successfully
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT          if \a device or \a encryptionKey is invalid
+ *         - \ref NVML_ERROR_NOT_SUPPORTED             if the device does not support this feature
+ *         - \ref NVML_ERROR_NO_PERMISSION             if the user doesn't have permission to perform this operation
+ *         - \ref NVML_ERROR_UNKNOWN                   if an error was encountered during the operation
+ */
+public static native @Cast("nvmlReturn_t") int nvmlDeviceSetupNvlinkNvleEncryptionKey_v1(nvmlDevice_st device,
+                                                               nvmlNvlinkSetupNvleEncryptionKey_v1_t encryptionKey);
+
+/**
+ * Get NVLink NVLE private (opaque) information.
+ *
+ * This API retrieves opaque NVLE private information for the given device and
+ * copies it into the \a data buffer, setting \a size to the number of bytes written.
+ *
+ * @param device [in]        The identifier of the target device.
+ * @param privateInfo [out]   Reference to \ref nvmlNvlinkNvlePrivateInfo_v1_t struct.
+ *
+ * @return
+ *         - \ref NVML_SUCCESS                         if the operation completed successfully
+ *         - \ref NVML_ERROR_INVALID_ARGUMENT          if \a device or \a privateInfo is invalid
+ *         - \ref NVML_ERROR_NOT_SUPPORTED             if the device does not support this feature
+ *         - \ref NVML_ERROR_NO_PERMISSION             if the user doesn't have permission to perform this operation
+ *         - \ref NVML_ERROR_UNKNOWN                   if an error was encountered during the operation
+ */
+public static native @Cast("nvmlReturn_t") int nvmlDeviceGetNvlinkNvlePrivateInfo_v1(nvmlDevice_st device,
+                                                           nvmlNvlinkNvlePrivateInfo_v1_t privateInfo);
 
 /** \} */ // @defgroup NvLink NvLink Methods
 
@@ -14108,8 +14592,7 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceGetDeviceHandleFromMigD
 /***************************************************************************************************/
 /** \defgroup GPM NVML GPM
  * \note For NVIDIA vGPU Software products
- * \note (A) GPM is supported only on MIG-backed vGPU profiles that are allocated all of the instance's frame buffer
- * \note (B) No GPM support on Windows
+ * \note GPM is supported only on MIG-backed vGPU profiles that are allocated all of the instance's frame buffer
  *  \{
  */
 /***************************************************************************************************/
@@ -15470,12 +15953,21 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceWorkloadPowerProfileUpd
  *  \{
  */
 /***************************************************************************************************/
+
 /**
- * Macro for accomodating the gaps in field values for power smoothing.
+ * Deprecated, do not use.
  */
+// #define NVML_POWER_SMOOTHING_IDX_FROM_FIELD_VAL(field_val) NVML_POWER_SMOOTHING_IDX_FROM_FIELD_VAL_DEPRECATED(field_val)
+
+
 /** Index from field value. */
-// #define NVML_POWER_SMOOTHING_IDX_FROM_FIELD_VAL(field_val)
+// #define NVML_POWER_SMOOTHING_IDX_FROM_FIELD_VAL_DEPRECATED(field_val)
 //     (
+//         ((field_val) >= NVML_FI_PWR_SMOOTHING_LIMITED_TIME) ?
+//         ((field_val) - NVML_FI_PWR_SMOOTHING_ENABLED -
+//             (NVML_FI_PWR_SMOOTHING_PRIMARY_POWER_FLOOR - NVML_FI_PWR_SMOOTHING_ADMIN_OVERRIDE_RAMP_DOWN_HYST_VAL - 1) -
+//             (NVML_FI_PWR_SMOOTHING_SOC_POWER_SMOOTHING_ENABLED - NVML_FI_PWR_SMOOTHING_ADMIN_OVERRIDE_PRIMARY_FLOOR_ACT_OFFSET - 1) -
+//             (NVML_FI_PWR_SMOOTHING_LIMITED_TIME - NVML_FI_PWR_SMOOTHING_SOC_POWER_SMOOTHING_ENABLED - 1)) :
 //         ((field_val) >= NVML_FI_PWR_SMOOTHING_SOC_POWER_SMOOTHING_ENABLED) ?
 //         ((field_val) - NVML_FI_PWR_SMOOTHING_ENABLED -
 //             (NVML_FI_PWR_SMOOTHING_PRIMARY_POWER_FLOOR - NVML_FI_PWR_SMOOTHING_ADMIN_OVERRIDE_RAMP_DOWN_HYST_VAL - 1) -
@@ -15500,13 +15992,13 @@ public static final int NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_UP_RATE =       
 public static final int NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_RATE =       2;
 /** Ramp down hysteresis. */
 public static final int NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_HYSTERESIS = 3;
-/** Secondary power floor value in Watts for a given profile */
+/** Secondary power floor value for a given profile */
 public static final int NVML_POWER_SMOOTHING_PROFILE_PARAM_SECONDARY_POWER_FLOOR =      4;
 /** Primary floor activation window multiplier value for a given profile */
 public static final int NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_ACT_WIN_MULT = 5;
 /** Primary floor target window multiplier value for a given profile */
 public static final int NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_TAR_WIN_MULT = 6;
-/** Primary floor activation offset value in Watts for a given profile */
+/** Primary floor activation offset value for a given profile */
 public static final int NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_ACT_OFFSET =   7;
 // Targeting ../nvml/nvmlPowerSmoothingProfile_v1_t.java
 
@@ -15522,7 +16014,7 @@ public static native @MemberGetter int nvmlPowerSmoothingState_v1();
 public static final int nvmlPowerSmoothingState_v1 = nvmlPowerSmoothingState_v1();
 
 /**
- * Activiate a specific preset profile for datacenter power smoothing.
+ * Activate a specific preset profile for datacenter power smoothing.
  * The API only sets the active preset profile based on the input profileId,
  * and ignores the other parameters of the structure.
  * Requires root/admin permissions.
@@ -15551,9 +16043,13 @@ public static native @Cast("nvmlReturn_t") int nvmlDevicePowerSmoothingActivateP
  * For Blackwell &tm; or newer fully supported devices.
  *
  * NVML_POWER_SMOOTHING_PROFILE_PARAM_PERCENT_TMP_FLOOR expects a value as a percentage from 00.00-100.00%
- * NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_UP_RATE expects a value in W/s
- * NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_RATE expects a value in W/s
+ * NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_UP_RATE expects a value in mW/s
+ * NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_RATE expects a value in mW/s
  * NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_HYSTERESIS expects a value in ms
+ * NVML_POWER_SMOOTHING_PROFILE_PARAM_SECONDARY_POWER_FLOOR expects a value in mW
+ * NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_ACT_WIN_MULT expects a value from 0-255
+ * NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_TAR_WIN_MULT expects a value from 0-255
+ * NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_ACT_OFFSET expects a value in mW
  *
  * @param device                                      The identifier of the target device
  * @param profile                                     Reference to \ref nvmlPowerSmoothingProfile_v1_t struct
@@ -15704,6 +16200,48 @@ public static native @Cast("nvmlReturn_t") int nvmlDeviceSetRusdSettings_v1(nvml
 public static native @Cast("nvmlReturn_t") int nvmlDeviceGetBankRemapperStatus_v1(nvmlDevice_st device,
                                                         nvmlEccBankRemapperStatus_v1_t pBankRemapperStatus);
 /** \} */
+
+/**
+ * \addtogroup nvmlMpsDeviceEnumeration MPS Locality Domain Device Enumeration
+ *
+ * On supported Linux systems, set the following environment variable before
+ * the first NVML initialization to enumerate the device view reported by MPS:
+ *
+ * <pre>{@code
+ * NVML_MPS_DEVICE_ENUMERATION=1
+ * }</pre>
+ *
+ * Each MPS locality domain has an \c nvmlDevice_t handle and an NVML index in
+ * this process-local view. A device that is not divided into locality domains
+ * can appear as one MPS device entry. These handles do not represent physical
+ * parent GPUs, and unsupported operations are not redirected to a parent.
+ *
+ * The supported APIs are:
+ *
+ * - Initialization and library information:
+ *   \c nvmlInit(), \ref nvmlInit_v2(), \ref nvmlInitWithFlags(),
+ *   \ref nvmlShutdown(), \ref nvmlSystemGetNVMLVersion(), and
+ *   \ref nvmlErrorString().
+ * - Enumeration and identity:
+ *   \ref nvmlDeviceGetCount_v2(), \ref nvmlDeviceGetHandleByIndex_v2(),
+ *   \ref nvmlDeviceGetIndex(), \ref nvmlDeviceGetHandleByUUID(),
+ *   \ref nvmlDeviceGetUUID(), \ref nvmlDeviceGetHandleByPciBusId_v2(),
+ *   and \ref nvmlDeviceGetName().
+ * - Device attributes:
+ *   \ref nvmlDeviceGetCudaComputeCapability(), \c nvmlDeviceGetPciInfo(),
+ *   \c nvmlDeviceGetPciInfo_v2(), \ref nvmlDeviceGetPciInfo_v3(),
+ *   \ref nvmlDeviceGetNumaNodeId(), and \ref nvmlDeviceGetCpuAffinity().
+ * - Telemetry and capability status:
+ *   \ref nvmlDeviceGetMemoryInfo(), \ref nvmlDeviceGetMemoryInfo_v2(),
+ *   \ref nvmlDeviceGetP2PStatus(), and
+ *   \ref nvmlDeviceGetAccountingMode().
+ *
+ * Every other public NVML API returns \ref NVML_ERROR_NOT_SUPPORTED while this
+ * view is selected. \ref NVML_INIT_FLAG_NO_ATTACH and fork after initialization
+ * are unsupported. If the selected MPS session becomes invalid, MPS-backed APIs
+ * return \ref NVML_ERROR_INVALID_STATE without falling back to physical GPU
+ * enumeration.
+ */
 
 /**
  * NVML API versioning support

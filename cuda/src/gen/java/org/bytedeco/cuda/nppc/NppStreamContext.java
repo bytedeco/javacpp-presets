@@ -35,6 +35,15 @@ import static org.bytedeco.cuda.global.nppc.*;
  *   cudaStreamGetFlags(myStream, &ctx.nStreamFlags);
  *   ctx.hWorkspace = 0;   // must be zero unless using nppiWorkspaceCreate()
  * }</pre>
+ *
+ * For a stream created in a CUDA green context (cudaExecutionCtxStreamCreate, CUDA 13.1+) set
+ * nMultiProcessorCount to the SMs of that partition instead of props.multiProcessorCount:
+ * <pre>{@code
+ *   cudaDevResource sm;
+ *   if (cudaStreamGetDevResource(myStream, &sm, cudaDevResourceTypeSm) == cudaSuccess)
+ *       ctx.nMultiProcessorCount = sm.sm.smCount;
+ * }</pre>
+ * nppGetStreamContext() does this automatically.
  */
 @Properties(inherit = org.bytedeco.cuda.presets.nppc.class)
 public class NppStreamContext extends Pointer {
@@ -73,7 +82,9 @@ public class NppStreamContext extends Pointer {
     /**  From cudaStreamGetFlags(). */
     public native @Cast("unsigned int") int nStreamFlags(); public native NppStreamContext nStreamFlags(int setter);
         /**  Optional workspace handle; 0 = no workspace.
-                                                         Set via nppiWorkspaceCreate(). */
+                                                         Set via nppiWorkspaceCreate(). Any value that is
+                                                         not a live handle (e.g. an uninitialised
+                                                         nReserved0) is treated as 0. */
         public native @Cast("NppWorkspace") int hWorkspace(); public native NppStreamContext hWorkspace(int setter);
         /**  @deprecated Use hWorkspace. Same type and storage,
                                                          kept for source compatibility with existing code

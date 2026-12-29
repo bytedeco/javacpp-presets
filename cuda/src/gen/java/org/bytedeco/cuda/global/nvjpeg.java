@@ -86,9 +86,9 @@ public static final int NVJPEG_MAX_COMPONENT = 4;
 
 // nvjpeg version information
 public static final int NVJPEG_VER_MAJOR = 13;
-public static final int NVJPEG_VER_MINOR = 2;
+public static final int NVJPEG_VER_MINOR = 3;
 public static final int NVJPEG_VER_PATCH = 3;
-public static final int NVJPEG_VER_BUILD = 58;
+public static final int NVJPEG_VER_BUILD = 94;
 
 /* nvJPEG status enums, returned by nvJPEG API */
 /** enum nvjpegStatus_t */
@@ -181,7 +181,9 @@ public static final int
 //                             interleaved scan when batch size is bigger than 50
 // NVJPEG_BACKEND_HARDWARE   : supports baseline JPEG bitstream with single scan. 410 and 411 sub-samplings are not supported
 // NVJPEG_BACKEND_GPU_HYBRID_DEVICE : nvjpegDecodeBatched will support bitstream input on device memory
-// NVJPEG_BACKEND_HARDWARE_DEVICE   : nvjpegDecodeBatched will support bitstream input on device memory
+// NVJPEG_BACKEND_HARDWARE_DEVICE   : nvjpegDecodeBatched will support bitstream input on device memory.
+//                                    The call may synchronize the host while waiting for prior work on the
+//                                    supplied CUDA stream before parsing device-resident JPEG headers.
 /** enum nvjpegBackend_t */
 public static final int
     NVJPEG_BACKEND_DEFAULT = 0,
@@ -468,6 +470,12 @@ public static native @Cast("nvjpegStatus_t") int nvjpegDecodeBatchedInitialize(
 // IN         lengths       : Array of size batch_size with lengths of the jpeg images' buffers in the batch.
 // IN/OUT     destinations  : Array of size batch_size with pointers to structure with information about output buffers, 
 // IN/OUT     stream        : CUDA stream where to submit all GPU work
+// NOTE       When using NVJPEG_BACKEND_HARDWARE_DEVICE, this function may synchronize the host until prior
+//            work on stream completes so that device-resident JPEG headers can be copied and parsed safely.
+// NOTE       NVJPEG_BACKEND_DEFAULT and NVJPEG_BACKEND_HYBRID do not support four-component JPEGs,
+//            including CMYK and YCCK, with this function.
+// NOTE       The JPEG state and buffers used by submitted work must remain valid until work on
+//            stream completes, including when this function returns an error after submission.
 // 
 // \return NVJPEG_STATUS_SUCCESS if successful
 public static native @Cast("nvjpegStatus_t") int nvjpegDecodeBatched(
@@ -547,6 +555,8 @@ public static native @Cast("nvjpegStatus_t") int nvjpegEncoderStateCreate(
         @ByPtrPtr nvjpegEncoderState encoder_state,
         CUstream_st stream);
 
+// Returns NVJPEG_STATUS_INVALID_PARAMETER for values outside nvjpegEncBackend_t
+// and leaves encoder_state null.
 public static native @Cast("nvjpegStatus_t") int nvjpegEncoderStateCreateWithBackend(
     nvjpegHandle handle,
     @ByPtrPtr nvjpegEncoderState encoder_state,
@@ -585,11 +595,17 @@ public static native @Cast("nvjpegStatus_t") int nvjpegEncoderParamsSetSamplingF
         @Cast("const nvjpegChromaSubsampling_t") int chroma_subsampling,
         CUstream_st stream);
 
+// Hardware encoding uses this interval. The CUDA software encoder rejects a
+// nonzero interval because it does not write restart markers.
 public static native @Cast("nvjpegStatus_t") int nvjpegEncoderParamsSetRestartInterval(
         nvjpegEncoderParams encoder_params,
         @Cast("unsigned int") int restart_interval,
         CUstream_st stream);
 
+// Returns a conservative bound for image entropy and standard headers. Metadata
+// attached to an encoder state is intentionally excluded because this API has no
+// state parameter. For an exact state-aware size, call RetrieveBitstream with a
+// null destination after encoding.
 public static native @Cast("nvjpegStatus_t") int nvjpegEncodeGetBufferSize(
         nvjpegHandle handle,
         nvjpegEncoderParams encoder_params,
@@ -597,6 +613,9 @@ public static native @Cast("nvjpegStatus_t") int nvjpegEncodeGetBufferSize(
         int image_height,
         @Cast("size_t*") SizeTPointer max_stream_length);
 
+// nvjpegEncodeYUV, nvjpegEncodeImage, and nvjpegEncode may submit asynchronous
+// work before returning. The encoder state and source buffers must remain valid
+// until stream completes, including when a call returns an error after submission.
 public static native @Cast("nvjpegStatus_t") int nvjpegEncodeYUV(
         nvjpegHandle handle,
         nvjpegEncoderState encoder_state,
@@ -872,7 +891,8 @@ public static native @Cast("nvjpegStatus_t") int nvjpegDecodeParamsSetOutputForm
     nvjpegDecodeParams decode_params,
     @Cast("nvjpegOutputFormat_t") int output_format);
 
-// set to desired ROI. set to (0, 0, -1, -1) to disable ROI decode (decode whole image)
+// Sets the ROI. Width and height must both be positive, or both -1 to disable
+// ROI decoding. Zero sizes and mixed -1 values return INVALID_PARAMETER.
 public static native @Cast("nvjpegStatus_t") int nvjpegDecodeParamsSetROI(
     nvjpegDecodeParams decode_params,
     int offset_x, int offset_y, int roi_width, int roi_height);
@@ -927,6 +947,9 @@ public static native @Cast("nvjpegStatus_t") int nvjpegDecodeBatchedSupported(nv
     nvjpegJpegStream jpeg_stream,
     int[] is_supported);
 
+// Sets is_supported to 0 only when the selected backend implements
+// nvjpegDecodeBatchedEx for this stream and these parameters. Any nonzero value
+// means unsupported and is backend-specific; do not treat it as nvjpegStatus_t.
 public static native @Cast("nvjpegStatus_t") int nvjpegDecodeBatchedSupportedEx(nvjpegHandle handle,
     nvjpegJpegStream jpeg_stream,
     nvjpegDecodeParams decode_params,
@@ -949,6 +972,9 @@ public static native @Cast("nvjpegStatus_t") int nvjpegDecoderStateCreate(nvjpeg
 // Decode functions //
 ///////////////////////////////////////////////////////////////////////////////////
 // takes parsed jpeg as input and performs decoding
+// Submitted work may remain pending when this function returns. The JPEG stream,
+// decoder state, and destination must remain valid until stream completes, even
+// when the function returns an error after submission.
 public static native @Cast("nvjpegStatus_t") int nvjpegDecodeJpeg(
     nvjpegHandle handle,
     nvjpegJpegDecoder decoder,
@@ -977,7 +1003,9 @@ public static native @Cast("nvjpegStatus_t") int nvjpegDecodeJpegTransferToDevic
     nvjpegJpegStream jpeg_stream,
     CUstream_st stream);
 
-// finishing async operations on the device
+// finishing async operations on the device. The decoder state and destination
+// must remain valid until stream completes, even when this function returns an
+// error after submission.
 public static native @Cast("nvjpegStatus_t") int nvjpegDecodeJpegDevice(
     nvjpegHandle handle,
     nvjpegJpegDecoder decoder,
@@ -986,6 +1014,12 @@ public static native @Cast("nvjpegStatus_t") int nvjpegDecodeJpegDevice(
     CUstream_st stream);
 
 
+// The output format comes from nvjpegDecodeBatchedInitialize(); output-format
+// fields in the per-image decode_params are not used by this call.
+// When using NVJPEG_BACKEND_HARDWARE_DEVICE, this function may synchronize the host until prior work on
+// stream completes so that device-resident JPEG headers can be copied and parsed safely.
+// The JPEG state and buffers used by submitted work must remain valid until work on stream completes,
+// including when this function returns an error after submission.
 public static native @Cast("nvjpegStatus_t") int nvjpegDecodeBatchedEx(
           nvjpegHandle handle,
           nvjpegJpegState jpeg_handle,
@@ -1023,7 +1057,8 @@ public static native @Cast("nvjpegStatus_t") int nvjpegDecodeBatchedEx(
 // JPEG Transcoding Functions //
 ///////////////////////////////////////////////////////////////////////////////////
 
-// copies metadata (JFIF, APP, EXT, COM markers) from parsed stream
+// Copies metadata (JFIF, APP, EXT, COM markers) from a parsed stream to this
+// encoder state. Later encodes keep using it until metadata is copied again.
 public static native @Cast("nvjpegStatus_t") int nvjpegEncoderParamsCopyMetadata(
 	nvjpegEncoderState encoder_state,
     nvjpegEncoderParams encode_params,

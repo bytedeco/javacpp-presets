@@ -69,11 +69,13 @@ public class CUpti_ActivityDeviceGraphTrace extends Pointer {
 
   /**
    * The unique ID of the graph that has launched this graph.
+   * This value is not valid if Hardware Event System (HES) is turned ON.
    */
   public native @Cast("uint32_t") int launcherGraphId(); public native CUpti_ActivityDeviceGraphTrace launcherGraphId(int setter);
 
   /**
    * The type of launch. See \ref CUpti_DeviceGraphLaunchMode
+   * This value is not valid if Hardware Event System (HES) is turned ON.
    */
   public native @Cast("uint32_t") int deviceLaunchMode(); public native CUpti_ActivityDeviceGraphTrace deviceLaunchMode(int setter);
 
@@ -84,6 +86,7 @@ public class CUpti_ActivityDeviceGraphTrace extends Pointer {
 
   /**
    * The ID of the stream where the graph is being launched.
+   * This value is not valid if Hardware Event System (HES) is turned ON.
    */
   public native @Cast("uint64_t") long streamId(); public native CUpti_ActivityDeviceGraphTrace streamId(long setter);
 

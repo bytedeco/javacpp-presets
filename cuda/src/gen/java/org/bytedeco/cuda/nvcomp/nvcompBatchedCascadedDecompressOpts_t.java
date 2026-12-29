@@ -39,6 +39,13 @@ public class nvcompBatchedCascadedDecompressOpts_t extends Pointer {
    */
   public native @Cast("nvcompDecompressBackend_t") int backend(); public native nvcompBatchedCascadedDecompressOpts_t backend(int setter);
   /**
+   * \brief Options to narrow decompression support in favor of performance.
+   *
+   * Set \p common_opts.mode to NVCOMP_CASCADED_MODE_UNSPECIFIED to maximize
+   * decompression support.
+   */
+  public native @ByRef nvcompCascadedCommonOpts_t common_opts(); public native nvcompBatchedCascadedDecompressOpts_t common_opts(nvcompCascadedCommonOpts_t setter);
+  /**
    * \brief These bytes are unused and must be zeroed. This ensures
    *        compatibility if additional fields are added in the future.
    */

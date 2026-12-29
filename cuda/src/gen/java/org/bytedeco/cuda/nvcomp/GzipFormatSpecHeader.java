@@ -48,5 +48,10 @@ public class GzipFormatSpecHeader extends Pointer {
    * compression ratio
    * - 5: lowest-throughput, highest compression ratio
    */
-  public native @Cast("uint8_t") byte algorithm(); public native GzipFormatSpecHeader algorithm(byte setter);
+  public native int algorithm(); public native GzipFormatSpecHeader algorithm(int setter);
+  /**
+   * \brief Unused; must be zero. Reserved for future FormatSpec extensions.
+   */
+  public native @Cast("char") byte reserved(int i); public native GzipFormatSpecHeader reserved(int i, byte setter);
+  @MemberGetter public native @Cast("char*") BytePointer reserved();
 }

@@ -44,6 +44,10 @@ public class CUpti_ActivityConfig extends Pointer {
 
   /**
    * Selection of the fields to collect for the activity kind.
+   * Required and must be nonempty when
+   * \ref CUPTI_ACTIVITY_ATTR_USER_DEFINED_RECORDS is enabled for the subscriber.
+   * The first selected field must be the kind's *_FIELD_KIND field.
+   * Ignored when user-defined activity records are disabled.
    */
   public native @ByRef CUpti_ActivityFieldSelection fieldSelection(); public native CUpti_ActivityConfig fieldSelection(CUpti_ActivityFieldSelection setter);
 

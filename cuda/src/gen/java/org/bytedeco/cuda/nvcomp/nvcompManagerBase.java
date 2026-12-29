@@ -18,6 +18,9 @@ import static org.bytedeco.cuda.global.nvcomp.*;
  *
  * \note This base class should not be directly constructed. One should rely on the
  * explicit manager constructors (e.g., \ref ANSManager), or the \ref create_manager factory function.
+ *
+ * \note All managers in a process share a single internal host-pinned memory pool.
+ * The NUMA node the pool is created on is determined by the location of the thread that constructs the first manager.
  */
 @Namespace("nvcomp") @Properties(inherit = org.bytedeco.cuda.presets.nvcomp.class)
 public class nvcompManagerBase extends Pointer {
@@ -274,6 +277,7 @@ public class nvcompManagerBase extends Pointer {
    *
    * @param decomp_configs [in] Resulted from configure_decompression given this comp_buffers.
    * Contains nvcompStatus_t* in host/device-accessible memory to allow error checking in a synchronous manner.
+   * Holds one entry per buffer and must not be empty.
    * Must not be freed by the user until the decompression is complete.
    *
    * @param comp_sizes [in] The size of compressed input data passed.
@@ -375,21 +379,25 @@ public class nvcompManagerBase extends Pointer {
    * Size requirement is provided in DecompressionConfig.
    *
    * @param comp_buffers [in] The compressed input data.
-   * (a pointer to a host array of pointers to device continuous memory with uncompressed data)
+   * (a pointer to a host array of pointers to device continuous memory with compressed data)
    *
-   * @param decomp_configs [in] Resulted from configure_decompression given this comp_buffers. (Optional)
+   * @param decomp_configs [in] Resulted from configure_decompression given this comp_buffers.
    * Contains nvcompStatus_t* in host/device-accessible memory to allow error checking in a synchronous manner.
-   * When using this API with host_comp_buffers, and host setup, decomp_configs is optional and can be an empty vector.
-   * It cannot be nullptr. If provided, decomp_configs must not be freed until the decompression is complete.
+   * It must contain batch_count entries. The only exception is the NVCOMP_NATIVE bitstream kind with
+   * host_comp_buffers, where it can be an empty vector and the configs are read from the host headers.
+   * As there are then no statuses to check, a buffer that fails to decompress, including a checksum mismatch,
+   * is reported by throwing an NVCompException that carries its status.
+   * decomp_configs must not be freed until the decompression is complete.
    *
-   * @param batch_count [in] The number of buffers in the batch
+   * @param batch_count [in] The number of buffers in the batch. Must be greater than zero.
    *
    * @param comp_sizes [in] The size of compressed input data passed.
    * (a pointer to a device array, with size enough to contain batch_size elements of type size_t)
+   * When host_comp_buffers is not nullptr, it can also be a host-accessible array.
    * Optional when bitstream kind is NVCOMP_NATIVE.
    *
    * @param host_comp_buffers [in] Compressed buffers residing in host accessible memory.
-   * A pointer to a host array of pointers to device continuous memory with compressed data.
+   * A pointer to a host array of pointers to host-accessible memory with the same compressed data as comp_buffers.
    * The compressed buffers must reside in host-accessible memory. If not, it would lead to undefined behavior.
    */
   public native void decompress(
@@ -457,4 +465,28 @@ public class nvcompManagerBase extends Pointer {
   public native @Cast("size_t*") @StdVector SizeTPointer get_decompressed_output_size(@Cast("const uint8_t*const*") @ByPtrPtr BytePointer comp_buffers, @Cast("size_t") long batch_size);
   public native @Cast("size_t*") @StdVector SizeTPointer get_decompressed_output_size(@Cast("const uint8_t*const*") @ByPtrPtr ByteBuffer comp_buffers, @Cast("size_t") long batch_size);
   public native @Cast("size_t*") @StdVector SizeTPointer get_decompressed_output_size(@Cast("const uint8_t*const*") @ByPtrPtr byte[] comp_buffers, @Cast("size_t") long batch_size);
+
+  /**
+   * \brief Get the minimum alignments required for buffers passed to compression.
+   *
+   * The input and output alignments account for both the compression format and
+   * the configured bitstream kind. The temporary-storage alignment is always 1
+   * because the manager owns its temporary storage.
+   *
+   * @return Required compression input, output, and temporary-storage buffer
+   * alignments in bytes.
+   */
+  public native @ByVal nvcompAlignmentRequirements_t get_required_compression_alignments();
+
+  /**
+   * \brief Get the minimum alignments required for buffers passed to decompression.
+   *
+   * The input and output alignments account for both the compression format and
+   * the configured bitstream kind. The temporary-storage alignment is always 1
+   * because the manager owns its temporary storage.
+   *
+   * @return Required decompression input, output, and temporary-storage buffer
+   * alignments in bytes.
+   */
+  public native @ByVal nvcompAlignmentRequirements_t get_required_decompression_alignments();
 }

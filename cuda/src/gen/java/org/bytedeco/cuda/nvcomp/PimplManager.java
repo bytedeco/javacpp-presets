@@ -213,4 +213,8 @@ public class PimplManager extends nvcompManagerBase {
   public native @Cast("size_t*") @StdVector SizeTPointer get_decompressed_output_size(@Cast("const uint8_t*const*") @ByPtrPtr BytePointer comp_buffers, @Cast("size_t") long batch_size);
   public native @Cast("size_t*") @StdVector SizeTPointer get_decompressed_output_size(@Cast("const uint8_t*const*") @ByPtrPtr ByteBuffer comp_buffers, @Cast("size_t") long batch_size);
   public native @Cast("size_t*") @StdVector SizeTPointer get_decompressed_output_size(@Cast("const uint8_t*const*") @ByPtrPtr byte[] comp_buffers, @Cast("size_t") long batch_size);
+
+  public native @ByVal nvcompAlignmentRequirements_t get_required_compression_alignments();
+
+  public native @ByVal nvcompAlignmentRequirements_t get_required_decompression_alignments();
 }

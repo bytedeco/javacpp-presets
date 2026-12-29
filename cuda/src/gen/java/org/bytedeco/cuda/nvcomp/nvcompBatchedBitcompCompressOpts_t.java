@@ -44,9 +44,26 @@ public class nvcompBatchedBitcompCompressOpts_t extends Pointer {
    */
   public native int algorithm(); public native nvcompBatchedBitcompCompressOpts_t algorithm(int setter);
   /**
-   * \brief One of nvcomp's possible data types
+   * \brief Data type of the uncompressed input.
+   *
+   * Lossless compression supports the integral nvcomp types as well as
+   * NVCOMP_TYPE_FLOAT16, NVCOMP_TYPE_FLOAT32, and NVCOMP_TYPE_FLOAT64. Lossy
+   * compression supports those three floating-point types.
    */
   public native @Cast("nvcompType_t") int data_type(); public native nvcompBatchedBitcompCompressOpts_t data_type(int setter);
+  /**
+   * \brief Scalar quantization delta used for lossy compression.
+   *
+   * The maximum error between decompressed and original values is at most
+   * delta / 2. The value is rounded down to the nearest power of two. Lossy
+   * compression requires delta to remain finite, positive, and normal after
+   * conversion to the selected data type. It is ignored in lossless mode.
+   */
+  public native double delta(); public native nvcompBatchedBitcompCompressOpts_t delta(double setter);
+  /**
+   * \brief Compression mode.
+   */
+  public native @Cast("bitcompMode_t") int mode(); public native nvcompBatchedBitcompCompressOpts_t mode(int setter);
   /**
    * \brief These bytes are unused and must be zeroed. This ensures
    *        compatibility if additional fields are added in the future.

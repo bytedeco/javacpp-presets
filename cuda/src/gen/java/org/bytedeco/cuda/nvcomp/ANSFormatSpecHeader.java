@@ -16,8 +16,10 @@ import static org.bytedeco.cuda.global.nvcomp.*;
 /**
  * \brief Format specification for ANS compression.
  *
- * A single packed byte (kept as 1 byte to enable compressed HLIF buffer compatibility
- * within 5.x); the 3 unused high bits are reserved and kept 0. Use the accessors below.
+ * Layout matches the prefix of nvcompBatchedANSCompressOpts_t. A zeroed spec
+ * is the 6.0 default (rANS, CHAR, auto states_per_lane, default sub-chunk
+ * count of 8, exact histogram). ANS 6.X bitstreams are not compatible with
+ * earlier nvCOMP.
  */
 @Namespace("nvcomp") @Properties(inherit = org.bytedeco.cuda.presets.nvcomp.class)
 public class ANSFormatSpecHeader extends Pointer {
@@ -37,31 +39,50 @@ public class ANSFormatSpecHeader extends Pointer {
         return new ANSFormatSpecHeader((Pointer)this).offsetAddress(i);
     }
 
-  /** enum class nvcomp::ANSFormatSpecHeader::Mode */
-  public static final byte
-    Char = (byte)(0),
-    Fp16 = (byte)(1),
-    Fp8 = (byte)(2);
-
-  // `mode` is a plain 2-bit integer field (not Mode): an enum bitfield trips
-  // bitfield-enum-conversion warnings under clang / nvcc 13.x's host pass, and a
-  // uint8_t field keeps all bitfields packed in 1 byte. The accessors convert
-  // to/from Mode.
-  public native @Cast("uint8_t") @NoOffset byte sub_chunk_log2(); public native ANSFormatSpecHeader sub_chunk_log2(byte setter); // max_sub_chunk_count as log2 (0 = auto; 2..6 for 4..64)
-  public native @Cast("uint8_t") @NoOffset byte mode(); public native ANSFormatSpecHeader mode(byte setter); // ANS decode mode (Mode)
-  public native @Cast("uint8_t") @NoOffset byte reserved(); public native ANSFormatSpecHeader reserved(byte setter);
-
-  // max_sub_chunk_count must be 0 (auto) or a power-of-2 in the inclusive range
-  // [4, 64]; sub_chunk_log2 is only 3 bits, so any other value would silently
-  // truncate. Invalid input asserts in debug and falls back to auto (0) in release
-  // rather than writing a corrupt count.
-  public native void set_max_sub_chunk_count(@Cast("uint8_t") byte count);
-
-  public native @Cast("uint8_t") byte get_max_sub_chunk_count();
-
-  // Maps the (char/uchar/fp16/fp8) data type to the 3 ANS decode modes; char and
-  // uchar both map to Mode::Char (decompression treats them identically).
-  public native void set_data_type(@Cast("nvcompType_t") int data_type);
-
-  public native @Cast("nvcompType_t") int get_data_type();
+  /**
+   * \brief ANS algorithm to use.
+   */
+  public native @Cast("nvcompANSType_t") int type(); public native ANSFormatSpecHeader type(int setter);
+  /**
+   * \brief ANS data type to use.
+   *
+   * - NVCOMP_TYPE_(U)CHAR: 1-byte, generic data type
+   * - NVCOMP_TYPE_FLOAT16: 2-byte floating-point data type. Applicable to all half-precision data formats.
+   * - NVCOMP_TYPE_FLOAT8_E4M3: 1-byte FP8 (E4M3) floating-point data type.
+   * - NVCOMP_TYPE_FLOAT32: 4-byte IEEE-754 single-precision floating-point data type.
+   */
+  public native @Cast("nvcompType_t") int data_type(); public native ANSFormatSpecHeader data_type(int setter);
+  /**
+   * \brief Maximum sub chunk count override for compression.
+   * 0: default of 8. Nonzero must be a power-of-2 between 4 and 64.
+   * Leave zero unless you can tune the performance of your e2e application based on this value.
+   */
+  public native @Cast("uint8_t") byte max_sub_chunk_count(); public native ANSFormatSpecHeader max_sub_chunk_count(byte setter);
+  /**
+   * \brief Number of interleaved rANS states per lane.
+   * 0: auto (default): two interleaved streams for every data type.
+   * 1: single stream.
+   * 2: two interleaved streams.
+   */
+  public native @Cast("uint8_t") byte states_per_lane(); public native ANSFormatSpecHeader states_per_lane(byte setter);
+  /**
+   * \brief Reduces the amount of data used to build the histogram by this log2 factor.
+   * 0: exact model (default). N keeps 1/2^N of the slice (1 = 1/2, 2 = 1/4, 3 = 1/8,
+   * up to nvcompANSMaxHistogramReductionLog2). Useful to speed up compression when
+   * full chunks are known to be sampled from a common distribution.
+   * Applies to every data type. Chunks below 4096 ANS symbols are always histogrammed
+   * exactly, whatever the requested reduction.
+   */
+  public native @Cast("uint8_t") byte histogram_reduction_log2(); public native ANSFormatSpecHeader histogram_reduction_log2(byte setter);
+  /**
+   * \brief Enable compaction for increased compression ratio, with minimal throughput impact.
+   * 0: off (default). Decompressible by nvCOMP 6.0 and later.
+   * 1: on. Only decompressible by nvCOMP 6.1 and later.
+   */
+  public native @Cast("uint8_t") byte enable_compaction(); public native ANSFormatSpecHeader enable_compaction(byte setter);
+  /**
+   * \brief Unused; must be zero. Reserved for future FormatSpec extensions.
+   */
+  public native @Cast("char") byte reserved(int i); public native ANSFormatSpecHeader reserved(int i, byte setter);
+  @MemberGetter public native @Cast("char*") BytePointer reserved();
 }

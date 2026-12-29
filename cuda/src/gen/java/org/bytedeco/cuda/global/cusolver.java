@@ -89,9 +89,9 @@ public class cusolver extends org.bytedeco.cuda.presets.cusolver {
 //   #endif
 
   public static final int CUSOLVER_VER_MAJOR = 12;
-  public static final int CUSOLVER_VER_MINOR = 3;
-  public static final int CUSOLVER_VER_PATCH = 4;
-  public static final int CUSOLVER_VER_BUILD = 7;
+  public static final int CUSOLVER_VER_MINOR = 4;
+  public static final int CUSOLVER_VER_PATCH = 2;
+  public static final int CUSOLVER_VER_BUILD = 4;
   public static final int CUSOLVER_VERSION =                                                     
       (CUSOLVER_VER_MAJOR * 1000 + CUSOLVER_VER_MINOR * 100 + CUSOLVER_VER_PATCH);
 
@@ -390,7 +390,9 @@ public static final int
   CUSOLVERDN_POTRF = 1,
   CUSOLVERDN_SYEVBATCHED = 2,
   CUSOLVERDN_GEQRF = 3,
-  CUSOLVERDN_SYEVD = 4;
+  CUSOLVERDN_SYEVD = 4,
+  CUSOLVERDN_GESVD = 5,
+  CUSOLVERDN_GEEV = 6;
 
 //   #include <stdio.h>
 
@@ -9558,6 +9560,106 @@ public static final int
       @Cast("size_t") long workspaceInBytesOnHost,
       int[] d_info);
 
+  /* 64-bit API for batched SYGV, strided batch interface */
+  public static native @Cast("cusolverStatus_t") int cusolverDnXsygvStridedBatched_bufferSize(
+      cusolverDnContext handle,
+      cusolverDnParams params,
+      @Cast("cusolverEigType_t") int itype,
+      @Cast("cusolverEigMode_t") int jobz,
+      @Cast("cublasFillMode_t") int uplo,
+      @Cast("int64_t") long n,
+      @Cast("cudaDataType") int dataTypeA,
+      @Const Pointer A,
+      @Cast("int64_t") long lda,
+      @Cast("int64_t") long strideA,
+      @Cast("cudaDataType") int dataTypeB,
+      @Const Pointer B,
+      @Cast("int64_t") long ldb,
+      @Cast("int64_t") long strideB,
+      @Cast("cudaDataType") int dataTypeW,
+      @Const Pointer W,
+      @Cast("int64_t") long strideW,
+      @Cast("cudaDataType") int computeType,
+      @Cast("int64_t") long batchSize,
+      @Cast("size_t*") SizeTPointer workspaceInBytesOnDevice,
+      @Cast("size_t*") SizeTPointer workspaceInBytesOnHost);
+
+  public static native @Cast("cusolverStatus_t") int cusolverDnXsygvStridedBatched(
+      cusolverDnContext handle,
+      cusolverDnParams params,
+      @Cast("cusolverEigType_t") int itype,
+      @Cast("cusolverEigMode_t") int jobz,
+      @Cast("cublasFillMode_t") int uplo,
+      @Cast("int64_t") long n,
+      @Cast("cudaDataType") int dataTypeA,
+      Pointer A,
+      @Cast("int64_t") long lda,
+      @Cast("int64_t") long strideA,
+      @Cast("cudaDataType") int dataTypeB,
+      Pointer B,
+      @Cast("int64_t") long ldb,
+      @Cast("int64_t") long strideB,
+      @Cast("cudaDataType") int dataTypeW,
+      Pointer W,
+      @Cast("int64_t") long strideW,
+      @Cast("cudaDataType") int computeType,
+      @Cast("int64_t") long batchSize,
+      Pointer bufferOnDevice,
+      @Cast("size_t") long workspaceInBytesOnDevice,
+      Pointer bufferOnHost,
+      @Cast("size_t") long workspaceInBytesOnHost,
+      IntPointer info);
+  public static native @Cast("cusolverStatus_t") int cusolverDnXsygvStridedBatched(
+      cusolverDnContext handle,
+      cusolverDnParams params,
+      @Cast("cusolverEigType_t") int itype,
+      @Cast("cusolverEigMode_t") int jobz,
+      @Cast("cublasFillMode_t") int uplo,
+      @Cast("int64_t") long n,
+      @Cast("cudaDataType") int dataTypeA,
+      Pointer A,
+      @Cast("int64_t") long lda,
+      @Cast("int64_t") long strideA,
+      @Cast("cudaDataType") int dataTypeB,
+      Pointer B,
+      @Cast("int64_t") long ldb,
+      @Cast("int64_t") long strideB,
+      @Cast("cudaDataType") int dataTypeW,
+      Pointer W,
+      @Cast("int64_t") long strideW,
+      @Cast("cudaDataType") int computeType,
+      @Cast("int64_t") long batchSize,
+      Pointer bufferOnDevice,
+      @Cast("size_t") long workspaceInBytesOnDevice,
+      Pointer bufferOnHost,
+      @Cast("size_t") long workspaceInBytesOnHost,
+      IntBuffer info);
+  public static native @Cast("cusolverStatus_t") int cusolverDnXsygvStridedBatched(
+      cusolverDnContext handle,
+      cusolverDnParams params,
+      @Cast("cusolverEigType_t") int itype,
+      @Cast("cusolverEigMode_t") int jobz,
+      @Cast("cublasFillMode_t") int uplo,
+      @Cast("int64_t") long n,
+      @Cast("cudaDataType") int dataTypeA,
+      Pointer A,
+      @Cast("int64_t") long lda,
+      @Cast("int64_t") long strideA,
+      @Cast("cudaDataType") int dataTypeB,
+      Pointer B,
+      @Cast("int64_t") long ldb,
+      @Cast("int64_t") long strideB,
+      @Cast("cudaDataType") int dataTypeW,
+      Pointer W,
+      @Cast("int64_t") long strideW,
+      @Cast("cudaDataType") int computeType,
+      @Cast("int64_t") long batchSize,
+      Pointer bufferOnDevice,
+      @Cast("size_t") long workspaceInBytesOnDevice,
+      Pointer bufferOnHost,
+      @Cast("size_t") long workspaceInBytesOnHost,
+      int[] info);
+
   public static native @Cast("cusolverStatus_t") int cusolverDnXsygvdx_bufferSize(
       cusolverDnContext handle,
       cusolverDnParams params,
@@ -11984,6 +12086,12 @@ public static final int
 
   public static native @Cast("cusolverStatus_t") int cusolverDnDestroyParams(cusolverDnParams params);
 
+  /*
+   * CUSOLVERDN_GESVD applies to cusolverDnXgesvd and its bufferSize query.
+   * CUSOLVER_ALG_0 selects blocked BDSQRB when supported and is the default.
+   * CUSOLVER_ALG_1 selects classical BDSQR. Set the option before querying
+   * workspace, and use the same params object for the subsequent computation.
+   */
   public static native @Cast("cusolverStatus_t") int cusolverDnSetAdvOptions(
       cusolverDnParams params,
       @Cast("cusolverDnFunction_t") int function,
@@ -12596,7 +12704,19 @@ public static final int
       @Cast("size_t") long workspaceInBytesOnHost,
       int[] info);
 
-  /* 64-bit API for GEEV */
+  /* 64-bit API for GEEV
+   *
+   * Algorithm selection via cusolverDnSetAdvOptions(params, CUSOLVERDN_GEEV, algo):
+   * - CUSOLVER_ALG_0 (default): classic full-precision QR-based eigensolver.
+   * - CUSOLVER_ALG_1: mixed-precision eigensolver with Newton-based iterative
+   *   refinement. Supported for CUDA_C_64F (complex double) data with
+   *   jobvl = NOVECTOR and jobvr = VECTOR only; all other configurations
+   *   return CUSOLVER_STATUS_NOT_SUPPORTED.
+   *   Returns full-precision results refined from a
+   *   reduced-precision factorization when the refinement converges, and
+   *   automatically diverts to a full-precision recomputation when it does
+   *   not. May be faster on GPUs with low FP64 throughput, for normal matrices.
+   */
   public static native @Cast("cusolverStatus_t") int cusolverDnXgeev_bufferSize(
       cusolverDnContext handle,
       cusolverDnParams params,

@@ -60,4 +60,10 @@ public class ncclCollConfig_t extends Pointer {
    * profiler-tag values with the most-significant bit set (>= 0x8000000000000000) for possible future
    * predefined tags; applications should use values with the MSB clear. */
   public native @Cast("uint64_t") long userProfilerTag(); public native ncclCollConfig_t userProfilerTag(long setter);
+  /* Caller-owned, rank-local CUDA event recorded at collective kernel launch completion.
+   * Create it with cudaEventDisableTiming; interprocess and interop events are unsupported.
+   * Every rank must provide a non-NULL event or every rank must provide NULL. Keep the event
+   * alive through all queued waits and captured-graph executions. At most one non-NULL event
+   * per communicator is supported in a group. CUDA < 12.3 records it before launch. */
+  public native CUevent_st launchCompletionEvent(); public native ncclCollConfig_t launchCompletionEvent(CUevent_st setter);
 }

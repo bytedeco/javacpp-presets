@@ -43,7 +43,7 @@ public class __nv_bfloat16_raw extends Pointer {
     }
 
     /**
-     * Storage field contains bits representation of the \p nv_bfloat16 floating-point number.
+     * Storage field contains bit representation of the \p nv_bfloat16 floating-point number.
      */
     public native @Cast("unsigned short") short x(); public native __nv_bfloat16_raw x(short setter);
 }

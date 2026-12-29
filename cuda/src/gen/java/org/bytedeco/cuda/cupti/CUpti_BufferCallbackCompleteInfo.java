@@ -49,22 +49,17 @@ public class CUpti_BufferCallbackCompleteInfo extends Pointer {
     public native @Cast("uint64_t") long threadId(); public native CUpti_BufferCallbackCompleteInfo threadId(long setter);
 
     /**
-     * Array of record layouts present in the buffer.
-     * This field is useful when user-defined activity records are used.
-     * Check CUpti_ActivityAttribute CUPTI_ACTIVITY_ATTR_USER_DEFINED_RECORDS
-     * to know if user-defined activity records are enabled.
-     * For example: User can parse the buffer based on the record layouts.
+     * Array of record layouts indexed by CUpti_ActivityKind. The array has
+     * numRecordLayouts entries and may contain NULL entries for activity kinds
+     * without a registered layout. Use this field when user-defined activity
+     * records are enabled (CUPTI_ACTIVITY_ATTR_USER_DEFINED_RECORDS).
      */
     public native CUpti_ActivityRecordLayout ppRecordLayouts(int i); public native CUpti_BufferCallbackCompleteInfo ppRecordLayouts(int i, CUpti_ActivityRecordLayout setter);
     public native @Cast("CUpti_ActivityRecordLayout**") PointerPointer ppRecordLayouts(); public native CUpti_BufferCallbackCompleteInfo ppRecordLayouts(PointerPointer setter);
 
     /**
-     * Number of different record layouts present in the buffer.
-     * This field is useful when user-defined activity records are used.
-     * Check CUpti_ActivityAttribute CUPTI_ACTIVITY_ATTR_USER_DEFINED_RECORDS
-     * to know if user-defined activity records are enabled.
-     * For example: User can parse the buffer based on the record layouts.
+     * Number of indexable entries in ppRecordLayouts, not the number of
+     * activity kinds or record layouts present in this buffer.
      */
-
     public native @Cast("size_t") long numRecordLayouts(); public native CUpti_BufferCallbackCompleteInfo numRecordLayouts(long setter);
 }

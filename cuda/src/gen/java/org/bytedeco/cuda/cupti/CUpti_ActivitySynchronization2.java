@@ -91,7 +91,7 @@ public class CUpti_ActivitySynchronization2 extends Pointer {
   /**
    * A unique ID to associate event synchronization records
    * with the latest CUDA Event record. Similar field is added
-   * in CUpti_ActivityCudaEvent2 to associate synchronization
+   * in CUpti_ActivityCudaEvent3 to associate synchronization
    * record to the CUDA Event record.
    *
    * The same CUDA event can be used multiple times, so the

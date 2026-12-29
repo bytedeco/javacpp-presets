@@ -49,4 +49,9 @@ public class DeflateFormatSpecHeader extends Pointer {
    * - 5: lowest-throughput, highest compression ratio
    */
   public native int algorithm(); public native DeflateFormatSpecHeader algorithm(int setter);
+  /**
+   * \brief Unused; must be zero. Reserved for future FormatSpec extensions.
+   */
+  public native @Cast("char") byte reserved(int i); public native DeflateFormatSpecHeader reserved(int i, byte setter);
+  @MemberGetter public native @Cast("char*") BytePointer reserved();
 }

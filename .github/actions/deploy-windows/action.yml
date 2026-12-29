@@ -158,7 +158,7 @@ runs:
 
         if "%CI_DEPLOY_PLATFORM%"=="windows-arm64" if not "%CI_DEPLOY_NEED_CUDA%"=="" (
           setlocal enabledelayedexpansion
-          set "CUDA_VERSION=13.4.2"
+          set "CUDA_VERSION=13.5.1"
           set CUDA_COMPONENTS=^
             nvcc crt cudart thrust nvvm nvptxcompiler nvjitlink nvfatbin tileiras ^
             cublas cublas_dev cufft cufft_dev curand curand_dev ^
@@ -172,13 +172,13 @@ runs:
 
           echo Installing CUDA, cuDNN, etc
           curl -LO https://developer.download.nvidia.com/compute/cuda/!CUDA_VERSION!/local_installers/cuda_!CUDA_VERSION!_windows_arm64.exe
-          curl -LO https://developer.download.nvidia.com/compute/cudnn/redist/cudnn/windows-arm64/cudnn-windows-arm64-9.26.0.51_cuda13-archive.zip
+          curl -LO https://developer.download.nvidia.com/compute/cudnn/redist/cudnn/windows-arm64/cudnn-windows-arm64-9.29.0.40_cuda13-archive.zip
           cuda_!CUDA_VERSION!_windows_arm64.exe -s !CUDA_INSTALL_COMPONENTS!
           if not "!ERRORLEVEL!"=="0" exit /b 1
-          unzip cudnn-windows-arm64-9.26.0.51_cuda13-archive.zip
-          move cudnn-windows-arm64-9.26.0.51_cuda13-archive\bin\arm64\*.dll "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v!CUDA_TOOLKIT_VERSION!\bin\arm64"
-          move cudnn-windows-arm64-9.26.0.51_cuda13-archive\include\*.h "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v!CUDA_TOOLKIT_VERSION!\include"
-          move cudnn-windows-arm64-9.26.0.51_cuda13-archive\lib\arm64\*.lib "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v!CUDA_TOOLKIT_VERSION!\lib\arm64"
+          unzip cudnn-windows-arm64-9.29.0.40_cuda13-archive.zip
+          move cudnn-windows-arm64-9.29.0.40_cuda13-archive\bin\arm64\*.dll "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v!CUDA_TOOLKIT_VERSION!\bin\arm64"
+          move cudnn-windows-arm64-9.29.0.40_cuda13-archive\include\*.h "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v!CUDA_TOOLKIT_VERSION!\include"
+          move cudnn-windows-arm64-9.29.0.40_cuda13-archive\lib\arm64\*.lib "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v!CUDA_TOOLKIT_VERSION!\lib\arm64"
           bash -c "sed -i 's/cublas_v2.h/cublas_api.h/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v!CUDA_TOOLKIT_VERSION!/include/cublasXt.h' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v!CUDA_TOOLKIT_VERSION!/include/cusolverDn.h' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v!CUDA_TOOLKIT_VERSION!/include/cusolverSp.h'"
           bash -c "sed -i 's/#if ^!defined(__cplusplus) || __cplusplus >= 201103L/#if 1/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v!CUDA_TOOLKIT_VERSION!/include/driver_types.h'"
           bash -c "sed -i 's/__out/__cccl_out/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v!CUDA_TOOLKIT_VERSION!/include/cccl/cuda/__ptx/instructions/generated/tcgen05_ld.h'"
@@ -188,35 +188,35 @@ runs:
 
         if "%CI_DEPLOY_PLATFORM%"=="windows-x86_64" if not "%CI_DEPLOY_NEED_CUDA%"=="" (
           echo Installing CUDA, cuDNN, nvCOMP, etc
-          curl -LO https://developer.download.nvidia.com/compute/cuda/13.4.2/local_installers/cuda_13.4.2_windows_x86_64.exe
-          curl -LO https://developer.download.nvidia.com/compute/cudnn/redist/cudnn/windows-x86_64/cudnn-windows-x86_64-9.26.0.51_cuda13-archive.zip
+          curl -LO https://developer.download.nvidia.com/compute/cuda/13.5.1/local_installers/cuda_13.5.1_windows_x86_64.exe
+          curl -LO https://developer.download.nvidia.com/compute/cudnn/redist/cudnn/windows-x86_64/cudnn-windows-x86_64-9.29.0.40_cuda13-archive.zip
           curl -LO http://www.winimage.com/zLibDll/zlib123dllx64.zip
-          curl -LO https://developer.download.nvidia.com/compute/nvcomp/redist/nvcomp/windows-x86_64/nvcomp-windows-x86_64-5.3.0.16_cuda13-archive.zip
-          cuda_13.4.2_windows_x86_64.exe -s
-          unzip cudnn-windows-x86_64-9.26.0.51_cuda13-archive.zip
+          curl -LO https://developer.download.nvidia.com/compute/nvcomp/redist/nvcomp/windows-x86_64/nvcomp-windows-x86_64-6.1.0.15_cuda13-archive.zip
+          cuda_13.5.1_windows_x86_64.exe -s
+          unzip cudnn-windows-x86_64-9.29.0.40_cuda13-archive.zip
           unzip zlib123dllx64.zip
-          unzip nvcomp-windows-x86_64-5.3.0.16_cuda13-archive.zip
-          move cudnn-windows-x86_64-9.26.0.51_cuda13-archive\bin\x64\*.dll "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\bin\x64"
-          move cudnn-windows-x86_64-9.26.0.51_cuda13-archive\include\*.h "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\include"
-          move cudnn-windows-x86_64-9.26.0.51_cuda13-archive\lib\x64\*.lib "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\lib\x64"
-          move dll_x64\zlibwapi.dll "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\bin\x64"
-          move nvcomp-windows-x86_64-5.3.0.16_cuda13-archive\include\* "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\include"
-          move nvcomp-windows-x86_64-5.3.0.16_cuda13-archive\include\nvcomp "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\include"
-          move nvcomp-windows-x86_64-5.3.0.16_cuda13-archive\bin\nvcomp*.dll "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\bin\x64"
-          move nvcomp-windows-x86_64-5.3.0.16_cuda13-archive\lib\nvcomp*.lib "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\lib\x64"
+          unzip nvcomp-windows-x86_64-6.1.0.15_cuda13-archive.zip
+          move cudnn-windows-x86_64-9.29.0.40_cuda13-archive\bin\x64\*.dll "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\bin\x64"
+          move cudnn-windows-x86_64-9.29.0.40_cuda13-archive\include\*.h "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\include"
+          move cudnn-windows-x86_64-9.29.0.40_cuda13-archive\lib\x64\*.lib "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\lib\x64"
+          move dll_x64\zlibwapi.dll "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\bin\x64"
+          move nvcomp-windows-x86_64-6.1.0.15_cuda13-archive\include\* "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\include"
+          move nvcomp-windows-x86_64-6.1.0.15_cuda13-archive\include\nvcomp "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\include"
+          move nvcomp-windows-x86_64-6.1.0.15_cuda13-archive\bin\nvcomp*.dll "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\bin\x64"
+          move nvcomp-windows-x86_64-6.1.0.15_cuda13-archive\lib\nvcomp*.lib "%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\lib\x64"
 
           rem echo Applying hotfix to Visual Studio 2019 for CUDA
           rem curl -LO https://raw.githubusercontent.com/microsoft/STL/main/stl/inc/cmath
           rem bash -c "find 'C:/Program Files (x86)/Microsoft Visual Studio/2019/Enterprise/VC/' -name cmath -exec cp -v cmath {} \;"
-          bash -c "sed -i 's/cublas_v2.h/cublas_api.h/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cublasXt.h' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cusolverDn.h' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cusolverSp.h'"
-          bash -c "sed -i 's/#if !defined(__cplusplus) || __cplusplus >= 201103L/#if 1/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/driver_types.h'"
-          bash -c "sed -i 's/__out/__cccl_out/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cccl/cuda/__ptx/instructions/generated/tcgen05_ld.h'"
-          rem bash -c "sed -i '/block_merge_sort.cuh/d' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cub/cub.cuh'"
-          rem bash -c "sed -i '/device_merge_sort.cuh/d' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cub/cub.cuh'"
-          rem bash -c "sed -i '/device_segmented_sort.cuh/d' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cub/cub.cuh'"
-          rem bash -c "sed -i '/warp_merge_sort.cuh/d' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cub/cub.cuh'"
-          rem bash -c "cp -a ""C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/cccl/*"" ""C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/"""
-          bash -c "find 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/'"
+          bash -c "sed -i 's/cublas_v2.h/cublas_api.h/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cublasXt.h' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cusolverDn.h' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cusolverSp.h'"
+          bash -c "sed -i 's/#if !defined(__cplusplus) || __cplusplus >= 201103L/#if 1/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/driver_types.h'"
+          bash -c "sed -i 's/__out/__cccl_out/g' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cccl/cuda/__ptx/instructions/generated/tcgen05_ld.h'"
+          rem bash -c "sed -i '/block_merge_sort.cuh/d' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cub/cub.cuh'"
+          rem bash -c "sed -i '/device_merge_sort.cuh/d' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cub/cub.cuh'"
+          rem bash -c "sed -i '/device_segmented_sort.cuh/d' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cub/cub.cuh'"
+          rem bash -c "sed -i '/warp_merge_sort.cuh/d' 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cub/cub.cuh'"
+          rem bash -c "cp -a ""C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/cccl/*"" ""C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/"""
+          bash -c "find 'C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/'"
         )
 
         if "%CI_DEPLOY_MODULE%"=="nvcodec" (
@@ -324,10 +324,10 @@ runs:
           C:/msys64/usr/bin/bazel.exe version
         )
         if exist "%ProgramFiles%\NVIDIA GPU Computing Toolkit" (
-          set "CUDA_PATH=%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4"
-          set "CUDA_PATH_V13_4=%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4"
-          set "PATH=%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\bin;%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\libnvvp;%PATH%"
-          echo CUDA Version 13.4.2>"%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.4\version.txt"
+          set "CUDA_PATH=%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5"
+          set "CUDA_PATH_V13_5=%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5"
+          set "PATH=%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\bin;%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\libnvvp;%PATH%"
+          echo CUDA Version 13.5.1>"%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v13.5\version.txt"
         )
 
         if "%CI_DEPLOY_PLATFORM%"=="windows-arm64" if defined CUDA_PATH (

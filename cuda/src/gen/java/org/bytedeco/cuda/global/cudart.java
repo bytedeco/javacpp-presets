@@ -120,7 +120,7 @@ public class cudart extends org.bytedeco.cuda.presets.cudart {
 /**
  * CUDA API version number
  */
-public static final int CUDA_VERSION = 13040;
+public static final int CUDA_VERSION = 13050;
 
 // #ifdef __cplusplus
 // #endif
@@ -1069,6 +1069,10 @@ public static final int
     CU_DEVICE_ATTRIBUTE_LOCALITY_DOMAIN_MULTIPROCESSOR_COUNT = 157,
     /** Handle types supported with logical endpoint IPC */
     CU_DEVICE_ATTRIBUTE_LOGICAL_ENDPOINT_SUPPORTED_HANDLE_TYPES = 158,
+    /** Device supports CIG streams with Vulkan */
+    CU_DEVICE_ATTRIBUTE_VULKAN_CIG_STREAMS_SUPPORTED = 159,
+    /** Minimum contiguous, accessible size in bytes required when the large tensor-map allocation class is effective. Devices with a 128 KiB backing precondition report 131072; devices where allocation-class selection is a no-op report INT_MAX. */
+    CU_DEVICE_ATTRIBUTE_TENSOR_MAP_LARGE_TENSOR_MIN_SIZE = 160,
     /** Device supports GPUDirect RDMA with localized memory using the default RDMA mapping link */
     CU_DEVICE_ATTRIBUTE_GPU_DIRECT_RDMA_WITH_LOCALIZED_MEMORY_SUPPORTED = 161,
     CU_DEVICE_ATTRIBUTE_MAX = 162;
@@ -1726,7 +1730,10 @@ public static final int
     CU_JIT_OPTIMIZE_UNUSED_DEVICE_VARIABLES = 29,
 
     /**
-     * Generate position independent code (0: false)\n
+     * @deprecated
+     * Generate position independent code (0: false).
+     * This option is no longer functional and specifying this option 
+     * doesn't take any effect and is ignored.\n
      * Option type: int\n
      * Applies to: compiler only
      */
@@ -2164,8 +2171,14 @@ public static final int
                                                   To set the control value, supply a default value when creating the handle and/or
                                                   call ::cudaGraphSetConditional from device code.*/
     CU_GRAPH_NODE_TYPE_CONDITIONAL      = 13,
+    /** Batch Memcpy Node */
+    CU_GRAPH_NODE_TYPE_MEMCPY_BATCH       = 14,
     /** Reserved */
-    CU_GRAPH_NODE_TYPE_RESERVED_16        = 16;
+    CU_GRAPH_NODE_TYPE_RESERVED_16        = 16,
+    /** Reserved for External Engine node */
+    CU_GRAPH_NODE_TYPE_EXTERNAL_ENGINE    = 17,
+    /** Fabric copy batch node */
+    CU_GRAPH_NODE_TYPE_FABRIC_CPY_BATCH   = 18;
 
 /**
  * Type annotations that can be applied to graph edges as part of ::CUgraphEdgeData.
@@ -2534,11 +2547,11 @@ public static final int
     CU_STREAM_CAPTURE_MODE_GLOBAL       = 0,
     CU_STREAM_CAPTURE_MODE_THREAD_LOCAL = 1,
     CU_STREAM_CAPTURE_MODE_RELAXED      = 2;
-public static final int CU_STREAM_ATTRIBUTE_ACCESS_POLICY_WINDOW =   CU_LAUNCH_ATTRIBUTE_ACCESS_POLICY_WINDOW;
-public static final int CU_STREAM_ATTRIBUTE_SYNCHRONIZATION_POLICY = CU_LAUNCH_ATTRIBUTE_SYNCHRONIZATION_POLICY;
-public static final int CU_STREAM_ATTRIBUTE_PRIORITY =               CU_LAUNCH_ATTRIBUTE_PRIORITY;
-public static final int CU_STREAM_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP =    CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP;
-public static final int CU_STREAM_ATTRIBUTE_MEM_SYNC_DOMAIN =        CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN;
+public static final int CU_STREAM_ATTRIBUTE_ACCESS_POLICY_WINDOW =      CU_LAUNCH_ATTRIBUTE_ACCESS_POLICY_WINDOW;
+public static final int CU_STREAM_ATTRIBUTE_SYNCHRONIZATION_POLICY =   CU_LAUNCH_ATTRIBUTE_SYNCHRONIZATION_POLICY;
+public static final int CU_STREAM_ATTRIBUTE_PRIORITY =                 CU_LAUNCH_ATTRIBUTE_PRIORITY;
+public static final int CU_STREAM_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP =      CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP;
+public static final int CU_STREAM_ATTRIBUTE_MEM_SYNC_DOMAIN =          CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN;
 
 /**
  * Flags to specify search options. For more details see ::cuGetProcAddress
@@ -2598,7 +2611,9 @@ public static final int
 /** enum CUstreamCigDataType */
 public static final int
     /** D3D12 Command List Handle */
-    STREAM_CIG_DATA_TYPE_D3D12_COMMAND_LIST = 0x1;
+    STREAM_CIG_DATA_TYPE_D3D12_COMMAND_LIST = 0x1,
+    /** Vulkan Command Buffer Internal NVIDIA Handle */
+    STREAM_CIG_DATA_TYPE_VULKAN_COMMAND_BUFFER_HANDLE_NV = 0x2;
 // Targeting ../cudart/CUstreamCigParam.java
 
 
@@ -3611,6 +3626,26 @@ public static final int
 public static final int
     CU_TENSOR_MAP_IM2COL_WIDE_MODE_W = 0,
     CU_TENSOR_MAP_IM2COL_WIDE_MODE_W128 = 1;
+
+/**
+ * Tensor-map allocation class. On devices where allocation-class selection
+ * affects Tensor Memory Accelerator (TMA) out-of-bounds address generation,
+ * this controls the mode encoded in a ::CUtensorMap. The "large" class
+ * enables a wider (128 KiB) OOB address-generation window that improves
+ * performance but is only safe when the tensor's base allocation is backed by a
+ * contiguous, accessible region of at least
+ * ::CU_DEVICE_ATTRIBUTE_TENSOR_MAP_LARGE_TENSOR_MIN_SIZE bytes. On devices
+ * where allocation-class selection has no effect, all requests have the same
+ * SMALL effective behavior.
+ */
+/** enum CUtensorMapAllocClass */
+public static final int
+    /** Recompute the effective allocation class from the tensor-map layout. */
+    CU_TENSOR_MAP_ALLOC_CLASS_AUTO  = 0,
+    /** Request the "small" class (safe 4 KiB OOB window). */
+    CU_TENSOR_MAP_ALLOC_CLASS_SMALL = 1,
+    /** Request the "large" class (128 KiB OOB window); when LARGE is effective, the caller guarantees the effective base allocation is accessible for at least ::CU_DEVICE_ATTRIBUTE_TENSOR_MAP_LARGE_TENSOR_MIN_SIZE bytes before use. */
+    CU_TENSOR_MAP_ALLOC_CLASS_LARGE = 2;
 // Targeting ../cudart/CUDA_POINTER_ATTRIBUTE_P2P_TOKENS_v1.java
 
 
@@ -4265,6 +4300,15 @@ public static final int
 // Targeting ../cudart/CUDA_EVENT_WAIT_NODE_PARAMS.java
 
 
+// Targeting ../cudart/CUDA_MEMCPY_BATCH_NODE_PARAMS_V1.java
+
+
+// Targeting ../cudart/CUDA_FABRIC_COPY_BATCH_OP_v1.java
+
+
+// Targeting ../cudart/CUDA_FABRIC_CPY_BATCH_NODE_PARAMS_V1.java
+
+
 // Targeting ../cudart/CUgraphNodeParams.java
 
 
@@ -4526,7 +4570,11 @@ public static final int
     /** Adds edge numbering information */
     CU_GRAPH_DEBUG_DOT_FLAGS_EXTRA_TOPO_INFO                = 1<<14,
     /** Adds conditional node parameters to output */
-    CU_GRAPH_DEBUG_DOT_FLAGS_CONDITIONAL_NODE_PARAMS        = 1<<15;
+    CU_GRAPH_DEBUG_DOT_FLAGS_CONDITIONAL_NODE_PARAMS        = 1<<15,
+    /** Adds batch memcpy node parameters to the output */
+    CU_GRAPH_DEBUG_DOT_FLAGS_MEMCPY_BATCH_NODE_PARAMS       = 1<<16,
+    /** Adds fabric copy batch node parameters */
+    CU_GRAPH_DEBUG_DOT_FLAGS_FABRIC_CPY_BATCH_NODE_PARAMS   = 1<<17;
 
 /**
  * Flags for user objects for graphs
@@ -4708,7 +4756,7 @@ public static native @Cast("CUresult") int cuGetErrorName(@Cast("CUresult") int 
  * Initializes the driver API and must be called before any other function from
  * the driver API in the current process. Currently, the \p Flags parameter must be 0. If ::cuInit()
  * has not been called, any function from the driver API will return
- * ::CUDA_ERROR_NOT_INITIALIZED.
+ * ::CUDA_ERROR_NOT_INITIALIZED. Repeated calls to ::cuInit() have no additional effect.
  *
  * Note: cuInit preloads various libraries needed for JIT compilation. To opt-out of this behavior,
  * set the environment variable CUDA_FORCE_PRELOAD_LIBRARIES=0. CUDA will lazily load JIT libraries as needed.
@@ -7896,7 +7944,7 @@ public static native @Cast("CUresult") int cuLibraryGetManaged(@Cast("CUdevicept
 public static native @Cast("CUresult") int cuLibraryGetUnifiedFunction(@Cast("void**") PointerPointer fptr, CUlib_st library, @Cast("const char*") BytePointer symbol);
 public static native @Cast("CUresult") int cuLibraryGetUnifiedFunction(@Cast("void**") @ByPtrPtr Pointer fptr, CUlib_st library, @Cast("const char*") BytePointer symbol);
 public static native @Cast("CUresult") int cuLibraryGetUnifiedFunction(@Cast("void**") @ByPtrPtr Pointer fptr, CUlib_st library, String symbol);
-
+    
 /**
  * \brief Returns information about a kernel
  *
@@ -9167,9 +9215,15 @@ public static native @Cast("CUresult") int cuIpcCloseMemHandle(@Cast("CUdevicept
  * best used sparingly to register staging areas for data exchange between
  * host and device.
  *
- * On systems where ::CU_DEVICE_ATTRIBUTE_PAGEABLE_MEMORY_ACCESS_USES_HOST_PAGE_TABLES 
- * is true, ::cuMemHostRegister will not page-lock the memory range specified 
- * by \p ptr but only populate unpopulated pages.
+ * On systems where ::CU_DEVICE_ATTRIBUTE_PAGEABLE_MEMORY_ACCESS_USES_HOST_PAGE_TABLES
+ * is true, ::cuMemHostRegister might not page-lock the memory range specified
+ * by \p ptr. On such systems with discrete GPUs, the memory range is not
+ * page-locked and only unpopulated pages are populated. On systems with an
+ * SoC-integrated GPU (e.g. NVIDIA Tegra), the memory range is page-locked.
+ * Since the GPU on these systems can access pageable memory directly,
+ * applications that want to avoid the page-locking cost can skip
+ * ::cuMemHostRegister and access the memory directly from the GPU. See Tegra
+ * app note for registered memory behavior on Tegra platforms.
  *
  * The \p Flags parameter enables different options to be specified that
  * affect the allocation, as follows.
@@ -14268,7 +14322,9 @@ public static native @Cast("CUresult") int cuDeviceGetCliqueInfo(CUcliqueInfo cl
 /** IPC handle types that can be requested/queried for a given logical endpoint */
 /** enum CUlogicalEndpointIpcHandleType */
 public static final int
+    /** Does not allow any export mechanism */
     CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_NONE = 0,
+    /** Allows export to a fabric handle (CUlogicalEndpointFabricHandle) */
     CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_FABRIC = 1;
 // Targeting ../cudart/CUlogicalEndpointFabricHandle.java
 
@@ -14711,7 +14767,7 @@ public static native @Cast("CUresult") int cuLogicalEndpointUnbind(@Cast("CUlogi
  * can be used to share the logical endpoint with other processes. The recipient
  * process can convert the shareable handle back into a logical endpoint id
  * using ::cuLogicalEndpointImport.
- * The implementation of what this \p handle is and how it can be transfered is
+ * The implementation of what this \p handle is and how it can be transferred is
  * defined by the requested handle type in \p handletype.
  *
  * @param handle [out] Pointer to the location in which to store the requested
@@ -14886,6 +14942,111 @@ public static native @Cast("CUresult") int cuLogicalEndpointQuery(@Cast("CUlogic
 public static native @Cast("CUresult") int cuLogicalEndpointQuery(@Cast("CUlogicalEndpointId") int leId, @Cast("cuuint32_t") int count, int[] queryStatus);
 
 /** \} */ /* END CUDA_LOGICAL_ENDPOINT */
+
+/**
+ * \defgroup CUDA_FABRIC_COPY Fabric Copy
+ *
+ * ___MANBRIEF___ fabric copy functions of the low-level CUDA driver API
+ * (___CURRENT_FILE___) ___ENDMANBRIEF___
+ *
+ * This section describes the fabric copy functions of the low-level CUDA
+ * driver application programming interface.
+ *
+ * \{
+ */
+
+/**
+ * These flags allow applications to convey the operand type for individual
+ * copies specified in ::cuFabricCpyBatchAsync.
+ */
+/** enum CUfabricCpyOperandType */
+public static final int
+    /** Copy operand is a valid pointer. */
+    CU_FABRIC_COPY_OPERAND_TYPE_POINTER          = 0x1,
+    /** Copy operand is a logical endpoint. */
+    CU_FABRIC_COPY_OPERAND_TYPE_LOGICAL_ENDPOINT = 0x2,
+    CU_FABRIC_COPY_OPERAND_TYPE_MAX              = 0x7FFFFFFF;
+// Targeting ../cudart/CUfabricCpyOperand.java
+
+
+// Targeting ../cudart/CUDA_FABRIC_COPY_BATCH_OP_st.java
+
+
+
+/**
+ * \brief Performs a batch of copies over a fabric asynchronously.
+ *
+ * The batch as a whole executes in stream order but copies within a batch are
+ * not guaranteed to execute in any specific order. Specifying dependent copies
+ * within a single batch results in undefined behavior.
+ *
+ * Performs copies as specified in the \p opList array. The length of this array
+ * is specified in \p numOps. Each entry describes a copy operation including
+ * source and destination operands (::CUDA_FABRIC_COPY_BATCH_OP::src and
+ * ::CUDA_FABRIC_COPY_BATCH_OP::dst) and the size in bytes
+ * (::CUDA_FABRIC_COPY_BATCH_OP::size). A size of zero makes that operation a
+ * no-op while preserving its position in the batch. Its operands are still
+ * validated.
+ *
+ * The following operand type combinations are supported:
+ * - ::CU_FABRIC_COPY_OPERAND_TYPE_POINTER to ::CU_FABRIC_COPY_OPERAND_TYPE_POINTER:
+ *   Copy between two device-accessible pointers. At least one operand must be
+ *   local to the stream's device.
+ * - ::CU_FABRIC_COPY_OPERAND_TYPE_POINTER to ::CU_FABRIC_COPY_OPERAND_TYPE_LOGICAL_ENDPOINT:
+ *   -- copy from a local pointer to a remote UNICAST or MULTICAST logical
+ *   endpoint at the specified offset.
+ * - ::CU_FABRIC_COPY_OPERAND_TYPE_LOGICAL_ENDPOINT to ::CU_FABRIC_COPY_OPERAND_TYPE_POINTER:
+ *   -- copy from a remote UNICAST logical endpoint at the specified offset
+ *   to a local pointer.
+ *
+ * A single batch may contain a heterogeneous mix of operation types.
+ *
+ * For a POINTER operand, ::CUfabricCpyOperand::op::ptr::ptr must contain the
+ * pointer where the copy begins. For managed memory or pageable memory on
+ * supported devices, ::CUfabricCpyOperand::op::ptr::locHint may hint the
+ * location of the operand.
+ *
+ * For a LOGICAL_ENDPOINT operand, ::CUfabricCpyOperand::op::le::id specifies
+ * the logical endpoint and ::CUfabricCpyOperand::op::le::offset specifies the
+ * byte offset into that endpoint.
+ *
+ * \notes
+ * 1. Source and destination are always accessed in stream order. So care must
+ *    be taken to ensure that neither operand is deallocated before the copy has
+ *    completed. In particular, if the source is ephemeral, e.g., a stack
+ *    variable, then the stream must be synchronized before the variable goes
+      out of scope.
+ * 2. For pointer-to-pointer copies, at least one operand must be local.
+ *    For copies involving a pointer and a logical endpoint, the pointer must
+ *    be local. Being "local" means it resides either on the stream's device,
+ *    or in the host memory.
+ * 3. All operands must be accessible from the stream's device.
+ * 4. This API is only available on platforms that support logical endpoints.
+ *    It returns ::CUDA_ERROR_NOT_SUPPORTED on all other configurations.
+ *
+ * @param numOps  - Total number of copy operations.
+ * @param opList  - Array of size \p numOps containing the copy operations.
+ * @param flags   - Flags for future use, must be zero.
+ * @param hStream - Stream to enqueue the operations in. Must not be the
+ *                  legacy NULL stream.
+ *
+ * @return
+ * ::CUDA_SUCCESS,
+ * ::CUDA_ERROR_DEINITIALIZED,
+ * ::CUDA_ERROR_NOT_INITIALIZED,
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_NOT_SUPPORTED
+ * \notefnerr
+ * \note_async
+ *
+ * @see
+ * ::cuLogicalEndpointCreate,
+ * ::cuLogicalEndpointBindAddr,
+ * ::cuLogicalEndpointBindMem
+ */
+public static native @Cast("CUresult") int cuFabricCpyBatchAsync(@Cast("size_t") long numOps, @Cast("CUDA_FABRIC_COPY_BATCH_OP*") CUDA_FABRIC_COPY_BATCH_OP_v1 opList, @Cast("unsigned long long") long flags, CUstream_st hStream);
+
+/** \} */ /* END CUDA_FABRIC_COPY */
 
 /**
  * \defgroup CUDA_UNIFIED Unified Addressing
@@ -15909,15 +16070,17 @@ public static native @Cast("CUresult") int cuStreamCreateWithPriority(@ByPtrPtr 
  * \brief Begins capture to CIG on a stream
  *
  * Support for CIG streams with D3D12 can be determined using ::cuDeviceGetAttribute() with 
- * ::CU_DEVICE_ATTRIBUTE_D3D12_CIG_STREAMS_SUPPORTED.
+ * ::CU_DEVICE_ATTRIBUTE_D3D12_CIG_STREAMS_SUPPORTED. Likewise support for CIG streams with
+ * Vulkan can be determined using ::cuDeviceGetAttribute() with 
+ * ::CU_DEVICE_ATTRIBUTE_VULKAN_CIG_STREAMS_SUPPORTED.
  *
  * Begin CIG (CUDA in Graphics) capture on \p hStream for the graphics API as provided in
  * \p streamCigCaptureParams. When a stream is in CIG capture mode, all operations
  * pushed into the stream will not be executed, but will instead be captured into
- * a graphics API command list/command buffer. All kernel launches and memory copy/memory set
- * operations on the CIG stream will be recorded. When the command list is executed
+ * a graphics API command list/buffer. All kernel launches and memory copy/memory set
+ * operations on the CIG stream will be recorded. When the command list/buffer is executed
  * by the graphics API, all the stream's operations will execute in order along with
- * other graphics API commands in the command list.
+ * other graphics API commands in the command list/buffer.
  * 
  * CIG stream capture may not be initiated if \p stream is CU_STREAM_LEGACY. Capture must
  * be ended on the same stream in which it was initiated, and it may only be initiated
@@ -15927,20 +16090,23 @@ public static native @Cast("CUresult") int cuStreamCreateWithPriority(@ByPtrPtr 
  * will fail and ::CUDA_ERROR_INVALID_CONTEXT will be returned.
  *
  * Data from the graphics client can be shared with CUDA via the \p streamSharedData in \p streamCigCaptureParams.
- * The format of \p streamSharedData is dependent on the type of the graphics client.
- * For D3D12, \p streamSharedData is an ID3D12CommandList object pointer.
- * The command list must be in ready state for recording commands whenever kernels are launched
- * on the stream. The command list provided must belong to the graphics API device that the
- * CIG context was created with, otherwise the behavior will be undefined.
+ * The format of \p sharedData is dependent on the type of the graphics client.
+ * For D3D12, \p sharedData is an ID3D12CommandList object pointer.
+ * For Vulkan, \p sharedData is an internal NVIDIA handle obtained via
+ * vkGetCommandBufferInternalHandleNV from the VK_NV_internal_handle extension.
+ * A VkCommandBuffer cannot be passed directly.
+ * The command buffer must be in the recording state whenever kernels are launched
+ * on the stream. The command list/buffer provided must belong to a device corresponding to the
+ * CIG context's device, otherwise the behavior will be undefined.
  *
- * The stream object may not be destroyed until its associated command list has finished executing on
- * the GPU. The command list/command buffer used for capture may not be submitted for
+ * The stream object may not be destroyed until its associated command list/buffer has finished executing on
+ * the GPU. The command buffer used for capture may not be submitted for
  * execution before a call to ::cuStreamEndCaptureToCig is made on the associated stream.
  * 
- * Graphics resources to be accessed by work recorded on the CIG stream must use UAV barriers
- * on the command list prior to recording work that accesses them on the stream.
+ * Graphics resources to be accessed by work recorded on the CIG stream must use UAV/pipeline barriers
+ * on the command list/buffer prior to recording work that accesses them on the stream.
  * 
- * Resubmission of the same recorded command list is not allowed. Further more, care must be taken
+ * Resubmission of the same recorded command list/buffer is not allowed. Further more, care must be taken
  * for the order of execution of the recorded CUDA work with regards to other CUDA work submitted
  * under the same CIG context. Out-of-order execution can lead to device hangs or exceptions.
  *
@@ -16894,7 +17060,6 @@ public static native @Cast("CUresult") int cuStreamSynchronize(CUstream_st hStre
  * ::CUDA_ERROR_INVALID_CONTEXT,
  * ::CUDA_ERROR_INVALID_VALUE,
  * ::CUDA_ERROR_INVALID_HANDLE
- * ::CUDA_ERROR_EXTERNAL_DEVICE
  * \notefnerr
  *
  * @see ::cuStreamCreate,
@@ -17410,7 +17575,7 @@ public static native @Cast("CUresult") int cuEventElapsedTime(float[] pMilliseco
  * ::CUDA_EXTERNAL_MEMORY_HANDLE_DESC::handle::fd must be a valid
  * file descriptor referencing a dma_buf object and
  * ::CUDA_EXTERNAL_MEMORY_HANDLE_DESC::flags must be zero. Importing
- * a dma_buf object is supported only on Tegra platform starting
+ * a dma_buf object is supported on Tegra platforms starting
  * with Thor series. Mapping an imported dma_buf object as CUDA
  * mipmapped array using ::cuExternalMemoryGetMappedMipmappedArray
  * is not supported.
@@ -17496,6 +17661,7 @@ public static native @Cast("CUresult") int cuImportExternalMemory(@ByPtrPtr CUex
  * ::CUDA_SUCCESS,
  * ::CUDA_ERROR_NOT_INITIALIZED,
  * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_ALREADY_MAPPED,
  * ::CUDA_ERROR_INVALID_HANDLE
  * \notefnerr
  *
@@ -19797,7 +19963,6 @@ public static native @Cast("CUresult") @Deprecated int cuFuncSetSharedMemConfig(
 
 /** \} */ /* END CUDA_EXEC_DEPRECATED */
 
-
 /**
  * \defgroup CUDA_GRAPH Graph Management
  *
@@ -19846,6 +20011,8 @@ public static native @Cast("CUresult") int cuGraphCreate(@ByPtrPtr CUgraph_st ph
 
 /**
  * \brief Creates a kernel execution node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new kernel execution node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and arguments specified in \p nodeParams.
@@ -19948,8 +20115,11 @@ public static native @Cast("CUresult") int cuGraphCreate(@ByPtrPtr CUgraph_st ph
 public static native @Cast("CUresult") int cuGraphAddKernelNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("const CUDA_KERNEL_NODE_PARAMS*") CUDA_KERNEL_NODE_PARAMS_v2 nodeParams);
 
 
+
 /**
  * \brief Returns a kernel node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the parameters of kernel node \p hNode in \p nodeParams.
  * The \p kernelParams or \p extra array returned in \p nodeParams,
@@ -19981,8 +20151,11 @@ public static native @Cast("CUresult") int cuGraphAddKernelNode(@ByPtrPtr CUgrap
  */
 public static native @Cast("CUresult") int cuGraphKernelNodeGetParams(CUgraphNode_st hNode, @Cast("CUDA_KERNEL_NODE_PARAMS*") CUDA_KERNEL_NODE_PARAMS_v2 nodeParams);
 
+
 /**
  * \brief Sets a kernel node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the parameters of kernel node \p hNode to \p nodeParams.
  *
@@ -20005,8 +20178,11 @@ public static native @Cast("CUresult") int cuGraphKernelNodeGetParams(CUgraphNod
  */
 public static native @Cast("CUresult") int cuGraphKernelNodeSetParams(CUgraphNode_st hNode, @Cast("const CUDA_KERNEL_NODE_PARAMS*") CUDA_KERNEL_NODE_PARAMS_v2 nodeParams);
 
+
 /**
  * \brief Creates a memcpy node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new memcpy node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies.
@@ -20054,8 +20230,11 @@ public static native @Cast("CUresult") int cuGraphKernelNodeSetParams(CUgraphNod
  */
 public static native @Cast("CUresult") int cuGraphAddMemcpyNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("const CUDA_MEMCPY3D*") CUDA_MEMCPY3D_v2 copyParams, CUctx_st ctx);
 
+
 /**
  * \brief Returns a memcpy node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the parameters of memcpy node \p hNode in \p nodeParams.
  *
@@ -20078,8 +20257,11 @@ public static native @Cast("CUresult") int cuGraphAddMemcpyNode(@ByPtrPtr CUgrap
  */
 public static native @Cast("CUresult") int cuGraphMemcpyNodeGetParams(CUgraphNode_st hNode, @Cast("CUDA_MEMCPY3D*") CUDA_MEMCPY3D_v2 nodeParams);
 
+
 /**
  * \brief Sets a memcpy node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the parameters of memcpy node \p hNode to \p nodeParams.
  *
@@ -20102,8 +20284,11 @@ public static native @Cast("CUresult") int cuGraphMemcpyNodeGetParams(CUgraphNod
  */
 public static native @Cast("CUresult") int cuGraphMemcpyNodeSetParams(CUgraphNode_st hNode, @Cast("const CUDA_MEMCPY3D*") CUDA_MEMCPY3D_v2 nodeParams);
 
+
 /**
  * \brief Creates a memset node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new memset node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies.
@@ -20145,8 +20330,11 @@ public static native @Cast("CUresult") int cuGraphMemcpyNodeSetParams(CUgraphNod
  */
 public static native @Cast("CUresult") int cuGraphAddMemsetNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("const CUDA_MEMSET_NODE_PARAMS*") CUDA_MEMSET_NODE_PARAMS_v1 memsetParams, CUctx_st ctx);
 
+
 /**
  * \brief Returns a memset node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the parameters of memset node \p hNode in \p nodeParams.
  *
@@ -20169,8 +20357,11 @@ public static native @Cast("CUresult") int cuGraphAddMemsetNode(@ByPtrPtr CUgrap
  */
 public static native @Cast("CUresult") int cuGraphMemsetNodeGetParams(CUgraphNode_st hNode, @Cast("CUDA_MEMSET_NODE_PARAMS*") CUDA_MEMSET_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Sets a memset node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the parameters of memset node \p hNode to \p nodeParams.
  *
@@ -20193,8 +20384,11 @@ public static native @Cast("CUresult") int cuGraphMemsetNodeGetParams(CUgraphNod
  */
 public static native @Cast("CUresult") int cuGraphMemsetNodeSetParams(CUgraphNode_st hNode, @Cast("const CUDA_MEMSET_NODE_PARAMS*") CUDA_MEMSET_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Creates a host execution node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new CPU execution node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and arguments specified in \p nodeParams.
@@ -20235,8 +20429,11 @@ public static native @Cast("CUresult") int cuGraphMemsetNodeSetParams(CUgraphNod
  */
 public static native @Cast("CUresult") int cuGraphAddHostNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("const CUDA_HOST_NODE_PARAMS*") CUDA_HOST_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Returns a host node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the parameters of host node \p hNode in \p nodeParams.
  *
@@ -20259,8 +20456,11 @@ public static native @Cast("CUresult") int cuGraphAddHostNode(@ByPtrPtr CUgraphN
  */
 public static native @Cast("CUresult") int cuGraphHostNodeGetParams(CUgraphNode_st hNode, @Cast("CUDA_HOST_NODE_PARAMS*") CUDA_HOST_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Sets a host node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the parameters of host node \p hNode to \p nodeParams.
  *
@@ -20283,8 +20483,11 @@ public static native @Cast("CUresult") int cuGraphHostNodeGetParams(CUgraphNode_
  */
 public static native @Cast("CUresult") int cuGraphHostNodeSetParams(CUgraphNode_st hNode, @Cast("const CUDA_HOST_NODE_PARAMS*") CUDA_HOST_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Creates a child graph node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new node which executes an embedded graph, and adds it to \p hGraph with
  * \p numDependencies dependencies specified via \p dependencies.
@@ -20325,8 +20528,11 @@ public static native @Cast("CUresult") int cuGraphHostNodeSetParams(CUgraphNode_
  */
 public static native @Cast("CUresult") int cuGraphAddChildGraphNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, CUgraph_st childGraph);
 
+
 /**
  * \brief Gets a handle to the embedded graph of a child graph node
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Gets a handle to the embedded graph in a child graph node. This call
  * does not clone the graph. Changes to the graph will be reflected in
@@ -20352,8 +20558,11 @@ public static native @Cast("CUresult") int cuGraphAddChildGraphNode(@ByPtrPtr CU
  */
 public static native @Cast("CUresult") int cuGraphChildGraphNodeGetGraph(CUgraphNode_st hNode, @ByPtrPtr CUgraph_st phGraph);
 
+
 /**
  * \brief Creates an empty node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new node which performs no operation, and adds it to \p hGraph with
  * \p numDependencies dependencies specified via \p dependencies.
@@ -20391,8 +20600,11 @@ public static native @Cast("CUresult") int cuGraphChildGraphNodeGetGraph(CUgraph
  */
 public static native @Cast("CUresult") int cuGraphAddEmptyNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies);
 
+
 /**
  * \brief Creates an event record node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new event record node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and event specified in \p event.
@@ -20433,8 +20645,11 @@ public static native @Cast("CUresult") int cuGraphAddEmptyNode(@ByPtrPtr CUgraph
  */
 public static native @Cast("CUresult") int cuGraphAddEventRecordNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, CUevent_st event);
 
+
 /**
  * \brief Returns the event associated with an event record node
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the event of event record node \p hNode in \p event_out.
  *
@@ -20458,8 +20673,11 @@ public static native @Cast("CUresult") int cuGraphAddEventRecordNode(@ByPtrPtr C
  */
 public static native @Cast("CUresult") int cuGraphEventRecordNodeGetEvent(CUgraphNode_st hNode, @ByPtrPtr CUevent_st event_out);
 
+
 /**
  * \brief Sets an event record node's event
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the event of event record node \p hNode to \p event.
  *
@@ -20486,8 +20704,11 @@ public static native @Cast("CUresult") int cuGraphEventRecordNodeGetEvent(CUgrap
  */
 public static native @Cast("CUresult") int cuGraphEventRecordNodeSetEvent(CUgraphNode_st hNode, CUevent_st event);
 
+
 /**
  * \brief Creates an event wait node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new event wait node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and event specified in \p event.
@@ -20529,8 +20750,11 @@ public static native @Cast("CUresult") int cuGraphEventRecordNodeSetEvent(CUgrap
  */
 public static native @Cast("CUresult") int cuGraphAddEventWaitNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, CUevent_st event);
 
+
 /**
  * \brief Returns the event associated with an event wait node
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the event of event wait node \p hNode in \p event_out.
  *
@@ -20554,8 +20778,11 @@ public static native @Cast("CUresult") int cuGraphAddEventWaitNode(@ByPtrPtr CUg
  */
 public static native @Cast("CUresult") int cuGraphEventWaitNodeGetEvent(CUgraphNode_st hNode, @ByPtrPtr CUevent_st event_out);
 
+
 /**
  * \brief Sets an event wait node's event
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the event of event wait node \p hNode to \p event.
  *
@@ -20580,8 +20807,11 @@ public static native @Cast("CUresult") int cuGraphEventWaitNodeGetEvent(CUgraphN
  */
 public static native @Cast("CUresult") int cuGraphEventWaitNodeSetEvent(CUgraphNode_st hNode, CUevent_st event);
 
+
 /**
  * \brief Creates an external semaphore signal node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new external semaphore signal node and adds it to \p hGraph with \p
  * numDependencies dependencies specified via \p dependencies and arguments specified
@@ -20629,8 +20859,11 @@ public static native @Cast("CUresult") int cuGraphEventWaitNodeSetEvent(CUgraphN
  */
 public static native @Cast("CUresult") int cuGraphAddExternalSemaphoresSignalNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("const CUDA_EXT_SEM_SIGNAL_NODE_PARAMS*") CUDA_EXT_SEM_SIGNAL_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Returns an external semaphore signal node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the parameters of an external semaphore signal node \p hNode in \p params_out.
  * The \p extSemArray and \p paramsArray returned in \p params_out,
@@ -20661,8 +20894,11 @@ public static native @Cast("CUresult") int cuGraphAddExternalSemaphoresSignalNod
  */
 public static native @Cast("CUresult") int cuGraphExternalSemaphoresSignalNodeGetParams(CUgraphNode_st hNode, @Cast("CUDA_EXT_SEM_SIGNAL_NODE_PARAMS*") CUDA_EXT_SEM_SIGNAL_NODE_PARAMS_v1 params_out);
 
+
 /**
  * \brief Sets an external semaphore signal node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the parameters of an external semaphore signal node \p hNode to \p nodeParams.
  *
@@ -20687,8 +20923,11 @@ public static native @Cast("CUresult") int cuGraphExternalSemaphoresSignalNodeGe
  */
 public static native @Cast("CUresult") int cuGraphExternalSemaphoresSignalNodeSetParams(CUgraphNode_st hNode, @Cast("const CUDA_EXT_SEM_SIGNAL_NODE_PARAMS*") CUDA_EXT_SEM_SIGNAL_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Creates an external semaphore wait node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new external semaphore wait node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and arguments specified in \p nodeParams.
@@ -20736,8 +20975,11 @@ public static native @Cast("CUresult") int cuGraphExternalSemaphoresSignalNodeSe
  */
 public static native @Cast("CUresult") int cuGraphAddExternalSemaphoresWaitNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("const CUDA_EXT_SEM_WAIT_NODE_PARAMS*") CUDA_EXT_SEM_WAIT_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Returns an external semaphore wait node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the parameters of an external semaphore wait node \p hNode in \p params_out.
  * The \p extSemArray and \p paramsArray returned in \p params_out,
@@ -20768,8 +21010,11 @@ public static native @Cast("CUresult") int cuGraphAddExternalSemaphoresWaitNode(
  */
 public static native @Cast("CUresult") int cuGraphExternalSemaphoresWaitNodeGetParams(CUgraphNode_st hNode, @Cast("CUDA_EXT_SEM_WAIT_NODE_PARAMS*") CUDA_EXT_SEM_WAIT_NODE_PARAMS_v1 params_out);
 
+
 /**
  * \brief Sets an external semaphore wait node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the parameters of an external semaphore wait node \p hNode to \p nodeParams.
  *
@@ -20794,8 +21039,11 @@ public static native @Cast("CUresult") int cuGraphExternalSemaphoresWaitNodeGetP
  */
 public static native @Cast("CUresult") int cuGraphExternalSemaphoresWaitNodeSetParams(CUgraphNode_st hNode, @Cast("const CUDA_EXT_SEM_WAIT_NODE_PARAMS*") CUDA_EXT_SEM_WAIT_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Creates a batch memory operation node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new batch memory operation node and adds it to \p hGraph with \p
  * numDependencies dependencies specified via \p dependencies and arguments specified in \p nodeParams.
@@ -20848,8 +21096,11 @@ public static native @Cast("CUresult") int cuGraphExternalSemaphoresWaitNodeSetP
  */
 public static native @Cast("CUresult") int cuGraphAddBatchMemOpNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("const CUDA_BATCH_MEM_OP_NODE_PARAMS*") CUDA_BATCH_MEM_OP_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Returns a batch mem op node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the parameters of batch mem op node \p hNode in \p nodeParams_out.
  * The \p paramArray returned in \p nodeParams_out is owned by the node.
@@ -20877,8 +21128,11 @@ public static native @Cast("CUresult") int cuGraphAddBatchMemOpNode(@ByPtrPtr CU
  */
 public static native @Cast("CUresult") int cuGraphBatchMemOpNodeGetParams(CUgraphNode_st hNode, @Cast("CUDA_BATCH_MEM_OP_NODE_PARAMS*") CUDA_BATCH_MEM_OP_NODE_PARAMS_v1 nodeParams_out);
 
+
 /**
  * \brief Sets a batch mem op node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeSetParams.
  *
  * Sets the parameters of batch mem op node \p hNode to \p nodeParams.
  *
@@ -20904,8 +21158,11 @@ public static native @Cast("CUresult") int cuGraphBatchMemOpNodeGetParams(CUgrap
  */
 public static native @Cast("CUresult") int cuGraphBatchMemOpNodeSetParams(CUgraphNode_st hNode, @Cast("const CUDA_BATCH_MEM_OP_NODE_PARAMS*") CUDA_BATCH_MEM_OP_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Sets the parameters for a batch mem op node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Sets the parameters of a batch mem op node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -20951,8 +21208,11 @@ public static native @Cast("CUresult") int cuGraphBatchMemOpNodeSetParams(CUgrap
  */
 public static native @Cast("CUresult") int cuGraphExecBatchMemOpNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Cast("const CUDA_BATCH_MEM_OP_NODE_PARAMS*") CUDA_BATCH_MEM_OP_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Creates an allocation node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new allocation node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and arguments specified in \p nodeParams.
@@ -21026,8 +21286,11 @@ public static native @Cast("CUresult") int cuGraphExecBatchMemOpNodeSetParams(CU
  */
 public static native @Cast("CUresult") int cuGraphAddMemAllocNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("CUDA_MEM_ALLOC_NODE_PARAMS*") CUDA_MEM_ALLOC_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Returns a memory alloc node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the parameters of a memory alloc node \p hNode in \p params_out.
  * The \p poolProps and \p accessDescs returned in \p params_out, are owned by the
@@ -21052,8 +21315,11 @@ public static native @Cast("CUresult") int cuGraphAddMemAllocNode(@ByPtrPtr CUgr
  */
 public static native @Cast("CUresult") int cuGraphMemAllocNodeGetParams(CUgraphNode_st hNode, @Cast("CUDA_MEM_ALLOC_NODE_PARAMS*") CUDA_MEM_ALLOC_NODE_PARAMS_v1 params_out);
 
+
 /**
  * \brief Creates a memory free node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphAddNode.
  *
  * Creates a new memory free node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and arguments specified in \p nodeParams.
@@ -21110,8 +21376,11 @@ public static native @Cast("CUresult") int cuGraphMemAllocNodeGetParams(CUgraphN
  */
 public static native @Cast("CUresult") int cuGraphAddMemFreeNode(@ByPtrPtr CUgraphNode_st phGraphNode, CUgraph_st hGraph, @Cast("const CUgraphNode*") @ByPtrPtr CUgraphNode_st dependencies, @Cast("size_t") long numDependencies, @Cast("CUdeviceptr") long dptr);
 
+
 /**
  * \brief Returns a memory free node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphNodeGetParams.
  *
  * Returns the address of a memory free node \p hNode in \p dptr_out.
  *
@@ -21134,6 +21403,7 @@ public static native @Cast("CUresult") int cuGraphAddMemFreeNode(@ByPtrPtr CUgra
 public static native @Cast("CUresult") int cuGraphMemFreeNodeGetParams(CUgraphNode_st hNode, @Cast("CUdeviceptr*") LongPointer dptr_out);
 public static native @Cast("CUresult") int cuGraphMemFreeNodeGetParams(CUgraphNode_st hNode, @Cast("CUdeviceptr*") LongBuffer dptr_out);
 public static native @Cast("CUresult") int cuGraphMemFreeNodeGetParams(CUgraphNode_st hNode, @Cast("CUdeviceptr*") long[] dptr_out);
+
 
 /**
  * \brief Free unused memory that was cached on the specified device for use with graphs back to the OS.
@@ -21889,6 +22159,8 @@ public static native @Cast("CUresult") int cuGraphExecGetFlags(CUgraphExec_st hG
 /**
  * \brief Sets the parameters for a kernel node in the given graphExec
  *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
+ *
  * Sets the parameters of a kernel node in an executable graph \p hGraphExec. 
  * The node is identified by the corresponding node \p hNode in the 
  * non-executable graph, from which the executable graph was instantiated. 
@@ -21943,8 +22215,11 @@ public static native @Cast("CUresult") int cuGraphExecGetFlags(CUgraphExec_st hG
  */
 public static native @Cast("CUresult") int cuGraphExecKernelNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Cast("const CUDA_KERNEL_NODE_PARAMS*") CUDA_KERNEL_NODE_PARAMS_v2 nodeParams);
 
+
 /**
  * \brief Sets the parameters for a memcpy node in the given graphExec.
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Updates the work represented by \p hNode in \p hGraphExec as though \p hNode had 
  * contained \p copyParams at instantiation.  hNode must remain in the graph which was 
@@ -21990,8 +22265,11 @@ public static native @Cast("CUresult") int cuGraphExecKernelNodeSetParams(CUgrap
  */
 public static native @Cast("CUresult") int cuGraphExecMemcpyNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Cast("const CUDA_MEMCPY3D*") CUDA_MEMCPY3D_v2 copyParams, CUctx_st ctx);
 
+
 /**
  * \brief Sets the parameters for a memset node in the given graphExec.
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Updates the work represented by \p hNode in \p hGraphExec as though \p hNode had 
  * contained \p memsetParams at instantiation.  hNode must remain in the graph which was 
@@ -22041,8 +22319,11 @@ public static native @Cast("CUresult") int cuGraphExecMemcpyNodeSetParams(CUgrap
  */
 public static native @Cast("CUresult") int cuGraphExecMemsetNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Cast("const CUDA_MEMSET_NODE_PARAMS*") CUDA_MEMSET_NODE_PARAMS_v1 memsetParams, CUctx_st ctx);
 
+
 /**
  * \brief Sets the parameters for a host node in the given graphExec.
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Updates the work represented by \p hNode in \p hGraphExec as though \p hNode had 
  * contained \p nodeParams at instantiation.  hNode must remain in the graph which was 
@@ -22079,8 +22360,11 @@ public static native @Cast("CUresult") int cuGraphExecMemsetNodeSetParams(CUgrap
  */
 public static native @Cast("CUresult") int cuGraphExecHostNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Cast("const CUDA_HOST_NODE_PARAMS*") CUDA_HOST_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Updates node parameters in the child graph node in the given graphExec.
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Updates the work represented by \p hNode in \p hGraphExec as though the nodes contained
  * in \p hNode's graph had the parameters contained in \p childGraph's nodes at instantiation.
@@ -22123,8 +22407,11 @@ public static native @Cast("CUresult") int cuGraphExecHostNodeSetParams(CUgraphE
  */
 public static native @Cast("CUresult") int cuGraphExecChildGraphNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, CUgraph_st childGraph);
 
+
 /**
  * \brief Sets the event for an event record node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Sets the event of an event record node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -22164,8 +22451,11 @@ public static native @Cast("CUresult") int cuGraphExecChildGraphNodeSetParams(CU
  */
 public static native @Cast("CUresult") int cuGraphExecEventRecordNodeSetEvent(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, CUevent_st event);
 
+
 /**
  * \brief Sets the event for an event wait node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Sets the event of an event wait node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -22205,8 +22495,11 @@ public static native @Cast("CUresult") int cuGraphExecEventRecordNodeSetEvent(CU
  */
 public static native @Cast("CUresult") int cuGraphExecEventWaitNodeSetEvent(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, CUevent_st event);
 
+
 /**
  * \brief Sets the parameters for an external semaphore signal node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Sets the parameters of an external semaphore signal node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -22249,8 +22542,11 @@ public static native @Cast("CUresult") int cuGraphExecEventWaitNodeSetEvent(CUgr
  */
 public static native @Cast("CUresult") int cuGraphExecExternalSemaphoresSignalNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Cast("const CUDA_EXT_SEM_SIGNAL_NODE_PARAMS*") CUDA_EXT_SEM_SIGNAL_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Sets the parameters for an external semaphore wait node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cuGraphExecNodeSetParams.
  *
  * Sets the parameters of an external semaphore wait node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -22293,6 +22589,7 @@ public static native @Cast("CUresult") int cuGraphExecExternalSemaphoresSignalNo
  */
 public static native @Cast("CUresult") int cuGraphExecExternalSemaphoresWaitNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Cast("const CUDA_EXT_SEM_WAIT_NODE_PARAMS*") CUDA_EXT_SEM_WAIT_NODE_PARAMS_v1 nodeParams);
 
+
 /**
  * \brief Enables or disables the specified node in the given graphExec
  *
@@ -22314,7 +22611,12 @@ public static native @Cast("CUresult") int cuGraphExecExternalSemaphoresWaitNode
  * device-updatable kernel node while it is being updated from the device will result in
  * undefined behavior.
  *
- * \note Currently only kernel, memset and memcpy nodes are supported. 
+ * \note The following node types are currently supported:
+ *       - Kernel
+ *       - Memset
+ *       - Memcpy
+ *       - Batch memcpy
+ *       - Fabric memcpy
  *
  * @param hGraphExec - The executable graph in which to set the specified node
  * @param hNode      - Node from the graph from which graphExec was instantiated
@@ -22344,7 +22646,13 @@ public static native @Cast("CUresult") int cuGraphNodeSetEnabled(CUgraphExec_st 
  *
  * \p hNode must not have been removed from the original graph.
  *
- * \note Currently only kernel, memset and memcpy nodes are supported. 
+ * \note The following node types are currently supported:
+ *       - Kernel
+ *       - Memset
+ *       - Memcpy
+ *       - Batch memcpy
+ *       - Fabric memcpy
+ *
  * \note This function will not reflect device-side updates for device-updatable kernel nodes.
  *
  * @param hGraphExec - The executable graph in which to set the specified node
@@ -24747,6 +25055,8 @@ public static native @Cast("CUresult") int cuSurfObjectGetResourceDesc(@Cast("CU
  * Tensor map objects are only supported on devices of compute capability 9.0 or higher.
  * Additionally, a tensor map object is an opaque value, and, as such, should only be
  * accessed through CUDA APIs and PTX.
+ * Encoding resolves the descriptor allocation class using
+ * ::CU_TENSOR_MAP_ALLOC_CLASS_AUTO.
  *
  * The parameters passed are bound to the following requirements:
  *
@@ -24785,7 +25095,7 @@ public static native @Cast("CUresult") int cuSurfObjectGetResourceDesc(@Cast("CU
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U6_ALIGN16B or ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN16B, \p globalAddress must be 32 byte aligned.
  *
   * - \p globalDim array, which specifies tensor size of each of the \p tensorRank dimensions, must be non-zero and less than or
- * equal to 2^32. Additionally, the following requirements need to be met for the packed data types:
+ * equal to 2^31. Additionally, the following requirements need to be met for the packed data types:
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U6_ALIGN16B or ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN16B, globalDim[0] must be a multiple of 128.
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN8B, \p globalDim[0] must be a multiple of 2.
  *    - Dimension for the packed data types must reflect the number of individual U# values.
@@ -24918,6 +25228,8 @@ public static native @Cast("CUresult") int cuTensorMapEncodeTiled(CUtensorMap te
  * Tensor map objects are only supported on devices of compute capability 9.0 or higher.
  * Additionally, a tensor map object is an opaque value, and, as such, should only be
  * accessed through CUDA APIs and PTX.
+ * Encoding resolves the descriptor allocation class using
+ * ::CU_TENSOR_MAP_ALLOC_CLASS_AUTO.
  *
  * The parameters passed are bound to the following requirements:
  *
@@ -24955,7 +25267,7 @@ public static native @Cast("CUresult") int cuTensorMapEncodeTiled(CUtensorMap te
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U6_ALIGN16B or ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN16B, \p globalAddress must be 32 byte aligned.
  *
  * - \p globalDim array, which specifies tensor size of each of the \p tensorRank dimensions, must be non-zero and less than or
- * equal to 2^32. Additionally, the following requirements need to be met for the packed data types:
+ * equal to 2^31. Additionally, the following requirements need to be met for the packed data types:
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U6_ALIGN16B or ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN16B, globalDim[0] must be a multiple of 128.
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN8B, \p globalDim[0] must be a multiple of 2.
  *    - Dimension for the packed data types must reflect the number of individual U# values.
@@ -25108,6 +25420,8 @@ public static native @Cast("CUresult") int cuTensorMapEncodeIm2col(CUtensorMap t
  * This API is only supported on devices of compute capability 10.0 or higher.
  * Additionally, a tensor map object is an opaque value, and, as such, should only be
  * accessed through CUDA APIs and PTX.
+ * Encoding resolves the descriptor allocation class using
+ * ::CU_TENSOR_MAP_ALLOC_CLASS_AUTO.
  *
  * The parameters passed are bound to the following requirements:
  *
@@ -25145,7 +25459,7 @@ public static native @Cast("CUresult") int cuTensorMapEncodeIm2col(CUtensorMap t
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U6_ALIGN16B or ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN16B, \p globalAddress must be 32 byte aligned.
  *
   * - \p globalDim array, which specifies tensor size of each of the \p tensorRank dimensions, must be non-zero and less than or
- * equal to 2^32. Additionally, the following requirements need to be met for the packed data types:
+ * equal to 2^31. Additionally, the following requirements need to be met for the packed data types:
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U6_ALIGN16B or ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN16B, globalDim[0] must be a multiple of 128.
  *    - When \p tensorDataType is ::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN8B, \p globalDim[0] must be a multiple of 2.
  *    - Dimension for the packed data types must reflect the number of individual U# values.
@@ -25311,6 +25625,65 @@ public static native @Cast("CUresult") int cuTensorMapEncodeIm2colWide(CUtensorM
  * ::cuTensorMapEncodeIm2colWide
  */
 public static native @Cast("CUresult") int cuTensorMapReplaceAddress(CUtensorMap tensorMap, Pointer globalAddress);
+
+/**
+ * \brief Sets the allocation class of an already-encoded tensor map
+ *
+ * Requests a Tensor Memory Accelerator (TMA) allocation class for an existing
+ * \p tensorMap that was previously initialized by a tensor-map encoding API.
+ * No re-encoding of the tensor is performed.
+ *
+ * \p allocClass selects the class:
+ * - ::CU_TENSOR_MAP_ALLOC_CLASS_SMALL requests the safe 4 KiB window.
+ * - ::CU_TENSOR_MAP_ALLOC_CLASS_LARGE requests the 128 KiB window. When LARGE
+ *   is the effective class, the caller guarantees that, before the tensor map
+ *   is used, its effective base allocation is backed by a contiguous,
+ *   accessible region of at least
+ *   ::CU_DEVICE_ATTRIBUTE_TENSOR_MAP_LARGE_TENSOR_MIN_SIZE bytes. Violating
+ *   this is undefined behavior at kernel execution time, not an error of this
+ *   API.
+ * - ::CU_TENSOR_MAP_ALLOC_CLASS_AUTO re-evaluates the encoded tensor geometry
+ *   using the driver's conservative contiguity policy. The global address is
+ *   not inspected.
+ *
+ * On architectures where allocation-class selection affects TMA OOB address
+ * generation, this function adjusts only the encoded selector through an
+ * in-place read-modify-write of \p tensorMap.
+ * The caller must externally synchronize this call with all other host and
+ * device access to the same descriptor storage, including device-side
+ * tensormap.replace operations.
+ *
+ * If \p outAllocClass is non-NULL it receives the class actually in effect after
+ * the call, which is always ::CU_TENSOR_MAP_ALLOC_CLASS_SMALL or
+ * ::CU_TENSOR_MAP_ALLOC_CLASS_LARGE (never ::CU_TENSOR_MAP_ALLOC_CLASS_AUTO).
+ * If \p outAllocClass is non-NULL, it is initialized to
+ * ::CU_TENSOR_MAP_ALLOC_CLASS_SMALL before validation. On failure,
+ * \p tensorMap is not modified and \p outAllocClass remains SMALL.
+ *
+ * On architectures where allocation-class selection has no effect, all three
+ * requests succeed without changing \p tensorMap and report
+ * ::CU_TENSOR_MAP_ALLOC_CLASS_SMALL.
+ *
+ * @param tensorMap     - Tensor map to modify in place
+ * @param allocClass    - Requested allocation class
+ * @param outAllocClass - Optional; receives the resulting allocation class
+ *
+ * @return
+ * ::CUDA_SUCCESS,
+ * ::CUDA_ERROR_DEINITIALIZED,
+ * ::CUDA_ERROR_NOT_INITIALIZED,
+ * ::CUDA_ERROR_INVALID_CONTEXT,
+ * ::CUDA_ERROR_INVALID_VALUE
+ *
+ * @see
+ * ::cuTensorMapEncodeTiled,
+ * ::cuTensorMapEncodeIm2col,
+ * ::cuTensorMapEncodeIm2colWide,
+ * ::cuTensorMapReplaceAddress
+ */
+public static native @Cast("CUresult") int cuTensorMapSetAllocationClass(CUtensorMap tensorMap, @Cast("CUtensorMapAllocClass") int allocClass, @Cast("CUtensorMapAllocClass*") IntPointer outAllocClass);
+public static native @Cast("CUresult") int cuTensorMapSetAllocationClass(CUtensorMap tensorMap, @Cast("CUtensorMapAllocClass") int allocClass, @Cast("CUtensorMapAllocClass*") IntBuffer outAllocClass);
+public static native @Cast("CUresult") int cuTensorMapSetAllocationClass(CUtensorMap tensorMap, @Cast("CUtensorMapAllocClass") int allocClass, @Cast("CUtensorMapAllocClass*") int[] outAllocClass);
 
 /** \} */
 /* END CUDA_TENSOR_MEMORY */
@@ -25847,9 +26220,9 @@ public static native @Cast("CUresult") int cuGraphicsUnmapResources(@Cast("unsig
  *
  * @param symbol - The base name of the driver API function to look for. As an example,
  *                 for the driver API ::cuMemAlloc_v2, \p symbol would be cuMemAlloc and
- *                 \p cudaVersion would be the ABI compatible CUDA version for the _v2 variant. 
+ *                 \p cudaVersion would be the ABI compatible CUDA version for the _v2 variant.
  * @param pfn - Location to return the function pointer to the requested driver function
- * @param cudaVersion - The CUDA version to look for the requested driver symbol 
+ * @param cudaVersion - The CUDA version to look for the requested driver symbol.
  * @param flags -  Flags to specify search options.
  * @param symbolStatus - Optional location to store the status of the search for
  *                       \p symbol based on \p cudaVersion. See ::CUdriverProcAddressQueryResult
@@ -25914,6 +26287,7 @@ public static final int
     CU_COREDUMP_SKIP_CONSTBANK_MEMORY        = (1 << 5),
     CU_COREDUMP_GZIP_COMPRESS                = (1 << 6),
     CU_COREDUMP_FAULTED_CONTEXTS_ONLY        = (1 << 7),
+    CU_COREDUMP_SKIP_TENSOR_MEMORY           = (1 << 8),
     CU_COREDUMP_NO_ERRBAR_AT_EXIT            = (1 << 30),
     CU_COREDUMP_LOG_ONLY                     = (1 << 31),
 
@@ -25921,7 +26295,8 @@ public static final int
                                      | CU_COREDUMP_SKIP_GLOBAL_MEMORY
                                      | CU_COREDUMP_SKIP_SHARED_MEMORY
                                      | CU_COREDUMP_SKIP_LOCAL_MEMORY
-                                     | CU_COREDUMP_SKIP_CONSTBANK_MEMORY;
+                                     | CU_COREDUMP_SKIP_CONSTBANK_MEMORY
+                                     | CU_COREDUMP_SKIP_TENSOR_MEMORY;
 
 /**
  * \brief Allows caller to fetch a coredump attribute value for the current context
@@ -25973,6 +26348,8 @@ public static final int
  *          process. Same functional goal as ::CU_COREDUMP_TRIGGER_HOST but better reflects the default
  *          behavior.
  *      + ::CU_COREDUMP_SKIP_CONSTBANK_MEMORY - Coredump will not include constbank memory.
+ *      + ::CU_COREDUMP_SKIP_TENSOR_MEMORY - Coredump will not include tensor memory data.
+ *          Tensor memory metadata may still be included.
  *      + ::CU_COREDUMP_GZIP_COMPRESS - The generated coredump will be compressed with gzip, and .gz
  *          suffix will be appended to the filename, if it's not a part of it already.
  *      + ::CU_COREDUMP_FAULTED_CONTEXTS_ONLY - The coredump will only include contexts that have
@@ -26053,6 +26430,8 @@ public static native @Cast("CUresult") int cuCoredumpGetAttribute(@Cast("CUcored
  *          process. Same functional goal as ::CU_COREDUMP_TRIGGER_HOST but better reflects the default
  *          behavior.
  *      + ::CU_COREDUMP_SKIP_CONSTBANK_MEMORY - Coredump will not include constbank memory.
+ *      + ::CU_COREDUMP_SKIP_TENSOR_MEMORY - Coredump will not include tensor memory data.
+ *          Tensor memory metadata may still be included.
  *      + ::CU_COREDUMP_GZIP_COMPRESS - The generated coredump will be compressed with gzip, and .gz
  *          suffix will be appended to the filename, if it's not a part of it already.
  *      + ::CU_COREDUMP_FAULTED_CONTEXTS_ONLY - The coredump will only include contexts that have
@@ -26135,6 +26514,8 @@ public static native @Cast("CUresult") int cuCoredumpGetAttributeGlobal(@Cast("C
  *          process. Same functional goal as ::CU_COREDUMP_TRIGGER_HOST but better reflects the default
  *          behavior.
  *      + ::CU_COREDUMP_SKIP_CONSTBANK_MEMORY - Coredump will not include constbank memory.
+ *      + ::CU_COREDUMP_SKIP_TENSOR_MEMORY - Coredump will not include tensor memory data.
+ *          Tensor memory metadata may still be included.
  *      + ::CU_COREDUMP_GZIP_COMPRESS - The generated coredump will be compressed with gzip, and .gz
  *          suffix will be appended to the filename, if it's not a part of it already.
  *      + ::CU_COREDUMP_FAULTED_CONTEXTS_ONLY - The coredump will only include contexts that have
@@ -26231,6 +26612,8 @@ public static native @Cast("CUresult") int cuCoredumpSetAttribute(@Cast("CUcored
  *          process. Same functional goal as ::CU_COREDUMP_TRIGGER_HOST but better reflects the default
  *          behavior.
  *      + ::CU_COREDUMP_SKIP_CONSTBANK_MEMORY - Coredump will not include constbank memory.
+ *      + ::CU_COREDUMP_SKIP_TENSOR_MEMORY - Coredump will not include tensor memory data.
+ *          Tensor memory metadata may still be included.
  *      + ::CU_COREDUMP_GZIP_COMPRESS - The generated coredump will be compressed with gzip, and .gz
  *          suffix will be appended to the filename, if it's not a part of it already.
  *      + ::CU_COREDUMP_FAULTED_CONTEXTS_ONLY - The coredump will only include contexts that have
@@ -26286,6 +26669,7 @@ public static native @Cast("CUresult") int cuCoredumpSetAttributeGlobal(@Cast("C
  * @return
  * ::CUDA_SUCCESS,
  * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_NOT_PERMITTED,
  * ::CUDA_ERROR_OUT_OF_MEMORY
  *
  * \note Callbacks execute synchronously during the coredump process and will
@@ -26312,6 +26696,7 @@ public static native @Cast("CUresult") int cuCoredumpSetAttributeGlobal(@Cast("C
  * @return
  * ::CUDA_SUCCESS,
  * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_NOT_PERMITTED,
  * ::CUDA_ERROR_OUT_OF_MEMORY
  *
  * \note Callbacks execute synchronously during the coredump process and will
@@ -26333,10 +26718,13 @@ public static native @Cast("CUresult") int cuCoredumpSetAttributeGlobal(@Cast("C
  *
  * @return
  * ::CUDA_SUCCESS,
- * ::CUDA_ERROR_INVALID_VALUE
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_NOT_PERMITTED
  *
  * \note It is the caller's responsibility to deregister callbacks before
- *       they go out of scope.
+ *       they go out of scope. The handle must identify a currently registered
+ *       start callback; handles returned by other registration APIs and handles
+ *       that were already deregistered are invalid.
  *
  * @see
  * ::cuCoredumpRegisterStartCallback
@@ -26353,10 +26741,13 @@ public static native @Cast("CUresult") int cuCoredumpSetAttributeGlobal(@Cast("C
  *
  * @return
  * ::CUDA_SUCCESS,
- * ::CUDA_ERROR_INVALID_VALUE
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_NOT_PERMITTED
  *
  * \note It is the caller's responsibility to deregister callbacks before
- *       they go out of scope.
+ *       they go out of scope. The handle must identify a currently registered
+ *       complete callback; handles returned by other registration APIs and handles
+ *       that were already deregistered are invalid.
  *
  * @see
  * ::cuCoredumpRegisterCompleteCallback
@@ -26386,10 +26777,17 @@ public static final int
  */
 /** enum CUdevSmResourceGroup_flags */
 public static final int
-    CU_DEV_SM_RESOURCE_GROUP_DEFAULT = 0,
-    CU_DEV_SM_RESOURCE_GROUP_BACKFILL = 0x1,
+    CU_DEV_SM_RESOURCE_GROUP_DEFAULT                          = 0,
+    CU_DEV_SM_RESOURCE_GROUP_BACKFILL                         = 0x1,
     /** The SMs must be located on a specific locality domain, specified by localityDomainId */
-    CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID = 0x1 << 1;
+    CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID               = 0x1 << 1,
+    /** Modifier to ::CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID which allows selection of SMs in the locality domain exceeding the ::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_LOCALITY_DOMAIN_MULTIPROCESSOR_COUNT */
+    CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_SUPPLEMENTAL_SMS = 0x1 << 2;
+
+/** Special value \p localityDomainId when ::cuDevSmResourceSplit is called with \c CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID.
+ *  Selects SMs from the union of all available locality domains in the input SM resource.
+ *  See also: ::CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID for the set of SMs in a single locality domain. */
+public static final int CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID_ANY = (~0);
 
 /** enum CUdevSmResourceSplitByCount_flags */
 public static final int
@@ -26459,9 +26857,7 @@ public static final int
  *
  * The API does not set the green context current. In order to set it current, you need to explicitly set it current
  * by first converting the green context to a CUcontext using ::cuCtxFromGreenCtx and subsequently calling
- * ::cuCtxSetCurrent / ::cuCtxPushCurrent. It should be noted that a green context can be current to only one
- * thread at a time. There is no internal synchronization to make API calls accessing the same green context
- * from multiple threads work.
+ * ::cuCtxSetCurrent / ::cuCtxPushCurrent.
  *
  * Note: The API is not supported on 32-bit platforms.
  *
@@ -26749,9 +27145,13 @@ public static native @Cast("CUresult") int cuDevSmResourceSplitByCount(
  *              When used with \p CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID, backfill fills up to the requested \p smCount using the target locality domain first,
  *              then SMs not attributed to any locality domain, then SMs from other locality domains.
  *              If no SMs can be found in the requested locality domain, CUDA_ERROR_INVALID_RESOURCE_CONFIGURATION is returned.
+ *              When used with \p CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_SUPPLEMENTAL_SMS, backfill follows the same behavior after first consuming all SMs from the target locality domain.
  *         - \p CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID: Specifies that the SM partition should be localized to the specified \p localityDomainId.
+ *         - \p CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_SUPPLEMENTAL_SMS: Modifier to ::CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID which allows selection of SMs in the locality domain exceeding the ::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_LOCALITY_DOMAIN_MULTIPROCESSOR_COUNT.
  *     - \p localityDomainId: Specifies the locality domain that the partitioned SMs must be located on.  Only valid when
- *     CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID is set in flags.
+ *     \c CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID is set in flags.
+ *     The special value \p CU_DEV_SM_RESOURCE_GROUP_LOCALITY_DOMAIN_ID_ANY specifies that the partitioned SMs must be selected from the union of all
+ *     available locality domains in the input SM resource.
  *
  * <b>Example params and their effect:</b>
  *
@@ -26779,7 +27179,10 @@ CU_DEV_SM_RESOURCE_GROUP_PARAMS params { 10, 2, 0, 0, 0 };
 // A single piece is split-off, but instead of assigning the rest to the remainder, a second group contains everything else
 // This assumes the device has 10+ SMs (8 of which are coscheduled in groups of 4),
 // otherwise the second group could end up with 0 SMs, which is not allowed.
-CU_DEV_SM_RESOURCE_GROUP_PARAMS params { {8, 4, 0, 0, 0}, {0, 2, 0, CU_DEV_SM_RESOURCE_GROUP_BACKFILL, 0 } }
+CU_DEV_SM_RESOURCE_GROUP_PARAMS params[] = {
+    {8, 4, 0, 0, 0},
+    {0, 2, 0, CU_DEV_SM_RESOURCE_GROUP_BACKFILL, 0},
+};
  * }</pre>
  *
  * The difference between a catch-all param group as the last entry and the remainder is in two aspects:
@@ -27759,6 +28162,15 @@ public static native @Cast("CUresult") int cuCheckpointProcessUnlock(int pid, CU
 // #define __tile_builtin__
 //         __location__(tile_builtin)
 // #endif /* defined(__CUDACC__) || !defined(__tile_builtin__) */
+// #if defined(__CUDACC__) || !defined(__experimental_foreign_decl__)
+// #define __experimental_foreign_decl__
+//         __location__(experimental_foreign_decl) __tile__
+// #endif /* defined(__CUDACC__) || !defined(__experimental_foreign_decl__) */
+// #if defined(__CUDACC__) || !defined(__experimental_foreign_name__)
+// #define __experimental_foreign_name__(x)
+//         __annotate__(experimental_foreign_name(x))
+// #endif /* defined(__CUDACC__) || !defined(__experimental_foreign_name__) */
+
 // #if defined(__CUDACC__) || !defined(__shared__)
 // #define __shared__
 //         __location__(shared)
@@ -30073,8 +30485,10 @@ public static final int
     cudaDevAttrCigStreamsSupported            = 151,
     /** Number of multiprocessors on each locality domain */
     cudaDevAttrLocalityDomainMultiprocessorCount = 157,
+    /** Smallest tensor size in bytes at which TMA descriptors are treated as "large" (BASE_128KB OOB mode). tensors >= this threshold are eligible for the tensormap.replace.assume_large PTX modifier. Returns INT_MAX on devices without this distinction where assume_large is a no-op. */
+    cudaDevAttrTensorMapLargeTensorMinSize    = 160,
 
-    cudaDevAttrMax = 158;
+    cudaDevAttrMax = 161;
 
 /**
  * CUDA memory pool attributes
@@ -30617,12 +31031,26 @@ public static final int
      * using the target locality domain first, then SMs not attributed to any locality domain, then SMs
      * from other locality domains. If no SMs can be found in the requested locality domain,
      * cudaErrorInvalidResourceConfiguration is returned.
+     * When used with \c cudaDevSmResourceGroupLocalityDomainNonPortableId, backfill follows the same
+     * behavior after first consuming all SMs from the target locality domain.
      */
     cudaDevSmResourceGroupBackfill = 0x1 << 0,
     /**
      * The SMs must be located on a specific locality domain, specified by localityDomainId
      */
-    cudaDevSmResourceGroupLocalityDomainId = 0x1 << 1;
+    cudaDevSmResourceGroupLocalityDomainId = 0x1 << 1,
+    /**
+     * Modifier to \p cudaDevSmResourceGroupLocalityDomainId which allows selection of SMs
+     * in the locality domain exceeding the ::cudaDeviceAttr::cudaDevAttrLocalityDomainMultiprocessorCount.
+     */
+    cudaDevSmResourceGroupLocalityDomainSupplementalSms = 0x1 << 2;
+
+/** Special value for localityDomainId when cudaDevSmResourceSplit is called with
+ *  cudaDevSmResourceGroupLocalityDomainId.
+ *  Selects SMs from the union of all available locality domains in the input SM resource.
+ *  See also: cudaDevSmResourceGroupLocalityDomainId for the set of SMs in a single
+ *  locality domain. */
+public static final int cudaDevSmResourceGroupLocalityDomainIdAny = (~0);
 
 /** enum cudaDevSmResourceSplitByCount_flags */
 public static final int
@@ -30997,6 +31425,9 @@ public static final int
 // Targeting ../cudart/cudaConditionalNodeParams.java
 
 
+// Targeting ../cudart/cudaMemcpyBatchNodeParams.java
+
+
 
 /**
 * CUDA Graph node types
@@ -31045,9 +31476,13 @@ public static final int
                                               To set the control value, supply a default value when creating the handle and/or
                                               call ::cudaGraphSetConditional from device code.*/
     cudaGraphNodeTypeConditional = 0x0d,
+    /** Batch Memcpy Node */
+    cudaGraphNodeTypeMemcpyBatch = 0x0e,
     /** Reserved. */
     cudaGraphNodeTypeReserved16  = 0x10,
-    cudaGraphNodeTypeCount = 0x10 + 1;
+    /** Reserved for External Engine node */
+    cudaGraphNodeTypeExternalEngine = 0x11,
+    cudaGraphNodeTypeCount = 0x11 + 1;
 
 /**
  * Child graph node ownership
@@ -31241,7 +31676,9 @@ public static final int
     /** Adds node handles and every kernel function handle to output */
     cudaGraphDebugDotFlagsHandles                  = 1<<10,
     /** Adds cudaConditionalNodeParams to output */
-    cudaGraphDebugDotFlagsConditionalNodeParams    = 1<<15;
+    cudaGraphDebugDotFlagsConditionalNodeParams    = 1<<15,
+    /** Adds batch memcpy node parameters to the output */
+    cudaGraphDebugDotFlagsMemcpyBatchNodeParams    = 1<<16;
 
 /**
  * Flags for instantiating a graph
@@ -32418,7 +32855,7 @@ public static final int
  */
 
 /** CUDA Runtime API Version */
-public static final int CUDART_VERSION =  13040;
+public static final int CUDART_VERSION =  13050;
 
 // #if defined(__CUDA_API_VER_MAJOR__) && defined(__CUDA_API_VER_MINOR__)
 public static native @MemberGetter int __CUDART_API_VERSION();
@@ -33866,15 +34303,16 @@ public static native @Cast("cudaError_t") int cudaInitDevice(int device, @Cast("
  * \p device.  Any streams or events created from this host thread will 
  * be associated with \p device.  Any kernels launched from this host
  * thread using the <<<>>> operator or ::cudaLaunchKernel() will be executed
- * on \p device.
+ * on \p device when using the NULL or per-thread streams (otherwise,
+ * they will be executed on the device associated with the stream).
  *
  * This call may be made from any host thread, to any device, and at 
  * any time.  This function will do no synchronization with the previous 
  * or new device, 
  * and should only take significant time when it initializes the runtime's context state.
  * This call will bind the primary context of the specified device to the calling thread and all the
- * subsequent memory allocations, stream and event creations, and kernel launches
- * will be associated with the primary context. 
+ * subsequent memory allocations, stream and event creations will be
+ * associated with the primary context.
  * This function will also immediately initialize the runtime state on the primary context, 
  * and the context will be current on \p device immediately. This function will return an 
  * error if the device is in ::cudaComputeModeExclusiveProcess and is occupied by another 
@@ -34434,7 +34872,6 @@ public static native @Cast("cudaError_t") int cudaStreamSetAttribute(
  * ::cudaSuccess,
  * ::cudaErrorInvalidValue,
  * ::cudaErrorInvalidResourceHandle
- * ::cudaErrorExternalDevice
  * \note_null_stream
  * \notefnerr
  * \note_init_rt
@@ -37349,9 +37786,14 @@ public static native @Cast("cudaError_t") int cudaHostAlloc(@Cast("void**") @ByP
  * best used sparingly to register staging areas for data exchange between
  * host and device.
  * 
- * On systems where ::pageableMemoryAccessUsesHostPageTables is true, ::cudaHostRegister 
- * will not page-lock the memory range specified by \p ptr but only populate 
- * unpopulated pages.
+ * On systems where ::pageableMemoryAccessUsesHostPageTables is true, ::cudaHostRegister
+ * might not page-lock the memory range specified by \p ptr. On such systems with
+ * discrete GPUs, the memory range is not page-locked and only unpopulated pages
+ * are populated. On systems with an SoC-integrated GPU (e.g. NVIDIA Tegra), the
+ * memory range is page-locked. Since the GPU on these systems can access pageable
+ * memory directly, applications that want to avoid the page-locking cost can skip
+ * ::cudaHostRegister and access the memory directly from the GPU. See Tegra app
+ * note for registered memory behavior on Tegra platforms.
  *
  * ::cudaHostRegister is supported only on I/O coherent devices that have a non-zero
  * value for the device attribute ::cudaDevAttrHostRegisterSupported.
@@ -42083,6 +42525,8 @@ public static native @Cast("cudaError_t") int cudaGraphCreate(@ByPtrPtr CUgraph_
 /**
  * \brief Creates a kernel execution node and adds it to a graph
  *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
+ *
  * Creates a new kernel execution node and adds it to \p graph with \p numDependencies
  * dependencies specified via \p pDependencies and arguments specified in \p pNodeParams.
  * It is possible for \p numDependencies to be 0, in which case the node will be placed
@@ -42179,8 +42623,11 @@ public static native @Cast("cudaError_t") int cudaGraphCreate(@ByPtrPtr CUgraph_
  */
 public static native @Cast("cudaError_t") int cudaGraphAddKernelNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, @Const cudaKernelNodeParams pNodeParams);
 
+
 /**
  * \brief Returns a kernel node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the parameters of kernel node \p node in \p pNodeParams.
  * The \p kernelParams or \p extra array returned in \p pNodeParams,
@@ -42213,8 +42660,11 @@ public static native @Cast("cudaError_t") int cudaGraphAddKernelNode(@ByPtrPtr C
  */
 public static native @Cast("cudaError_t") int cudaGraphKernelNodeGetParams(CUgraphNode_st node, cudaKernelNodeParams pNodeParams);
 
+
 /**
  * \brief Sets a kernel node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeSetParams.
  *
  * Sets the parameters of kernel node \p node to \p pNodeParams.
  *
@@ -42239,6 +42689,7 @@ public static native @Cast("cudaError_t") int cudaGraphKernelNodeGetParams(CUgra
  * ::cudaGraphKernelNodeGetParams
  */
 public static native @Cast("cudaError_t") int cudaGraphKernelNodeSetParams(CUgraphNode_st node, @Const cudaKernelNodeParams pNodeParams);
+
 
 /**
  * \brief Copies attributes from source node to destination node.
@@ -42313,6 +42764,8 @@ public static native @Cast("cudaError_t") int cudaGraphKernelNodeSetAttribute(
 /**
  * \brief Creates a memcpy node and adds it to a graph
  *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
+ *
  * Creates a new memcpy node and adds it to \p graph with \p numDependencies
  * dependencies specified via \p pDependencies.
  * It is possible for \p numDependencies to be 0, in which case the node will be placed
@@ -42357,6 +42810,7 @@ public static native @Cast("cudaError_t") int cudaGraphKernelNodeSetAttribute(
  * ::cudaGraphAddMemsetNode
  */
 public static native @Cast("cudaError_t") int cudaGraphAddMemcpyNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, @Const cudaMemcpy3DParms pCopyParams);
+
 
 /**
  * \brief Creates a memcpy node to copy to a symbol on the device and adds it to a graph
@@ -42566,6 +43020,8 @@ public static native @Cast("cudaError_t") int cudaGraphAddMemcpyNode(@ByPtrPtr C
 /**
  * \brief Returns a memcpy node's parameters
  *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
+ *
  * Returns the parameters of memcpy node \p node in \p pNodeParams.
  *
  * @param node        - Node to get the parameters for
@@ -42587,8 +43043,11 @@ public static native @Cast("cudaError_t") int cudaGraphAddMemcpyNode(@ByPtrPtr C
  */
 public static native @Cast("cudaError_t") int cudaGraphMemcpyNodeGetParams(CUgraphNode_st node, cudaMemcpy3DParms pNodeParams);
 
+
 /**
  * \brief Sets a memcpy node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeSetParams.
  *
  * Sets the parameters of memcpy node \p node to \p pNodeParams.
  *
@@ -42613,6 +43072,7 @@ public static native @Cast("cudaError_t") int cudaGraphMemcpyNodeGetParams(CUgra
  * ::cudaGraphMemcpyNodeGetParams
  */
 public static native @Cast("cudaError_t") int cudaGraphMemcpyNodeSetParams(CUgraphNode_st node, @Const cudaMemcpy3DParms pNodeParams);
+
 
 /**
  * \brief Sets a memcpy node's parameters to copy to a symbol on the device
@@ -42754,6 +43214,8 @@ public static native @Cast("cudaError_t") int cudaGraphMemcpyNodeSetParams(CUgra
 /**
  * \brief Creates a memset node and adds it to a graph
  *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
+ *
  * Creates a new memset node and adds it to \p graph with \p numDependencies
  * dependencies specified via \p pDependencies.
  * It is possible for \p numDependencies to be 0, in which case the node will be placed
@@ -42793,8 +43255,11 @@ public static native @Cast("cudaError_t") int cudaGraphMemcpyNodeSetParams(CUgra
  */
 public static native @Cast("cudaError_t") int cudaGraphAddMemsetNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, @Const cudaMemsetParams pMemsetParams);
 
+
 /**
  * \brief Returns a memset node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the parameters of memset node \p node in \p pNodeParams.
  *
@@ -42817,8 +43282,11 @@ public static native @Cast("cudaError_t") int cudaGraphAddMemsetNode(@ByPtrPtr C
  */
 public static native @Cast("cudaError_t") int cudaGraphMemsetNodeGetParams(CUgraphNode_st node, cudaMemsetParams pNodeParams);
 
+
 /**
  * \brief Sets a memset node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeSetParams.
  *
  * Sets the parameters of memset node \p node to \p pNodeParams.
  *
@@ -42841,8 +43309,11 @@ public static native @Cast("cudaError_t") int cudaGraphMemsetNodeGetParams(CUgra
  */
 public static native @Cast("cudaError_t") int cudaGraphMemsetNodeSetParams(CUgraphNode_st node, @Const cudaMemsetParams pNodeParams);
 
+
 /**
  * \brief Creates a host execution node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new CPU execution node and adds it to \p graph with \p numDependencies
  * dependencies specified via \p pDependencies and arguments specified in \p pNodeParams.
@@ -42883,8 +43354,11 @@ public static native @Cast("cudaError_t") int cudaGraphMemsetNodeSetParams(CUgra
  */
 public static native @Cast("cudaError_t") int cudaGraphAddHostNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, @Const cudaHostNodeParams pNodeParams);
 
+
 /**
  * \brief Returns a host node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the parameters of host node \p node in \p pNodeParams.
  *
@@ -42907,8 +43381,11 @@ public static native @Cast("cudaError_t") int cudaGraphAddHostNode(@ByPtrPtr CUg
  */
 public static native @Cast("cudaError_t") int cudaGraphHostNodeGetParams(CUgraphNode_st node, cudaHostNodeParams pNodeParams);
 
+
 /**
  * \brief Sets a host node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeSetParams.
  *
  * Sets the parameters of host node \p node to \p nodeParams.
  *
@@ -42931,8 +43408,11 @@ public static native @Cast("cudaError_t") int cudaGraphHostNodeGetParams(CUgraph
  */
 public static native @Cast("cudaError_t") int cudaGraphHostNodeSetParams(CUgraphNode_st node, @Const cudaHostNodeParams pNodeParams);
 
+
 /**
  * \brief Creates a child graph node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new node which executes an embedded graph, and adds it to \p graph with
  * \p numDependencies dependencies specified via \p pDependencies.
@@ -42973,8 +43453,11 @@ public static native @Cast("cudaError_t") int cudaGraphHostNodeSetParams(CUgraph
  */
 public static native @Cast("cudaError_t") int cudaGraphAddChildGraphNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, CUgraph_st childGraph);
 
+
 /**
  * \brief Gets a handle to the embedded graph of a child graph node
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Gets a handle to the embedded graph in a child graph node. This call
  * does not clone the graph. Changes to the graph will be reflected in
@@ -43000,8 +43483,11 @@ public static native @Cast("cudaError_t") int cudaGraphAddChildGraphNode(@ByPtrP
  */
 public static native @Cast("cudaError_t") int cudaGraphChildGraphNodeGetGraph(CUgraphNode_st node, @ByPtrPtr CUgraph_st pGraph);
 
+
 /**
  * \brief Creates an empty node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new node which performs no operation, and adds it to \p graph with
  * \p numDependencies dependencies specified via \p pDependencies.
@@ -43038,8 +43524,11 @@ public static native @Cast("cudaError_t") int cudaGraphChildGraphNodeGetGraph(CU
  */
 public static native @Cast("cudaError_t") int cudaGraphAddEmptyNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies);
 
+
 /**
  * \brief Creates an event record node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new event record node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and event specified in \p event.
@@ -43081,10 +43570,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddEmptyNode(@ByPtrPtr CU
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphAddEventRecordNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, CUevent_st event);
+
 // #endif
 
 /**
  * \brief Returns the event associated with an event record node
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the event of event record node \p hNode in \p event_out.
  *
@@ -43108,10 +43600,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddEmptyNode(@ByPtrPtr CU
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphEventRecordNodeGetEvent(CUgraphNode_st node, @ByPtrPtr CUevent_st event_out);
+
 // #endif
 
 /**
  * \brief Sets an event record node's event
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeSetParams.
  *
  * Sets the event of event record node \p hNode to \p event.
  *
@@ -43136,10 +43631,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddEmptyNode(@ByPtrPtr CU
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphEventRecordNodeSetEvent(CUgraphNode_st node, CUevent_st event);
+
 // #endif
 
 /**
  * \brief Creates an event wait node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new event wait node and adds it to \p hGraph with \p numDependencies
  * dependencies specified via \p dependencies and event specified in \p event.
@@ -43183,10 +43681,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddEmptyNode(@ByPtrPtr CU
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphAddEventWaitNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, CUevent_st event);
+
 // #endif
 
 /**
  * \brief Returns the event associated with an event wait node
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the event of event wait node \p hNode in \p event_out.
  *
@@ -43210,10 +43711,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddEmptyNode(@ByPtrPtr CU
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphEventWaitNodeGetEvent(CUgraphNode_st node, @ByPtrPtr CUevent_st event_out);
+
 // #endif
 
 /**
  * \brief Sets an event wait node's event
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeSetParams.
  *
  * Sets the event of event wait node \p hNode to \p event.
  *
@@ -43238,10 +43742,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddEmptyNode(@ByPtrPtr CU
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphEventWaitNodeSetEvent(CUgraphNode_st node, CUevent_st event);
+
 // #endif
 
 /**
  * \brief Creates an external semaphore signal node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new external semaphore signal node and adds it to \p graph with \p
  * numDependencies dependencies specified via \p dependencies and arguments specified
@@ -43288,10 +43795,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddEmptyNode(@ByPtrPtr CU
  */
 // #if __CUDART_API_VERSION >= 11020
 public static native @Cast("cudaError_t") int cudaGraphAddExternalSemaphoresSignalNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, @Const cudaExternalSemaphoreSignalNodeParams nodeParams);
+
 // #endif
 
 /**
  * \brief Returns an external semaphore signal node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the parameters of an external semaphore signal node \p hNode in \p params_out.
  * The \p extSemArray and \p paramsArray returned in \p params_out,
@@ -43322,10 +43832,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddExternalSemaphoresSign
  */
 // #if __CUDART_API_VERSION >= 11020
 public static native @Cast("cudaError_t") int cudaGraphExternalSemaphoresSignalNodeGetParams(CUgraphNode_st hNode, cudaExternalSemaphoreSignalNodeParams params_out);
+
 // #endif
 
 /**
  * \brief Sets an external semaphore signal node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeSetParams.
  *
  * Sets the parameters of an external semaphore signal node \p hNode to \p nodeParams.
  *
@@ -43350,10 +43863,13 @@ public static native @Cast("cudaError_t") int cudaGraphExternalSemaphoresSignalN
  */
 // #if __CUDART_API_VERSION >= 11020
 public static native @Cast("cudaError_t") int cudaGraphExternalSemaphoresSignalNodeSetParams(CUgraphNode_st hNode, @Const cudaExternalSemaphoreSignalNodeParams nodeParams);
+
 // #endif
 
 /**
  * \brief Creates an external semaphore wait node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new external semaphore wait node and adds it to \p graph with \p numDependencies
  * dependencies specified via \p dependencies and arguments specified in \p nodeParams.
@@ -43400,10 +43916,13 @@ public static native @Cast("cudaError_t") int cudaGraphExternalSemaphoresSignalN
  */
 // #if __CUDART_API_VERSION >= 11020
 public static native @Cast("cudaError_t") int cudaGraphAddExternalSemaphoresWaitNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, @Const cudaExternalSemaphoreWaitNodeParams nodeParams);
+
 // #endif
 
 /**
  * \brief Returns an external semaphore wait node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the parameters of an external semaphore wait node \p hNode in \p params_out.
  * The \p extSemArray and \p paramsArray returned in \p params_out,
@@ -43434,10 +43953,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddExternalSemaphoresWait
  */
 // #if __CUDART_API_VERSION >= 11020
 public static native @Cast("cudaError_t") int cudaGraphExternalSemaphoresWaitNodeGetParams(CUgraphNode_st hNode, cudaExternalSemaphoreWaitNodeParams params_out);
+
 // #endif
 
 /**
  * \brief Sets an external semaphore wait node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeSetParams.
  *
  * Sets the parameters of an external semaphore wait node \p hNode to \p nodeParams.
  *
@@ -43462,10 +43984,13 @@ public static native @Cast("cudaError_t") int cudaGraphExternalSemaphoresWaitNod
  */
 // #if __CUDART_API_VERSION >= 11020
 public static native @Cast("cudaError_t") int cudaGraphExternalSemaphoresWaitNodeSetParams(CUgraphNode_st hNode, @Const cudaExternalSemaphoreWaitNodeParams nodeParams);
+
 // #endif
 
 /**
  * \brief Creates an allocation node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new allocation node and adds it to \p graph with \p numDependencies
  * dependencies specified via \p pDependencies and arguments specified in \p nodeParams.
@@ -43540,10 +44065,13 @@ public static native @Cast("cudaError_t") int cudaGraphExternalSemaphoresWaitNod
  */
 // #if __CUDART_API_VERSION >= 11040
 public static native @Cast("cudaError_t") int cudaGraphAddMemAllocNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, cudaMemAllocNodeParams nodeParams);
+
 // #endif
 
 /**
  * \brief Returns a memory alloc node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the parameters of a memory alloc node \p hNode in \p params_out.
  * The \p poolProps and \p accessDescs returned in \p params_out, are owned by the
@@ -43568,10 +44096,13 @@ public static native @Cast("cudaError_t") int cudaGraphAddMemAllocNode(@ByPtrPtr
  */
 // #if __CUDART_API_VERSION >= 11040
 public static native @Cast("cudaError_t") int cudaGraphMemAllocNodeGetParams(CUgraphNode_st node, cudaMemAllocNodeParams params_out);
+
 // #endif
 
 /**
  * \brief Creates a memory free node and adds it to a graph
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphAddNode.
  *
  * Creates a new memory free node and adds it to \p graph with \p numDependencies
  * dependencies specified via \p pDependencies and address specified in \p dptr.
@@ -43629,10 +44160,13 @@ public static native @Cast("cudaError_t") int cudaGraphMemAllocNodeGetParams(CUg
  */
 // #if __CUDART_API_VERSION >= 11040
 public static native @Cast("cudaError_t") int cudaGraphAddMemFreeNode(@ByPtrPtr CUgraphNode_st pGraphNode, CUgraph_st graph, @Cast("const cudaGraphNode_t*") @ByPtrPtr CUgraphNode_st pDependencies, @Cast("size_t") long numDependencies, Pointer dptr);
+
 // #endif
 
 /**
  * \brief Returns a memory free node's parameters
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphNodeGetParams.
  *
  * Returns the address of a memory free node \p hNode in \p dptr_out.
  *
@@ -43654,6 +44188,7 @@ public static native @Cast("cudaError_t") int cudaGraphAddMemFreeNode(@ByPtrPtr 
  */
 // #if __CUDART_API_VERSION >= 11040
 public static native @Cast("cudaError_t") int cudaGraphMemFreeNodeGetParams(CUgraphNode_st node, Pointer dptr_out);
+
 // #endif
 
 /**
@@ -44525,6 +45060,8 @@ public static native @Cast("cudaError_t") int cudaGraphExecGetFlags(CUgraphExec_
 /**
  * \brief Sets the parameters for a kernel node in the given graphExec
  *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
+ *
  * Sets the parameters of a kernel node in an executable graph \p hGraphExec. 
  * The node is identified by the corresponding node \p node in the 
  * non-executable graph, from which the executable graph was instantiated. 
@@ -44582,8 +45119,11 @@ public static native @Cast("cudaError_t") int cudaGraphExecGetFlags(CUgraphExec_
  */
 public static native @Cast("cudaError_t") int cudaGraphExecKernelNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st node, @Const cudaKernelNodeParams pNodeParams);
 
+
 /**
  * \brief Sets the parameters for a memcpy node in the given graphExec.
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
  *
  * Updates the work represented by \p node in \p hGraphExec as though \p node had 
  * contained \p pNodeParams at instantiation.  \p node must remain in the graph which was 
@@ -44632,6 +45172,7 @@ public static native @Cast("cudaError_t") int cudaGraphExecKernelNodeSetParams(C
  * ::cudaGraphInstantiate
  */
 public static native @Cast("cudaError_t") int cudaGraphExecMemcpyNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st node, @Const cudaMemcpy3DParms pNodeParams);
+
 
 /**
  * \brief Sets the parameters for a memcpy node in the given graphExec to copy to a symbol on the device
@@ -44822,6 +45363,8 @@ public static native @Cast("cudaError_t") int cudaGraphExecMemcpyNodeSetParams(C
 /**
  * \brief Sets the parameters for a memset node in the given graphExec.
  *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
+ *
  * Updates the work represented by \p node in \p hGraphExec as though \p node had 
  * contained \p pNodeParams at instantiation.  \p node must remain in the graph which was 
  * used to instantiate \p hGraphExec.  Changed edges to and from \p node are ignored.
@@ -44871,8 +45414,11 @@ public static native @Cast("cudaError_t") int cudaGraphExecMemcpyNodeSetParams(C
  */
 public static native @Cast("cudaError_t") int cudaGraphExecMemsetNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st node, @Const cudaMemsetParams pNodeParams);
 
+
 /**
  * \brief Sets the parameters for a host node in the given graphExec.
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
  *
  * Updates the work represented by \p node in \p hGraphExec as though \p node had 
  * contained \p pNodeParams at instantiation.  \p node must remain in the graph which was 
@@ -44911,8 +45457,11 @@ public static native @Cast("cudaError_t") int cudaGraphExecMemsetNodeSetParams(C
  */
 public static native @Cast("cudaError_t") int cudaGraphExecHostNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st node, @Const cudaHostNodeParams pNodeParams);
 
+
 /**
  * \brief Updates node parameters in the child graph node in the given graphExec.
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
  *
  * Updates the work represented by \p node in \p hGraphExec as though the nodes contained
  * in \p node's graph had the parameters contained in \p childGraph's nodes at instantiation.
@@ -44957,10 +45506,13 @@ public static native @Cast("cudaError_t") int cudaGraphExecHostNodeSetParams(CUg
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphExecChildGraphNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st node, CUgraph_st childGraph);
+
 // #endif
 
 /**
  * \brief Sets the event for an event record node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
  *
  * Sets the event of an event record node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -45002,10 +45554,13 @@ public static native @Cast("cudaError_t") int cudaGraphExecHostNodeSetParams(CUg
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphExecEventRecordNodeSetEvent(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, CUevent_st event);
+
 // #endif
 
 /**
  * \brief Sets the event for an event wait node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
  *
  * Sets the event of an event wait node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -45047,10 +45602,13 @@ public static native @Cast("cudaError_t") int cudaGraphExecHostNodeSetParams(CUg
  */
 // #if __CUDART_API_VERSION >= 11010
  public static native @Cast("cudaError_t") int cudaGraphExecEventWaitNodeSetEvent(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, CUevent_st event);
+
 // #endif
 
 /**
  * \brief Sets the parameters for an external semaphore signal node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
  *
  * Sets the parameters of an external semaphore signal node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -45095,10 +45653,13 @@ public static native @Cast("cudaError_t") int cudaGraphExecHostNodeSetParams(CUg
  */
 // #if __CUDART_API_VERSION >= 11020
 public static native @Cast("cudaError_t") int cudaGraphExecExternalSemaphoresSignalNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Const cudaExternalSemaphoreSignalNodeParams nodeParams);
+
 // #endif
 
 /**
  * \brief Sets the parameters for an external semaphore wait node in the given graphExec
+ *
+ * \warning This function will be deprecated in a future CUDA release. Please migrate to ::cudaGraphExecNodeSetParams.
  *
  * Sets the parameters of an external semaphore wait node in an executable graph \p hGraphExec.
  * The node is identified by the corresponding node \p hNode in the
@@ -45143,6 +45704,7 @@ public static native @Cast("cudaError_t") int cudaGraphExecExternalSemaphoresSig
  */
 // #if __CUDART_API_VERSION >= 11020
 public static native @Cast("cudaError_t") int cudaGraphExecExternalSemaphoresWaitNodeSetParams(CUgraphExec_st hGraphExec, CUgraphNode_st hNode, @Const cudaExternalSemaphoreWaitNodeParams nodeParams);
+
 // #endif
 
 /**
@@ -45953,7 +46515,7 @@ public static native @Cast("cudaError_t") @Deprecated int cudaGetDriverEntryPoin
  * @param symbol - The base name of the driver API function to look for. As an example,
  *                 for the driver API ::cuMemAlloc_v2, \p symbol would be cuMemAlloc.
  * @param funcPtr - Location to return the function pointer to the requested driver function
- * @param cudaVersion - The CUDA version to look for the requested driver symbol 
+ * @param cudaVersion - The CUDA version to look for the requested driver symbol.
  * @param flags -  Flags to specify search options.
  * @param driverStatus - Optional location to store the status of finding the symbol from
  *                       the driver. See ::cudaDriverEntryPointQueryResult for 
@@ -46695,6 +47257,14 @@ public static native @Cast("cudaError_t") int cudaDevSmResourceSplitByCount(
  *         When used with \p cudaDevSmResourceGroupLocalityDomainId, backfill fills up to the requested \p smCount using the target locality domain first,
  *         then SMs not attributed to any locality domain, then SMs from other locality domains.
  *         If no SMs can be found in the requested locality domain, ::cudaErrorInvalidResourceConfiguration is returned.
+ *         When used with \p cudaDevSmResourceGroupLocalityDomainSupplementalSms, backfill follows the same behavior after first consuming all SMs from the target locality domain.
+ *         - \p cudaDevSmResourceGroupLocalityDomainId: Specifies that the SM partition should be localized to the specified \p localityDomainId.
+ *         - \p cudaDevSmResourceGroupLocalityDomainSupplementalSms: Modifier to \p cudaDevSmResourceGroupLocalityDomainId which allows selection of SMs
+ *           in the locality domain exceeding the ::cudaDeviceAttr::cudaDevAttrLocalityDomainMultiprocessorCount.
+ *     - \p localityDomainId: Specifies the locality domain that the partitioned SMs must be located on.  Only valid when
+ *       \p cudaDevSmResourceGroupLocalityDomainId is set in flags.
+ *     The special value \p cudaDevSmResourceGroupLocalityDomainIdAny specifies that the partitioned SMs must be selected from the union of all
+ *     available locality domains in the input SM resource.
  *
  * <b>Example params and their effect:</b>
  *
@@ -46722,7 +47292,10 @@ cudaDevSmResourceGroupParams params { 10, 2, 0, 0};
 // A single piece is split-off, but instead of assigning the rest to the remainder, a second group contains everything else
 // This assumes the device has 10+ SMs (8 of which are coscheduled in groups of 4),
 // otherwise the second group could end up with 0 SMs, which is not allowed.
-cudaDevSmResourceGroupParams params { {8, 4, 0, 0}, {0, 2, 0, cudaDevSmResourceGroupBackfill } }
+cudaDevSmResourceGroupParams params[] = {
+    {8, 4, 0, 0},
+    {0, 2, 0, cudaDevSmResourceGroupBackfill},
+};
  * }</pre>
  *
  * The difference between a catch-all param group as the last entry and the remainder is in two aspects:
@@ -47991,6 +48564,7 @@ public static native @ByVal @Cast("cuDoubleComplex*") double2 cuCfma( @ByVal @Ca
 
 /**
 * \defgroup CUDA_MATH_INTRINSIC_HALF Half Precision Intrinsics
+* \ingroup CUDA_MATH
 * This section describes half precision intrinsic functions.
 * To use these functions, include the header file \p cuda_fp16.h in your program.
 * All of the functions defined here are available in SIMT device code.
@@ -48489,7 +49063,7 @@ public static native @Cast("unsigned long long int") long __half2ull_rz(@Const @
 * \ingroup CUDA_MATH__HALF_MISC
 * \brief Vector function, combines two \p __half numbers into one \p __half2 number.
 * 
-* \details Combines two input \p __half number \p x and \p y into one \p __half2 number.
+* \details Combines two input \p __half numbers, \p x and \p y into one \p __half2 number.
 * Input \p x is stored in low 16 bits of the return value, input \p y is stored
 * in high 16 bits of the return value.
 * @param x [in] - half. Is only being read. 
@@ -48981,8 +49555,8 @@ public static native @ByVal __half2 __lowhigh2highlow(@Const @ByVal __half2 a);
 * into one \p half2 number. 
 * 
 * \details Extracts low 16 bits from each of the two \p half2 inputs and combines into
-* one \p half2 number. Low 16 bits from input \p a is stored in low 16 bits of
-* the return value, low 16 bits from input \p b is stored in high 16 bits of
+* one \p half2 number. Low 16 bits from input \p a are stored in low 16 bits of
+* the return value, low 16 bits from input \p b are stored in high 16 bits of
 * the return value. 
 * @param a [in] - half2. Is only being read. 
 * @param b [in] - half2. Is only being read. 
@@ -49001,8 +49575,8 @@ public static native @ByVal __half2 __lows2half2(@Const @ByVal __half2 a, @Const
 * combines into one \p half2 number.
 * 
 * \details Extracts high 16 bits from each of the two \p half2 inputs and combines into
-* one \p half2 number. High 16 bits from input \p a is stored in low 16 bits of
-* the return value, high 16 bits from input \p b is stored in high 16 bits of
+* one \p half2 number. High 16 bits from input \p a are stored in low 16 bits of
+* the return value, high 16 bits from input \p b are stored in high 16 bits of
 * the return value.
 * @param a [in] - half2. Is only being read. 
 * @param b [in] - half2. Is only being read. 
@@ -49066,7 +49640,7 @@ public static native int __hisinf(@Const @ByVal __half a);
 * \ingroup CUDA_MATH__HALF_MISC
 * \brief Combines two \p half numbers into one \p half2 number.
 * 
-* \details Combines two input \p half number \p a and \p b into one \p half2 number.
+* \details Combines two input \p half numbers, \p a and \p b into one \p half2 number.
 * Input \p a is stored in low 16 bits of the return value, input \p b is stored
 * in high 16 bits of the return value.
 * @param a [in] - half. Is only being read. 
@@ -50906,7 +51480,7 @@ public static native @ByVal __half2 __hmin2_nan(@Const @ByVal __half2 a, @Const 
 */
 // #endif /* defined(__CUDACC__) && (!defined(__CUDA_ARCH__) || (__CUDA_ARCH__ >= 530)) || defined(_NVHPC_CUDA) */
 // #if defined(__CUDACC__) || defined(_NVHPC_CUDA)
-// #endif /*defined(__CUDACC__) || defined(_NVHPC_CUDA)*/
+// #endif /* defined(__CUDACC__) || defined(_NVHPC_CUDA) */
 
 
 // #endif /* defined(__cplusplus) */
@@ -51076,7 +51650,7 @@ public static native @ByVal @Name("operator ++") __half increment(@ByRef __half 
  */
 public static native @ByVal @Name("operator --") __half decrement(@ByRef __half h, int ignored);
 
-/* Unary plus and inverse operators */
+/* Unary plus and minus operators */
 /**
  * \ingroup CUDA_MATH__HALF_ARITHMETIC
  * Implements \p half unary plus operator, returns input value.
@@ -51280,7 +51854,7 @@ public static native @Cast("bool") @Name("operator <=") boolean lessThanEquals(@
 /**
  * \ingroup CUDA_MATH_INTRINSIC_HALF
  * \brief This datatype is meant to be the first-class or fundamental
- * implementation of type for pairs of half-precision numbers.
+ * implementation of the type for pairs of half-precision numbers.
  * 
  * \details Should be implemented in the compiler in the future.
  * Current implementation is a simple typedef to a respective
@@ -51764,6 +52338,7 @@ public static native float __internal_half2float(@Cast("const unsigned short") s
 
 /**
 * \defgroup CUDA_MATH_INTRINSIC_BFLOAT16 Bfloat16 Precision Intrinsics
+* \ingroup CUDA_MATH
 * This section describes nv_bfloat16 precision intrinsic functions.
 * To use these functions, include the header file \p cuda_bf16.h in your program.
 * All of the functions defined here are available in SIMT device code.
@@ -52366,7 +52941,7 @@ public static native @Cast("unsigned long long int") long __bfloat162ull_rz(@Con
 * \ingroup CUDA_MATH__BFLOAT16_MISC
 * \brief Vector function, combines two \p nv_bfloat16 numbers into one \p nv_bfloat162 number.
 * 
-* \details Combines two input \p nv_bfloat16 number \p x and \p y into one \p nv_bfloat162 number.
+* \details Combines two input \p nv_bfloat16 numbers, \p x and \p y into one \p nv_bfloat162 number.
 * Input \p x is stored in low 16 bits of the return value, input \p y is stored
 * in high 16 bits of the return value.
 * @param x [in] - nv_bfloat16. Is only being read. 
@@ -52476,8 +53051,8 @@ public static native @ByVal __nv_bfloat162 __lowhigh2highlow(@Const @ByVal __nv_
 * into one \p nv_bfloat162 number. 
 * 
 * \details Extracts low 16 bits from each of the two \p nv_bfloat162 inputs and combines into
-* one \p nv_bfloat162 number. Low 16 bits from input \p a is stored in low 16 bits of
-* the return value, low 16 bits from input \p b is stored in high 16 bits of
+* one \p nv_bfloat162 number. Low 16 bits from input \p a are stored in low 16 bits of
+* the return value, low 16 bits from input \p b are stored in high 16 bits of
 * the return value. 
 * @param a [in] - nv_bfloat162. Is only being read. 
 * @param b [in] - nv_bfloat162. Is only being read. 
@@ -52496,8 +53071,8 @@ public static native @ByVal __nv_bfloat162 __lows2bfloat162(@Const @ByVal __nv_b
 * combines into one \p nv_bfloat162 number.
 * 
 * \details Extracts high 16 bits from each of the two \p nv_bfloat162 inputs and combines into
-* one \p nv_bfloat162 number. High 16 bits from input \p a is stored in low 16 bits of
-* the return value, high 16 bits from input \p b is stored in high 16 bits of
+* one \p nv_bfloat162 number. High 16 bits from input \p a are stored in low 16 bits of
+* the return value, high 16 bits from input \p b are stored in high 16 bits of
 * the return value.
 * @param a [in] - nv_bfloat162. Is only being read. 
 * @param b [in] - nv_bfloat162. Is only being read. 
@@ -52561,7 +53136,7 @@ public static native int __hisinf(@Const @ByVal __nv_bfloat16 a);
 * \ingroup CUDA_MATH__BFLOAT16_MISC
 * \brief Combines two \p nv_bfloat16 numbers into one \p nv_bfloat162 number.
 * 
-* \details Combines two input \p nv_bfloat16 number \p a and \p b into one \p nv_bfloat162 number.
+* \details Combines two input \p nv_bfloat16 numbers, \p a and \p b into one \p nv_bfloat162 number.
 * Input \p a is stored in low 16 bits of the return value, input \p b is stored
 * in high 16 bits of the return value.
 * @param a [in] - nv_bfloat16. Is only being read. 
@@ -52928,122 +53503,122 @@ public static final int warpSize =    32;
 
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.nc} load instruction.
+* \brief Generates a \c ld.global.nc load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.nc} load instruction.
+* \brief Generates a \c ld.global.nc load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.cg} load instruction.
+* \brief Generates a \c ld.global.cg load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.cg} load instruction.
+* \brief Generates a \c ld.global.cg load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.ca} load instruction.
+* \brief Generates a \c ld.global.ca load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.ca} load instruction.
+* \brief Generates a \c ld.global.ca load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.cs} load instruction.
+* \brief Generates a \c ld.global.cs load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.cs} load instruction.
+* \brief Generates a \c ld.global.cs load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.lu} load instruction.
+* \brief Generates a \c ld.global.lu load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.lu} load instruction.
+* \brief Generates a \c ld.global.lu load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.cv} load instruction.
+* \brief Generates a \c ld.global.cv load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code ld.global.cv} load instruction.
+* \brief Generates a \c ld.global.cv load instruction.
 * @param ptr [in] - memory location
-* @return The value pointed by {@code ptr}
+* @return The value at address \c ptr
 */
 
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code st.global.wb} store instruction.
+* \brief Generates a \c st.global.wb store instruction.
 * @param ptr [out] - memory location
 * @param value [in] - the value to be stored
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code st.global.wb} store instruction.
+* \brief Generates a \c st.global.wb store instruction.
 * @param ptr [out] - memory location
 * @param value [in] - the value to be stored
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code st.global.cg} store instruction.
+* \brief Generates a \c st.global.cg store instruction.
 * @param ptr [out] - memory location
 * @param value [in] - the value to be stored
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code st.global.cg} store instruction.
+* \brief Generates a \c st.global.cg store instruction.
 * @param ptr [out] - memory location
 * @param value [in] - the value to be stored
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code st.global.cs} store instruction.
+* \brief Generates a \c st.global.cs store instruction.
 * @param ptr [out] - memory location
 * @param value [in] - the value to be stored
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code st.global.cs} store instruction.
+* \brief Generates a \c st.global.cs store instruction.
 * @param ptr [out] - memory location
 * @param value [in] - the value to be stored
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code st.global.wt} store instruction.
+* \brief Generates a \c st.global.wt store instruction.
 * @param ptr [out] - memory location
 * @param value [in] - the value to be stored
 */
 /**
 * \ingroup CUDA_MATH__BFLOAT16_MISC
-* \brief Generates a {@code st.global.wt} store instruction.
+* \brief Generates a \c st.global.wt store instruction.
 * @param ptr [out] - memory location
 * @param value [in] - the value to be stored
 */
@@ -54769,7 +55344,7 @@ public static native @ByVal @Name("operator ++") __nv_bfloat16 increment(@ByRef 
  * Performs \p nv_bfloat16 postfix decrement operation.
  */
 public static native @ByVal @Name("operator --") __nv_bfloat16 decrement(@ByRef __nv_bfloat16 h, int ignored);
-/* Unary plus and inverse operators */
+/* Unary plus and minus operators */
 /**
  * \ingroup CUDA_MATH__BFLOAT16_ARITHMETIC
  * Implements \p nv_bfloat16 unary plus operator, returns input value.
@@ -54972,7 +55547,7 @@ public static native @Cast("bool") @Name("operator <=") boolean lessThanEquals(@
 /**
  * \ingroup CUDA_MATH_INTRINSIC_BFLOAT16
  * \brief This datatype is meant to be the first-class or fundamental
- * implementation of type for pairs of bfloat16 numbers.
+ * implementation of the type for pairs of bfloat16 numbers.
  * 
  * \details Should be implemented in the compiler in the future.
  * Current implementation is a simple typedef to a respective
@@ -55120,7 +55695,7 @@ public static final int CUDART_ONE_BF16 = CUDART_ONE_BF16();
 /*
  * Implicit type conversions to/from integer types were only available to nvcc compilation.
  * Introducing them for all compilers is a potentially breaking change that may affect
- * overloads resolution and will require users to update their code.
+ * overload resolution and will require users to update their code.
  * Define __CUDA_BF16_DISABLE_IMPLICIT_INTEGER_CONVERTS_FOR_HOST_COMPILERS__ to opt-out.
  */
 // #if !(defined __CUDA_BF16_DISABLE_IMPLICIT_INTEGER_CONVERTS_FOR_HOST_COMPILERS__) || (defined __CUDACC__)

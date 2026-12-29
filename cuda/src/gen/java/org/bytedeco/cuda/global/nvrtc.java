@@ -848,7 +848,7 @@ public static native @Cast("nvrtcResult") int nvrtcRemoveBundledHeaders(String i
  * \defgroup options Supported Compile Options
  *
  * NVRTC supports the compile options below.
- * Option names with two preceding dashs (\c --) are long option names and
+ * Option names with two preceding dashes (\c --) are long option names and
  * option names with one preceding dash (\c -) are short option names.
  * Short option names can be used instead of long option names.
  * When a compile option takes an argument, an assignment operator (\c =)
@@ -936,8 +936,11 @@ public static native @Cast("nvrtcResult") int nvrtcRemoveBundledHeaders(String i
  *
  *
  *   - Tile compilation
+ *     - \c --tile-preview=SIMT (\c -tile-preview)
+ *
+ *       Enable Tile preview features and define the macro \c __CUDACC_TILE_PREVIEW_SIMT__ .
  *     - \c --enable-tile (\c -enable-tile)
- * 
+ *
  *       Enable support for Tile constructs (e.g. \c __tile__ ) and define the macro \c __CUDACC_TILE__ .
  *     - \c --tile-only (\c -tile-only)
  *
@@ -949,7 +952,7 @@ public static native @Cast("nvrtcResult") int nvrtcRemoveBundledHeaders(String i
  *
  *       Consider an unannotated function or static storage duration variable as having an implicit \c __tile__ annotation. If the static storage duration variable violates Tile restrictions (e.g. cannot be of pointer type), then the implicit annotation is silently omitted by default; use \c -diagnose-implicit-tile-var to enable compiler diagnostics for such cases.
  *
- *       \c -default-tile can be used in conjunction with \c -default-device. If both flags are specified, the unannotated function and/or static storage duration variable will be considered to have both \c __tile__ and \c __device__ implict annotations. There will be a separate copy of the function/variable in the generated SIMT and cuda_tile programs, at present.
+ *       \c -default-tile can be used in conjunction with \c -default-device. If both flags are specified, the unannotated function and/or static storage duration variable will be considered to have both \c __tile__ and \c __device__ implicit annotations. There will be a separate copy of the function/variable in the generated SIMT and cuda_tile programs, at present.
  *
  *     - \c --diagnose-implicit-tile-var (\c -diagnose-implicit-tile-var)
  *
@@ -1198,7 +1201,7 @@ public static native @Cast("nvrtcResult") int nvrtcRemoveBundledHeaders(String i
  * 
  *     - \c --instantiate-templates-in-pch={true|false} (\c -instantiate-templates-in-pch)
  * 
- *       Enable or disable instantiatiation of templates before PCH creation. Instantiating
+ *       Enable or disable instantiation of templates before PCH creation. Instantiating
  *       templates may increase the size of the PCH file, while reducing the compilation 
  *       cost when using the PCH file (since some template instantiations can be skipped).
  *       - Default: \c true 

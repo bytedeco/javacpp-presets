@@ -18,6 +18,11 @@ import static org.bytedeco.cuda.global.cudart.*;
  * depending on which registration function was used. The callback executes
  * synchronously during the coredump process.
  *
+ * \note Callbacks must not directly or indirectly call any
+ *       ::cuCoredumpRegisterStartCallback, ::cuCoredumpRegisterCompleteCallback,
+ *       ::cuCoredumpDeregisterStartCallback, or ::cuCoredumpDeregisterCompleteCallback
+ *       API. Such calls return ::CUDA_ERROR_NOT_PERMITTED.
+ *
  * @param userData - User-provided data pointer that was passed during registration
  * @param pid      - Process ID of the faulted process
  * @param dev      - Device ordinal where the coredump occurred

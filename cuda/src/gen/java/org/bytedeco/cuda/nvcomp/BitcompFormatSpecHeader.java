@@ -43,7 +43,29 @@ public class BitcompFormatSpecHeader extends Pointer {
    */
   public native int algorithm(); public native BitcompFormatSpecHeader algorithm(int setter);
   /**
-   * \brief One of nvcomp's possible data types
+   * \brief Data type of the uncompressed input.
+   *
+   * Lossless compression supports the integral nvcomp types as well as
+   * NVCOMP_TYPE_FLOAT16, NVCOMP_TYPE_FLOAT32, and NVCOMP_TYPE_FLOAT64. Lossy
+   * compression supports only those three floating-point types.
    */
   public native @Cast("nvcompType_t") int data_type(); public native BitcompFormatSpecHeader data_type(int setter);
+  /**
+   * \brief Scalar quantization delta used for lossy compression.
+   *
+   * The maximum error between decompressed and original values is at most
+   * delta / 2. The value is rounded down to the nearest power of two. Lossy
+   * compression requires delta to remain finite, positive, and normal after
+   * conversion to the selected data type. It is ignored in lossless mode.
+   */
+  public native double delta(); public native BitcompFormatSpecHeader delta(double setter);
+  /**
+   * \brief Compression mode.
+   */
+  public native @Cast("bitcompMode_t") int mode(); public native BitcompFormatSpecHeader mode(int setter);
+  /**
+   * \brief Unused; must be zero. Reserved for future FormatSpec extensions.
+   */
+  public native @Cast("char") byte reserved(int i); public native BitcompFormatSpecHeader reserved(int i, byte setter);
+  @MemberGetter public native @Cast("char*") BytePointer reserved();
 }

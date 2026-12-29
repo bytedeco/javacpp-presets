@@ -35,7 +35,9 @@ public class nvmlClkMonFaultInfo_t extends Pointer {
     }
 
     /**
-     * The Domain which faulted
+     * The clock domain that faulted, encoded as a legacy 1-hot bitmask with
+     * one bit set. The bit is set as per the clock domain identifier. For example,
+     * a value of 0x4 (bit index 2) corresponds to clock domain identifier 2.
      */
     public native @Cast("unsigned int") int clkApiDomain(); public native nvmlClkMonFaultInfo_t clkApiDomain(int setter);
 

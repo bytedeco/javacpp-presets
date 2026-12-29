@@ -37,7 +37,14 @@ public class LZ4FormatSpecHeader extends Pointer {
   /**
    * \brief LZ4 data type to use.
    */
-    public native @Cast("nvcompType_t") int data_type(); public native LZ4FormatSpecHeader data_type(int setter);
-    public native @Cast("unsigned char") byte bytes(int i); public native LZ4FormatSpecHeader bytes(int i, byte setter);
-    @MemberGetter public native @Cast("unsigned char*") BytePointer bytes();
+  public native @Cast("nvcompType_t") int data_type(); public native LZ4FormatSpecHeader data_type(int setter);
+  /**
+   * \brief Bitshuffle mode used during compression.
+   */
+  public native @Cast("nvcompBitshuffleMode_t") int bitshuffle_mode(); public native LZ4FormatSpecHeader bitshuffle_mode(int setter);
+  /**
+   * \brief Unused; must be zero. Reserved for future FormatSpec extensions.
+   */
+  public native @Cast("char") byte reserved(int i); public native LZ4FormatSpecHeader reserved(int i, byte setter);
+  @MemberGetter public native @Cast("char*") BytePointer reserved();
 }

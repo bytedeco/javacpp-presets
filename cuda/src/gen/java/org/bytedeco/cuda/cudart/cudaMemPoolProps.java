@@ -52,4 +52,6 @@ public class cudaMemPoolProps extends Pointer {
     /** reserved for future use, must be 0 */
     public native @Cast("unsigned char") byte reserved(int i); public native cudaMemPoolProps reserved(int i, byte setter);
     @MemberGetter public native @Cast("unsigned char*") BytePointer reserved();
+    /** reserved for future use, must be 0 */
+    public native @Cast("unsigned char") byte reserved1(); public native cudaMemPoolProps reserved1(byte setter);
 }

@@ -34,21 +34,25 @@ public class DeflateManager extends PimplManager {
    * @param user_stream [in] The CUDA stream to operate on.
    * @param checksum_policy [in] The checksum policy to use during compression and decompression.
    * @param bitstream_kind [in] Setting to configure how the manager compresses the input.
+   * @param execution_policy [in] Setting to configure whether the manager favors kernel
+   * latency or concurrency with other device work.
    */
   public DeflateManager(
       @Cast("size_t") long uncomp_chunk_size,
       @Const @ByRef(nullValue = "nvcompBatchedDeflateCompressOpts_t(nvcompBatchedDeflateCompressDefaultOpts)") nvcompBatchedDeflateCompressOpts_t compress_opts,
       @Const @ByRef(nullValue = "nvcompBatchedDeflateDecompressOpts_t(nvcompBatchedDeflateDecompressDefaultOpts)") nvcompBatchedDeflateDecompressOpts_t decompress_opts,
       CUstream_st user_stream/*=0*/,
-      @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::NoComputeNoVerify*/,
+      @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::ChecksumPolicy::NoComputeNoVerify*/,
+      @Cast("nvcomp::ExecutionPolicy") int execution_policy/*=nvcomp::ExecutionPolicy::Concurrency*/,
       @Cast("nvcomp::BitstreamKind") int bitstream_kind/*=nvcomp::BitstreamKind::NVCOMP_NATIVE*/
-    ) { super((Pointer)null); allocate(uncomp_chunk_size, compress_opts, decompress_opts, user_stream, checksum_policy, bitstream_kind); }
+    ) { super((Pointer)null); allocate(uncomp_chunk_size, compress_opts, decompress_opts, user_stream, checksum_policy, execution_policy, bitstream_kind); }
   private native void allocate(
       @Cast("size_t") long uncomp_chunk_size,
       @Const @ByRef(nullValue = "nvcompBatchedDeflateCompressOpts_t(nvcompBatchedDeflateCompressDefaultOpts)") nvcompBatchedDeflateCompressOpts_t compress_opts,
       @Const @ByRef(nullValue = "nvcompBatchedDeflateDecompressOpts_t(nvcompBatchedDeflateDecompressDefaultOpts)") nvcompBatchedDeflateDecompressOpts_t decompress_opts,
       CUstream_st user_stream/*=0*/,
-      @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::NoComputeNoVerify*/,
+      @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::ChecksumPolicy::NoComputeNoVerify*/,
+      @Cast("nvcomp::ExecutionPolicy") int execution_policy/*=nvcomp::ExecutionPolicy::Concurrency*/,
       @Cast("nvcomp::BitstreamKind") int bitstream_kind/*=nvcomp::BitstreamKind::NVCOMP_NATIVE*/
     );
   public DeflateManager(

@@ -12407,26 +12407,34 @@ public static native @Cast("NppStatus") int nppiRGBToNV12_16u_ColorTwist32f_P3P2
  *
  *  This is how the matrix works for the YUV420/YUV/422/NV12->RGB INVERSE transform:
  *
- * (note- do the offsets first):
- *
  *  <pre>{@code
- *      src[0]' = src[0] + aTwist[0][3]
- *      src[1]' = src[1] + aTwist[1][3]
- *      src[2]' = src[2] + aTwist[2][3]
+ *      dst[0] = aTwist[0][0] * src[0] + aTwist[0][1] * src[1] + aTwist[0][2] * src[2] + aTwist[0][3]
+ *      dst[1] = aTwist[1][0] * src[0] + aTwist[1][1] * src[1] + aTwist[1][2] * src[2] + aTwist[1][3]
+ *      dst[2] = aTwist[2][0] * src[0] + aTwist[2][1] * src[1] + aTwist[2][2] * src[2] + aTwist[2][3]
  *  }</pre>
  *
- *  And then the remaining 3x3 twist matrix is applied using those modified values:
+ *  The 4th column is a constant added to each destination (R,G,B) channel after the 3x3 matrix
+ *  multiply, matching both the RGBToYUVColorTwist forward transform above and the generic
+ *  \ref image_color_twist functions.
+ *
+ *  IMPORTANT BEHAVIOR CHANGE IN NPP 13.2: earlier releases (CUDA 12.9 through CUDA 13.3) instead
+ *  added the 4th column to the Y, U and V source values BEFORE applying the 3x3 matrix, so a matrix
+ *  could carry the raw YUV offsets in column 3 directly, for example {0, -128, -128} for 8u or
+ *  {0, -32768, -32768} for 16u.  A matrix written for those releases must have its offsets folded
+ *  into column 3 to produce the same result.  Releases up to and including CUDA 12.8 already used
+ *  the current behavior (column 3 added after the matrix multiply), so matrices written for them
+ *  need no change.  The fold for CUDA 12.9 - 13.3 matrices is:
  *
  *  <pre>{@code
- *      dst[0] = aTwist[0][0] * src[0]' + aTwist[0][1] * src[1]' + aTwist[0][2] * src[2]'
- *      dst[1] = aTwist[1][0] * src[0]' + aTwist[1][1] * src[1]' + aTwist[1][2] * src[2]'
- *      dst[2] = aTwist[2][0] * src[0]' + aTwist[2][1] * src[1]' + aTwist[2][2] * src[2]'
+ *      aTwist[i][3] = aTwist[i][0] * aOffset[0] + aTwist[i][1] * aOffset[1] + aTwist[i][2] * aOffset[2]
  *  }</pre>
  *
- *  Since the 4th column of the matrix is the offsets (either 0 or half-max to shift the values to
- *  be positive), as they're applied last in the forward transform (to YUV), they need to be applied
- *  FIRST in the inverse transform (back to RGB).  This does mean that +-16384 has to be used for
- *  16u images where there was a +-128 for 8u images in both forward and inverse cases.
+ *  where aOffset[] is the {Y,U,V} offset vector that used to occupy column 3.  For example an 8u
+ *  BT.601 matrix whose 3x3 rows are {1, 0, 1.402}, {1, -0.344136, -0.714136} and {1, 1.772, 0},
+ *  previously written with column 3 {0, -128, -128}, becomes column 3 {-179.456, 135.458816,
+ *  -226.816}.  The folded matrix is algebraically equivalent, but because the arithmetic is
+ *  reassociated a small fraction of output values can differ by 1 LSB.
+ *  See nvbug 4667704 and nvbug 6229084.
  *
  * \{
  */

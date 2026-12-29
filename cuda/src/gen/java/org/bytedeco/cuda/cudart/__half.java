@@ -36,7 +36,7 @@ public class __half extends Pointer {
     /**
      * \ingroup CUDA_MATH__HALF_MISC
      * \brief Constructor by default.
-     * \details Emtpy default constructor, result is uninitialized.
+     * \details Empty default constructor, result is uninitialized.
      */
 // #if defined(__CPP_VERSION_AT_LEAST_11_FP16)
     public __half() { super((Pointer)null); allocate(); }
@@ -81,7 +81,7 @@ public class __half extends Pointer {
      * Need to include the header file \p cuda_bf16.h
      */
     public __half(@Const @ByVal __nv_bfloat16 f) { super((Pointer)null); allocate(f); }
-    private native void allocate(@Const @ByVal __nv_bfloat16 f); //forward declaration only, implemented in cuda_bf16.hpp
+    private native void allocate(@Const @ByVal __nv_bfloat16 f); //forward declaration only, implemented in cuda_bf16.h
 // #endif /* #if defined(__CPP_VERSION_AT_LEAST_11_FP16) */
     /* Construct from float/double */
     /**
@@ -125,7 +125,7 @@ public class __half extends Pointer {
 /*
  * Implicit type conversions to/from integer types were only available to nvcc compilation.
  * Introducing them for all compilers is a potentially breaking change that may affect
- * overloads resolution and will require users to update their code.
+ * overload resolution and will require users to update their code.
  * Define __CUDA_FP16_DISABLE_IMPLICIT_INTEGER_CONVERTS_FOR_HOST_COMPILERS__ to opt-out.
  */
 // #if !(defined __CUDA_FP16_DISABLE_IMPLICIT_INTEGER_CONVERTS_FOR_HOST_COMPILERS__) || (defined __CUDACC__)

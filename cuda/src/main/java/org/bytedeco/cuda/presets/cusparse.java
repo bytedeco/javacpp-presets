@@ -69,6 +69,8 @@ public class cusparse implements InfoMapper {
                .put(new Info("cusparseSpGEAMDescr_t").valueTypes("cusparseSpGEAMDescr").pointerTypes("@ByPtrPtr cusparseSpGEAMDescr"))
                .put(new Info("cusparseSpGEMMDescr_t").valueTypes("cusparseSpGEMMDescr").pointerTypes("@ByPtrPtr cusparseSpGEMMDescr"))
                .put(new Info("cusparseSpMMOpPlan_t").valueTypes("cusparseSpMMOpPlan").pointerTypes("@ByPtrPtr cusparseSpMMOpPlan"))
+               .put(new Info("cusparseSpMVDescr_t").valueTypes("cusparseSpMVDescr").pointerTypes("@ByPtrPtr cusparseSpMVDescr"))
+               .put(new Info("cusparseSpMatConvertDescr_t").valueTypes("cusparseSpMatConvertDescr").pointerTypes("@ByPtrPtr cusparseSpMatConvertDescr"))
                .put(new Info("cusparseBlockedEllGet", "cusparseCreateSpVec", "cusparseDestroySpVec", "cusparseSpVecGet", "cusparseSpVecGetIndexBase",
                              "cusparseSpVecGetValues", "cusparseSpVecSetValues", "cusparseCreateDnVec", "cusparseDestroyDnVec",
                              "cusparseDnVecGet", "cusparseDnVecGetValues", "cusparseDnVecSetValues", "cusparseCreateCoo",

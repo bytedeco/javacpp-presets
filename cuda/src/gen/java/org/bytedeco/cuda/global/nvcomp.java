@@ -77,8 +77,10 @@ public static final int
   NVCOMP_TYPE_UINT = 5, // 4B
   NVCOMP_TYPE_LONGLONG = 6, // 8B
   NVCOMP_TYPE_ULONGLONG = 7, // 8B
-  NVCOMP_TYPE_FLOAT16 = 9, // 2B
-  NVCOMP_TYPE_FLOAT8_E4M3 = 10, // 1B FP8 with E4M3 layout (sign:1 | exp:4 | mantissa:3)
+  NVCOMP_TYPE_FLOAT8_E4M3 = 9, // 1B FP8 with E4M3 layout (sign:1 | exp:4 | mantissa:3)
+  NVCOMP_TYPE_FLOAT16 = 10, // 2B
+  NVCOMP_TYPE_FLOAT32 = 11, // 4B IEEE-754 single precision
+  NVCOMP_TYPE_FLOAT64 = 12, // 8B IEEE-754 double precision
   NVCOMP_TYPE_BITS = 0xff; // 1b
 
 /**
@@ -94,7 +96,8 @@ public static final int
    *  If using this backend, nvCOMP will not check for buffers that are too large according
    *  to the CUDA Driver variable CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH.
    *  If any buffer is too large, decompression will fail asynchronously.
-   *  Currently this variable is set to 4 MB, but it is subject to change.
+   *  Decompression of empty chunks, that is, chunks that when decompressed have a size of 0 bytes, is not supported by the hardware decompression engine and will also fail asynchronously.
+   *  Currently this variable is set to 4 MiB, but it is subject to change.
    *  It can be queried using
    *  int max_supported_size = 0;
    *  CUDA_CHECK(cuDeviceGetAttribute(&max_supported_size,
@@ -126,10 +129,45 @@ public static final int
 // #endif // NVCOMP_SHARED_TYPES_H
 
 
+// Parsed from <nvcomp/shared_types.hpp>
+
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+ * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
+ *
+ * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
+ * property and proprietary rights in and to this material, related
+ * documentation and any modifications thereto. Any use, reproduction,
+ * disclosure or distribution of this material and related documentation
+ * without an express license agreement from NVIDIA CORPORATION or
+ * its affiliates is strictly prohibited.
+*/
+
+// #pragma once
+
+// #include <cstdint>
+/**
+ * \brief nvCOMP supported compression formats.
+*/
+/** enum class nvcomp::nvcompFormatType_t */
+public static final byte
+  LZ4 = (byte)(0),
+  Snappy = (byte)(1),
+  ANS = (byte)(2),
+  GDeflate = (byte)(3),
+  Cascaded = (byte)(4),
+  Bitcomp = (byte)(5),
+  Zstd = (byte)(6),
+  Deflate = (byte)(7),
+  Gzip = (byte)(8),
+  NotSupportedError = (byte)(255);
+ // namespace nvcomp
+
+
 // Parsed from <nvcomp.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2017-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2017-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -143,21 +181,25 @@ public static final int
 // #pragma once
 
 // #ifdef __has_include
-// #if __has_include(<cuda_runtime.h>)
-// #include <cuda_runtime.h>
-// #else
-// #ifndef __device__
-// #define __device__
-// #endif
-// #ifndef __host__
-// #define __host__
-// #endif
-// #endif
 // #endif
 
+// clang-format off
 // #include "nvcomp/shared_types.h"
 // #include "nvcomp/version.h"
 // #include "nvcomp_export.h"
+
+// #include "nvcomp/ans.h"
+// #include "nvcomp/bitcomp.h"
+// #include "nvcomp/cascaded.h"
+// #include "nvcomp/crc32.h"
+// #include "nvcomp/crc64.h"
+// #include "nvcomp/deflate.h"
+// #include "nvcomp/gdeflate.h"
+// #include "nvcomp/gzip.h"
+// #include "nvcomp/lz4.h"
+// #include "nvcomp/snappy.h"
+// #include "nvcomp/zstd.h"
+// clang-format on
 
 // #ifdef __cplusplus
 // #endif
@@ -187,7 +229,7 @@ public static native @Cast("const char*") BytePointer nvcompGetStatusString(@Cas
 // Parsed from <nvcomp.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2020-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2020-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -200,32 +242,22 @@ public static native @Cast("const char*") BytePointer nvcompGetStatusString(@Cas
 
 // #pragma once
 
+// #include <cstddef>
 // #include <cstdint>
 // #include <stdexcept>
 // #include <string>
+// #include <type_traits>
 
 // #include "nvcomp.h"
-
-/**
- * \brief nvCOMP supported compression formats.
-*/
-/** enum class nvcomp::nvcompFormatType_t */
-public static final byte
-  LZ4 = (byte)(0),
-  Snappy = (byte)(1),
-  ANS = (byte)(2),
-  GDeflate = (byte)(3),
-  Cascaded = (byte)(4),
-  Bitcomp = (byte)(5),
-  Zstd = (byte)(6),
-  Deflate = (byte)(7),
-  Gzip = (byte)(8),
-  NotSupportedError = (byte)(255);
+// #include "nvcomp/shared_types.h"
+// #include "nvcomp/shared_types.hpp"
 // Targeting ../nvcomp/NVCompException.java
 
 
 
 // #ifndef DOXYGEN_SHOULD_SKIP_THIS
+
+@Namespace("nvcomp") public static native @Cast("size_t") long sizeOfnvcompType(@Cast("nvcompType_t") int type);
 
 /**
  * \brief Retrieve the applicable nvCOMP type for a standard type.
@@ -247,11 +279,30 @@ public static final byte
 
  // namespace nvcomp
 
+// Foundational C++ API headers.
+// #include "nvcomp/formatSpec.hpp"
+// #include "nvcomp/nvcompManager.hpp"
+// #include "nvcomp/utils.hpp"
+
+// GPU format headers.
+// #include "nvcomp/ans.hpp"
+// #include "nvcomp/bitcomp.hpp"
+// #include "nvcomp/cascaded.hpp"
+// #include "nvcomp/deflate.hpp"
+// #include "nvcomp/gdeflate.hpp"
+// #include "nvcomp/gzip.hpp"
+// #include "nvcomp/lz4.hpp"
+// #include "nvcomp/snappy.hpp"
+// #include "nvcomp/zstd.hpp"
+
+// GPU manager factory.
+// #include "nvcomp/nvcompManagerFactory.hpp"
+
 
 // Parsed from <nvcomp/nvcompManager.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2020-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2020-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -264,11 +315,12 @@ public static final byte
 
 // #pragma once
 
+// #include <cstdint>
 // #include <functional>
 // #include <memory>
 // #include <vector>
 
-// #include "nvcomp.hpp"
+// #include "nvcomp.h"
 
 /**
  * \brief Custom allocator function type that receives a size in bytes to allocate
@@ -296,9 +348,21 @@ public static final int
   WITH_UNCOMPRESSED_SIZE = 2;
 
 /**
+ * \brief Enumeration that defines how an nvCOMP manager trades off kernel latency
+ * against concurrency with other work on the device.
+ */
+/** enum class nvcomp::ExecutionPolicy */
+public static final int
+  /** Use implementation optimized for concurrency. */
+  Concurrency = 0,
+
+  /** Use implementation optimized for latency. */
+  Latency = 1;
+
+/**
  * \brief Enumeration that defines the checksum policy used by an nvCOMP manager.
  */
-/** enum nvcomp::ChecksumPolicy */
+/** enum class nvcomp::ChecksumPolicy */
 public static final int
   /** During compression, do not compute checksums.
    *  During decompression, do not verify checksums. */
@@ -350,7 +414,7 @@ public static final int
 // Parsed from <nvcomp/nvcompManagerFactory.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2022-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2022-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -370,6 +434,7 @@ public static final int
 // #include "gdeflate.hpp"
 // #include "gzip.hpp"
 // #include "lz4.hpp"
+// #include "nvcomp/shared_types.hpp"
 // #include "nvcompManager.hpp"
 // #include "snappy.hpp"
 // #include "zstd.hpp"
@@ -383,17 +448,23 @@ public static final int
  *                        The buffer can be either in host or device memory.
  * @param stream [in] The CUDA stream to perform the operation on.
  * @param checksum_policy [in] The checksum policy to use.
+ * @param execution_policy [in] Setting to configure whether the manager favors kernel
+ *                             latency or concurrency with other device work.
  * @param backend [in] The backend (CUDA / hardware decompress engine) to use.
  * @param use_de_sort [in] Whether to sort before hardware decompression for load balancing (for LZ4, Snappy, Deflate, and Gzip).
+ * @param algorithm [in] The decompression algorithm to use when the format's
+ *                      decompression options support selecting an algorithm.
  *
  * @return The constructed manager instance.
  */
 @Namespace("nvcomp") public static native @SharedPtr nvcompManagerBase create_manager(
   @Cast("const uint8_t*") BytePointer comp_buffer,
   CUstream_st stream/*=0*/,
-  @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::NoComputeNoVerify*/,
+  @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::ChecksumPolicy::NoComputeNoVerify*/,
+  @Cast("nvcomp::ExecutionPolicy") int execution_policy/*=nvcomp::ExecutionPolicy::Concurrency*/,
   @Cast("nvcompDecompressBackend_t") int backend/*=NVCOMP_DECOMPRESS_BACKEND_DEFAULT*/,
-  @Cast("bool") boolean use_de_sort/*=false*/
+  @Cast("bool") boolean use_de_sort/*=false*/,
+  int algorithm/*=0*/
 );
 @Namespace("nvcomp") public static native @SharedPtr nvcompManagerBase create_manager(
   @Cast("const uint8_t*") BytePointer comp_buffer
@@ -401,9 +472,11 @@ public static final int
 @Namespace("nvcomp") public static native @SharedPtr nvcompManagerBase create_manager(
   @Cast("const uint8_t*") ByteBuffer comp_buffer,
   CUstream_st stream/*=0*/,
-  @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::NoComputeNoVerify*/,
+  @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::ChecksumPolicy::NoComputeNoVerify*/,
+  @Cast("nvcomp::ExecutionPolicy") int execution_policy/*=nvcomp::ExecutionPolicy::Concurrency*/,
   @Cast("nvcompDecompressBackend_t") int backend/*=NVCOMP_DECOMPRESS_BACKEND_DEFAULT*/,
-  @Cast("bool") boolean use_de_sort/*=false*/
+  @Cast("bool") boolean use_de_sort/*=false*/,
+  int algorithm/*=0*/
 );
 @Namespace("nvcomp") public static native @SharedPtr nvcompManagerBase create_manager(
   @Cast("const uint8_t*") ByteBuffer comp_buffer
@@ -411,9 +484,11 @@ public static final int
 @Namespace("nvcomp") public static native @SharedPtr nvcompManagerBase create_manager(
   @Cast("const uint8_t*") byte[] comp_buffer,
   CUstream_st stream/*=0*/,
-  @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::NoComputeNoVerify*/,
+  @Cast("nvcomp::ChecksumPolicy") int checksum_policy/*=nvcomp::ChecksumPolicy::NoComputeNoVerify*/,
+  @Cast("nvcomp::ExecutionPolicy") int execution_policy/*=nvcomp::ExecutionPolicy::Concurrency*/,
   @Cast("nvcompDecompressBackend_t") int backend/*=NVCOMP_DECOMPRESS_BACKEND_DEFAULT*/,
-  @Cast("bool") boolean use_de_sort/*=false*/
+  @Cast("bool") boolean use_de_sort/*=false*/,
+  int algorithm/*=0*/
 );
 @Namespace("nvcomp") public static native @SharedPtr nvcompManagerBase create_manager(
   @Cast("const uint8_t*") byte[] comp_buffer
@@ -440,6 +515,34 @@ public static final int
  // namespace nvcomp
 
 
+// Parsed from <nvcomp/native/bitcomp_mode.h>
+
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+ * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
+ *
+ * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
+ * property and proprietary rights in and to this material, related
+ * documentation and any modifications thereto. Any use, reproduction,
+ * disclosure or distribution of this material and related documentation
+ * without an express license agreement from NVIDIA CORPORATION or
+ * its affiliates is strictly prohibited.
+ */
+
+// #pragma once
+
+/**
+ * \brief Bitcomp compression mode.
+ */
+/** enum bitcompMode_t */
+public static final int
+  BITCOMP_LOSSLESS = 0,
+  /** Lossy compression of floating-point data quantized to signed integers. */
+  BITCOMP_LOSSY_FP_TO_SIGNED = 1,
+  /** Lossy compression of floating-point data quantized to unsigned integers. */
+  BITCOMP_LOSSY_FP_TO_UNSIGNED = 2;
+
+
 // Parsed from <nvcomp/formatSpec.hpp>
 
 /*
@@ -459,6 +562,9 @@ public static final int
 
 // #include <cassert>
 
+// #include "nvcomp/ans.h"
+// #include "nvcomp/cascaded.h"
+// #include "nvcomp/native/bitcomp_mode.h"
 // #include "nvcomp/shared_types.h"
 // Targeting ../nvcomp/ANSFormatSpecHeader.java
 
@@ -550,6 +656,13 @@ public static final long nvcompANSCompressionMaxAllowedChunkSize = nvcompANSComp
 public static final long nvcompANSDecompressionMaxAllowedChunkSize = nvcompANSDecompressionMaxAllowedChunkSize();
 
 /**
+ * \brief Maximum {@code histogram_reduction_log2} for ANS compression. N keeps 1/2^N of each
+ * warp's histogram slice, so this cap is 1/256.
+ */
+@MemberGetter public static native @Cast("const uint8_t") byte nvcompANSMaxHistogramReductionLog2();
+public static final byte nvcompANSMaxHistogramReductionLog2 = nvcompANSMaxHistogramReductionLog2();
+
+/**
  * \brief The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers
  * used for input, output, or temporary memory, passed to compression functions.
  *
@@ -577,10 +690,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSCompressGetRequ
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] The number of chunks of memory in the batch.
  * @param max_uncompressed_chunk_bytes [in] The maximum size of a chunk in the
@@ -591,14 +703,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSCompressGetRequ
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedANSCompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedANSCompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedANSCompressOpts_t compress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -688,6 +803,8 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSCompressGetMaxO
  * @param device_uncompressed_chunk_bytes [in] Array with size \p num_chunks of
  * sizes of the uncompressed chunks in bytes.
  * The sizes should reside in device-accessible memory.
+ * Each size must be a multiple of the byte width of \p compress_opts.data_type
+ * (four bytes for {@code NVCOMP_TYPE_FLOAT32}).
  * @param max_uncompressed_chunk_bytes [in] The size of the largest uncompressed chunk.
  * @param num_chunks [in] Number of chunks of data to compress.
  * @param device_temp_ptr [in] The temporary GPU workspace, could be NULL in case
@@ -801,10 +918,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSDecompressGetRe
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -814,14 +930,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSDecompressGetRe
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in] The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedANSDecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedANSDecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedANSDecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -966,10 +1085,12 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSGetDecompressSi
  * The sizes should reside in device-accessible memory. If a
  * size is not large enough to hold all decompressed data, the decompressor
  * will set the status in \p device_statuses corresponding to the
- * overflow chunk to {@code nvcompErrorCannotDecompress}.
+ * overflow chunk to {@code nvcompErrorOutputBufferTooSmall}. The chunk is rejected before
+ * anything is written to its output buffer. If {@code skip_validate} is set in \p decompress_opts,
+ * the overflow is only detected after the fact: the out-of-bounds write is not prevented.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
- * This argument needs to be preallocated.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] The temporary GPU space, could be NULL in case temporary space is not needed.
  * Must be aligned to the value in the {@code temp} member of the
@@ -987,10 +1108,11 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSGetDecompressSi
  * @param device_statuses [out] Array with size \p num_chunks of statuses in
  * device-accessible memory. This argument needs to be preallocated. For each
  * chunk, if the decompression is successful, the status will be set to
- * {@code nvcompSuccess}. If the decompression is not successful, for example due to
- * the corrupted input or out-of-bound errors, the status will be set to
+ * {@code nvcompSuccess}. If the decompressed data exceeds the capacity of the output buffer as
+ * provided in \p device_uncompressed_buffer_bytes, the status will be set to
+ * {@code nvcompErrorOutputBufferTooSmall}. If the decompression is not successful for another
+ * reason, for example due to corrupted input, the status will be set to
  * {@code nvcompErrorCannotDecompress}.
- * Can be NULL if desired, in which case error status is not reported.
  * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successfully launched, and an error code otherwise.
@@ -1057,7 +1179,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSDecompressAsync
 // Parsed from <nvcomp/ans.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2022-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2022-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -1083,7 +1205,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSDecompressAsync
 // Parsed from <nvcomp/bitcomp.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2017-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2017-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -1098,6 +1220,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedANSDecompressAsync
 // #define NVCOMP_BITCOMP_H
 
 // #include "nvcomp.h"
+// #include "nvcomp/native/bitcomp_mode.h"
 
 // #ifdef __cplusplus
 // Targeting ../nvcomp/nvcompBatchedBitcompCompressOpts_t.java
@@ -1158,10 +1281,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompCompressGet
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] The number of chunks of memory in the batch.
  * @param max_uncompressed_chunk_bytes [in] The maximum size of a chunk in the
@@ -1172,14 +1294,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompCompressGet
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompCompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompCompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedBitcompCompressOpts_t compress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -1380,10 +1505,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompDecompressG
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -1393,14 +1517,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompDecompressG
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in]  The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompDecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompDecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedBitcompDecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -1531,7 +1658,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompGetDecompre
  * \warning Violating any of the conditions listed in the parameter descriptions
  * below may result in undefined behaviour.
  * 
- * \warning Providing a corrupt buffer for decompression will result in undefined 
+ * \warning Providing a corrupt buffer for decompression will result in undefined
  * behavior.
  *
  * \note The function is not completely asynchronous, as it needs to look
@@ -1553,10 +1680,12 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompGetDecompre
  * The sizes should reside in device-accessible memory. If a
  * size is not large enough to hold all decompressed data, the decompressor
  * will set the status in \p device_statuses corresponding to the
- * overflow chunk to {@code nvcompErrorCannotDecompress}.
+ * overflow chunk to {@code nvcompErrorOutputBufferTooSmall}. The decompressor writes
+ * whole values of the data type, so the size must be at least the uncompressed
+ * size rounded up to a multiple of the data type size.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
- * This argument needs to be preallocated.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] Temporary scratch memory.
  * @param temp_bytes [in] Size of temporary scratch memory.
@@ -1574,7 +1703,6 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompGetDecompre
  * {@code nvcompSuccess}. Passing corrupt, invalid, or insufficient data leads to
  * undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed
  * in this scenario as only a limited validation is performed to maintain performance.
- * Can be NULL if desired, in which case error status is not reported.
  * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successfully launched, and an error code otherwise.
@@ -1641,7 +1769,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompDecompressA
 // Parsed from <nvcomp/bitcomp.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2020-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2020-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -1667,7 +1795,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompDecompressA
 // Parsed from <nvcomp/cascaded.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2017-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2017-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -1684,6 +1812,92 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedBitcompDecompressA
 // #include "nvcomp.h"
 
 // #ifdef __cplusplus
+// #include <cstdint>
+// #else
+// #include <stdint.h>
+// #endif // __cplusplus
+
+// #ifdef __cplusplus
+// #endif
+
+/**
+ * \brief Selects the Cascaded compression mode.
+ */
+/** enum nvcompCascadedMode_t */
+public static final int
+  /**
+   * \brief Cascaded common options are not specified.
+   *
+   * This value is only valid for decompression. An unspecified mode maximizes
+   * decompression support at the cost of decompression performance.
+   */
+  NVCOMP_CASCADED_MODE_UNSPECIFIED = 0,
+  /**
+   * \brief Select adaptive asymmetric Cascaded compression.
+   */
+  NVCOMP_CASCADED_MODE_ASYMMETRIC = 1,
+  /**
+   * \brief Select Terminal Cascaded compression and matching decompression.
+   *
+   * Supports signed and unsigned 32- and 64-bit integer types.
+   */
+  NVCOMP_CASCADED_MODE_SYMMETRIC = 2;
+
+/**
+ * \brief Terminal codecs considered during compression and supported during
+ * decompression.
+ *
+ * Values may be combined as a bit mask using bitwise OR. An enabled codec is
+ * considered by the compressor, but is not guaranteed to be used.
+ *
+ * NVCOMP_CASCADED_TERMINAL_CODEC_UNSPECIFIED is invalid for compression and
+ * for decompression when the mode is specified. It is ignored when the mode is
+ * NVCOMP_CASCADED_MODE_UNSPECIFIED.
+ *
+ * During decompression, the mask identifies the terminal codecs that may have
+ * been used to produce the input. If an input uses a terminal codec not included
+ * in this mask, decompression reports {@code nvcompErrorCannotDecompress} for that
+ * input.
+ */
+/** enum nvcompCascadedTerminalCodec_t */
+public static final int
+  NVCOMP_CASCADED_TERMINAL_CODEC_UNSPECIFIED = 0,
+  NVCOMP_CASCADED_TERMINAL_CODEC_CASCADED_BITPACK = 1 << 0;
+
+/**
+ * \brief Fine-grained encodings considered when Cascaded bitpacking is used as
+ * the terminal codec.
+ *
+ * Values may be combined as a bit mask using bitwise OR. For example,
+ * NVCOMP_CASCADED_FINE_GRAINED_ENCODING_DELTA | NVCOMP_CASCADED_FINE_GRAINED_ENCODING_RLE
+ * enables both encodings.
+ *
+ * Asymmetric mode currently requires
+ * NVCOMP_CASCADED_FINE_GRAINED_ENCODING_FOR to be enabled. In symmetric mode,
+ * Frame Of Reference encoding is optional.
+ */
+/** enum nvcompCascadedFineGrainedEncoding_t */
+public static final int
+  NVCOMP_CASCADED_FINE_GRAINED_ENCODING_NONE = 0,
+  NVCOMP_CASCADED_FINE_GRAINED_ENCODING_DELTA = 1 << 0,
+  NVCOMP_CASCADED_FINE_GRAINED_ENCODING_RLE = 1 << 1,
+  NVCOMP_CASCADED_FINE_GRAINED_ENCODING_FOR = 1 << 2,
+  NVCOMP_CASCADED_FINE_GRAINED_ENCODING_ALL = NVCOMP_CASCADED_FINE_GRAINED_ENCODING_DELTA |
+                                              NVCOMP_CASCADED_FINE_GRAINED_ENCODING_RLE |
+                                              NVCOMP_CASCADED_FINE_GRAINED_ENCODING_FOR;
+
+/**
+ * \brief Coarse-grained encodings considered during compression and supported
+ * during decompression for the complete input stream.
+ *
+ * No coarse-grained encodings are currently supported.
+ */
+/** enum nvcompCascadedCoarseGrainedEncoding_t */
+public static final int
+  NVCOMP_CASCADED_COARSE_GRAINED_ENCODING_NONE = 0;
+// Targeting ../nvcomp/nvcompCascadedCommonOpts_t.java
+
+
 // Targeting ../nvcomp/nvcompBatchedCascadedCompressOpts_t.java
 
 
@@ -1742,10 +1956,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedCompressGe
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] The number of chunks of memory in the batch.
  * @param max_uncompressed_chunk_bytes [in] The maximum size of a chunk in the
@@ -1756,14 +1969,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedCompressGe
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedCompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedCompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedCascadedCompressOpts_t compress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -1857,7 +2073,8 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedCompressGe
  * sizes of the uncompressed chunks in bytes.
  * The sizes should reside in device-accessible memory.
  * Each chunk size must be a multiple of the size of the data type specified by
- * compress_opts.type, else this may crash or produce invalid output.
+ * compress_opts.common_opts.data_type, else this may crash or produce invalid
+ * output.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest uncompressed chunk.
  * This parameter is currently unused. Set it to either the actual value
  * or zero.
@@ -1967,10 +2184,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedDecompress
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -1980,14 +2196,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedDecompress
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in] The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedDecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedDecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedCascadedDecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -2114,6 +2333,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedGetDecompr
  * This function is used to decompress compressed buffers produced by
  * \ref nvcompBatchedCascadedCompressAsync.
  *
+ * \note All compressed buffers in a batch must use data types with the same
+ * element width; mixed-width batches are not supported.
+ *
  * \warning Violating any of the conditions listed in the parameter descriptions
  * below may result in undefined behaviour.
  *
@@ -2138,7 +2360,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedGetDecompr
  * overflow chunk to {@code nvcompErrorCannotDecompress}.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
- * This argument needs to be preallocated.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] This argument is not used.
  * @param temp_bytes [in] This argument is not used.
@@ -2222,7 +2444,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCascadedDecompress
 // Parsed from <nvcomp/crc32.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2017-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2017-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -2469,11 +2691,10 @@ public static final long nvcompCRC32DeducedMaxInputChunkBytes = nvcompCRC32Deduc
  *
  * This function is always synchronous with respect to the host. When directly
  * passing the maximum input chunk size in \p max_input_chunk_bytes, no
- * synchronization with the device happens and \p stream is ignored. When
- * deducing \p max_input_chunk_bytes from \p device_input_chunk_bytes, the
- * function synchronizes with \p stream. On devices that do not support
- * stream-ordered memory allocation, the function synchronizes with the entire
- * device in this case.
+ * synchronization with the device happens. When deducing \p max_input_chunk_bytes
+ * from \p device_input_chunk_bytes, the function synchronizes with \p stream.
+ * On devices that do not support stream-ordered memory allocation, the function
+ * synchronizes with the entire device in this case.
  * 
  * @param device_input_chunk_bytes [in] Array with size \p num_chunks of sizes of
  * the input chunks in bytes, residing in device-accessible memory, or \ref
@@ -2484,8 +2705,7 @@ public static final long nvcompCRC32DeducedMaxInputChunkBytes = nvcompCRC32Deduc
  * @param kernel_conf [out] Pointer to the kernel configuration to be filled.
  * @param max_input_chunk_bytes [in] Maximum input chunk size in bytes, or \ref
  * nvcompCRC32DeducedMaxInputChunkBytes to deduce from \p device_input_chunk_bytes.
- * @param stream [in] The CUDA stream to operate on. Ignored if \p
- * max_input_chunk_bytes is directly specified.
+ * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
@@ -2573,7 +2793,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedCRC32SearchConf(
 // Parsed from <nvcomp/deflate.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2017-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2017-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -2654,10 +2874,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateCompressGet
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] The number of chunks of memory in the batch.
  * @param max_uncompressed_chunk_bytes [in] The maximum size of a chunk in the
@@ -2668,14 +2887,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateCompressGet
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateCompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateCompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedDeflateCompressOpts_t compress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -2769,8 +2991,6 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateCompressGet
  * @param device_uncompressed_chunk_bytes [in] Array with size \p num_chunks of
  * sizes of the uncompressed chunks in bytes.
  * The sizes should reside in device-accessible memory.
- * Chunk sizes must not exceed 65536 bytes. For best performance, a chunk size
- * of 65536 bytes is recommended.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest uncompressed chunk.
  * @param num_chunks [in] Number of chunks of data to compress.
  * @param device_temp_ptr [in] The temporary GPU workspace.
@@ -2883,10 +3103,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateDecompressG
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -2896,14 +3115,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateDecompressG
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in] The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateDecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateDecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedDeflateDecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -3052,10 +3274,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateGetDecompre
  * overflow chunk to {@code nvcompErrorCannotDecompress}.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
- * This argument needs to be preallocated.
- * When {@code NVCOMP_DECOMPRESS_BACKEND_HARDWARE} is specified in \p decompress_opts.backend,
- * this parameter is required. For {@code NVCOMP_DECOMPRESS_BACKEND_CUDA}, it is optional
- * and may be set to NULL if reporting the actual sizes is not necessary.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] The temporary GPU space.
  * Must be aligned to the value in the {@code temp} member of the
@@ -3076,7 +3295,6 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateGetDecompre
  * {@code nvcompSuccess}. Passing corrupt, invalid, or insufficient data leads to
  * undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed
  * in this scenario as only a limited validation is performed to maintain performance.
- * Can be NULL if desired, in which case error status is not reported.
  * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successfully launched, and an error code otherwise.
@@ -3143,7 +3361,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateDecompressA
 // Parsed from <nvcomp/deflate.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2020-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2020-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -3169,7 +3387,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedDeflateDecompressA
 // Parsed from <nvcomp/gdeflate.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2017-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2017-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -3248,10 +3466,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateCompressGe
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * \note For best performance, a chunk size of 65536 bytes is recommended.
  *
@@ -3264,14 +3481,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateCompressGe
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateCompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateCompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedGdeflateCompressOpts_t compress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -3367,8 +3587,6 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateCompressGe
  * @param device_uncompressed_chunk_bytes [in] Array with size \p num_chunks of
  * sizes of the uncompressed chunks in bytes.
  * The sizes should reside in device-accessible memory.
- * Chunk sizes must not exceed 65536 bytes. For best performance, a chunk size
- * of 65536 bytes is recommended.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest uncompressed chunk.
  * @param num_chunks [in] Number of chunks of data to compress.
  * @param device_temp_ptr [in] The temporary GPU workspace.
@@ -3481,10 +3699,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateDecompress
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -3494,14 +3711,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateDecompress
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in] The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateDecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateDecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedGdeflateDecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -3654,8 +3874,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateGetDecompr
  * overflow chunk to {@code nvcompErrorCannotDecompress}.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
- * This argument needs to be preallocated, but can be NULL if desired,
- * in which case the actual sizes are not reported.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] The temporary GPU space.
  * Must be aligned to the value in the {@code temp} member of the
@@ -3676,7 +3895,6 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateGetDecompr
  * {@code nvcompSuccess}. Passing corrupt, invalid, or insufficient data leads to
  * undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed
  * in this scenario as only a limited validation is performed to maintain performance.
- * Can be NULL if desired, in which case error status is not reported.
  * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successfully launched, and an error code otherwise.
@@ -3743,7 +3961,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateDecompress
 // Parsed from <nvcomp/gdeflate.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2022-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2022-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -3769,7 +3987,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGdeflateDecompress
 // Parsed from <nvcomp/gzip.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2017-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2017-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -3820,10 +4038,9 @@ public static final long nvcompGzipCompressionMaxAllowedChunkSize = nvcompGzipCo
 @MemberGetter public static native @Const @ByRef nvcompBatchedGzipDecompressOpts_t nvcompBatchedGzipDecompressDefaultOpts();
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] The number of chunks of memory in the batch.
  * @param max_uncompressed_chunk_bytes [in] The maximum size of a chunk in the
@@ -3834,15 +4051,21 @@ public static final long nvcompGzipCompressionMaxAllowedChunkSize = nvcompGzipCo
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipCompressGetTempSizeAsync(
-  @Cast("size_t") long num_chunks,
-  @Cast("size_t") long max_uncompressed_chunk_bytes,
-  @ByVal nvcompBatchedGzipCompressOpts_t compress_opts,
-  @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
-);
+
+
+/**
+ * \brief The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers
+ * used for input, output, or temporary memory, passed to compression functions.
+ *
+ * \note In all cases, typed memory buffers must still be aligned to their type's size,
+ * e.g., 4 bytes for {@code int}.
+ */
+@MemberGetter public static native @Cast("const size_t") long nvcompGzipRequiredCompressionAlignment();
+public static final long nvcompGzipRequiredCompressionAlignment = nvcompGzipRequiredCompressionAlignment();
 
 /**
  * \brief Get the minimum buffer alignment requirements for compression.
@@ -4009,10 +4232,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipDecompressGetR
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -4022,14 +4244,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipDecompressGetR
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in] The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipDecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipDecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedGzipDecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -4114,6 +4339,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipDecompressGetT
  *
  * This is needed when we do not know the expected output size.
  *
+ * \note Does not support multi-member gzip files, i.e., chunks containing
+ * more than one concatenated gzip member.
+ *
  * \warning If the stream is corrupt, the calculated sizes will be invalid.
  *
  * \warning Violating any of the conditions listed in the parameter descriptions
@@ -4154,6 +4382,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipGetDecompressS
 /**
  * \brief Perform batched asynchronous decompression.
  *
+ * \note Does not support multi-member gzip files, i.e., chunks containing
+ * more than one concatenated gzip member.
+ *
  * \warning Violating any of the conditions listed in the parameter descriptions
  * below may result in undefined behaviour.
  * 
@@ -4180,10 +4411,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipGetDecompressS
  * overflow chunk to {@code nvcompErrorCannotDecompress}.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
- * This argument needs to be preallocated.
- * When {@code NVCOMP_DECOMPRESS_BACKEND_HARDWARE} is specified in \p decompress_opts.backend,
- * this parameter is required. For {@code NVCOMP_DECOMPRESS_BACKEND_CUDA}, it is optional
- * and may be set to NULL if reporting the actual sizes is not necessary.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] The temporary GPU space.
  * Must be aligned to the value in the {@code temp} member of the
@@ -4204,7 +4432,6 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedGzipGetDecompressS
  * {@code nvcompSuccess}. Passing corrupt, invalid, or insufficient data leads to
  * undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed
  * in this scenario as only a limited validation is performed to maintain performance.
- * Can be NULL if desired, in which case error status is not reported.
  * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successfully launched, and an error code otherwise.
@@ -4348,10 +4575,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4CompressGetRequ
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * \note For best performance, a chunk size of 65536 bytes is recommended.
  *
@@ -4364,14 +4590,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4CompressGetRequ
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4CompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4CompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedLZ4CompressOpts_t compress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -4467,8 +4696,6 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4CompressGetMaxO
  * The sizes should reside in device-accessible memory.
  * Each chunk size must be a multiple of the size of the data type specified by
  * compress_opts.data_type.
- * Chunk sizes must not exceed 16777216 bytes. For best performance, a chunk size
- * of 65536 bytes is recommended.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest uncompressed chunk.
  * @param num_chunks [in] Number of chunks of data to compress.
  * @param device_temp_ptr [in] The temporary GPU workspace.
@@ -4581,10 +4808,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4DecompressGetRe
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -4594,14 +4820,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4DecompressGetRe
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in] The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4DecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4DecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedLZ4DecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -4748,13 +4977,11 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4GetDecompressSi
  * The sizes should reside in device-accessible memory. If a
  * size is not large enough to hold all decompressed data, the decompressor
  * will set the status in \p device_statuses corresponding to the
- * overflow chunk to {@code nvcompErrorCannotDecompress}.
+ * overflow chunk to {@code nvcompErrorOutputBufferTooSmall}. Note that the overflow
+ * is detected after the fact: the out-of-bounds write is not prevented.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
- * This argument needs to be preallocated.
- * When {@code NVCOMP_DECOMPRESS_BACKEND_HARDWARE} is specified in \p decompress_opts.backend,
- * this parameter is required. For {@code NVCOMP_DECOMPRESS_BACKEND_CUDA}, it is optional
- * and may be set to NULL if reporting the actual sizes is not necessary.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] The temporary GPU space.
  * Must be aligned to the value in the {@code temp} member of the
@@ -4773,11 +5000,12 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4GetDecompressSi
  * device-accessible memory. This argument needs to be preallocated. For each
  * chunk, if the decompression is successful, the status will be set to
  * {@code nvcompSuccess}. If decompression using the CUDA backend is not successful,
- * for example due to the corrupted input or out-of-bound errors, the {@code device_statuses}
- * will be set to {@code nvcompErrorCannotDecompress}. If using the hardware backend,
- * any corrupted input leads to undefined behavior and the {@code device_statuses}
- * are always set to {@code nvcompSuccess}.
- * Can be NULL if desired, in which case error status is not reported.
+ * due to corrupted input, the {@code device_statuses} will be set to
+ * {@code nvcompErrorCannotDecompress}. If the decompressed data exceeds the capacity of the
+ * output buffer as provided in \p device_uncompressed_buffer_bytes, the {@code device_statuses}
+ * will be set to {@code nvcompErrorOutputBufferTooSmall} for both backends. If using the hardware backend, any corrupted input leads to
+ * undefined behavior and the {@code device_statuses} are set to {@code nvcompSuccess} unless the
+ * output buffer capacity is exceeded.
  * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successfully launched, and an error code otherwise.
@@ -4870,7 +5098,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedLZ4DecompressAsync
 // Parsed from <nvcomp/snappy.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2017-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2017-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -4947,10 +5175,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyCompressGetR
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] The number of chunks of memory in the batch.
  * @param max_uncompressed_chunk_bytes [in] The maximum size of a chunk in the
@@ -4961,14 +5188,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyCompressGetR
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyCompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyCompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedSnappyCompressOpts_t compress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -5173,10 +5403,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyDecompressGe
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -5186,14 +5415,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyDecompressGe
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in] The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyDecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyDecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedSnappyDecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -5336,13 +5568,12 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyGetDecompres
  * The sizes should reside in device-accessible memory. If a
  * size is not large enough to hold all decompressed data, the decompressor
  * will set the status in \p device_statuses corresponding to the
- * overflow chunk to {@code nvcompErrorCannotDecompress}.
+ * overflow chunk to {@code nvcompErrorOutputBufferTooSmall}. The out-of-bounds write is
+ * only prevented if the size stored in the stream header exceeds the buffer size. If
+ * the header understates the decoded size, the write still happens and is only reported.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
- * This argument needs to be preallocated.
- * When {@code NVCOMP_DECOMPRESS_BACKEND_HARDWARE} is specified in \p decompress_opts.backend,
- * this parameter is required. For {@code NVCOMP_DECOMPRESS_BACKEND_CUDA}, it is optional
- * and may be set to NULL if reporting the actual sizes is not necessary.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] The temporary GPU space, could be NULL in case temporary space is not needed.
  * Must be aligned to the value in the {@code temp} member of the
@@ -5360,10 +5591,11 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyGetDecompres
  * @param device_statuses [out] Array with size \p num_chunks of statuses in
  * device-accessible memory. This argument needs to be preallocated. For each
  * chunk, if the decompression is successful, the status will be set to
- * {@code nvcompSuccess}. Passing corrupt, invalid, or insufficient data leads to
+ * {@code nvcompSuccess}. If the decompressed data exceeds the capacity of the output buffer as
+ * provided in \p device_uncompressed_buffer_bytes, the status will be set to
+ * {@code nvcompErrorOutputBufferTooSmall} for both the CUDA and the hardware backend. Passing other corrupt or invalid data leads to
  * undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed
  * in this scenario as only a limited validation is performed to maintain performance.
- * Can be NULL if desired, in which case error status is not reported.
  * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successfully launched, and an error code otherwise.
@@ -5430,7 +5662,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyDecompressAs
 // Parsed from <nvcomp/snappy.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2022-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2022-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -5455,7 +5687,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedSnappyDecompressAs
 // Parsed from <nvcomp/zstd.h>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2022-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2022-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
@@ -5530,18 +5762,16 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdCompressGetReq
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for compression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for compression.
  *
  * \note For best performance, a chunk size of 65536 bytes is recommended.
- * 
- * \note This function must be called using the same CUDA device as the 
- * subsequent compression operations, since temporary storage requirements 
+ *
+ * \note This function must be called using the same CUDA device as the
+ * subsequent compression operations, since temporary storage requirements
  * are architecture-specific.
  *
- * \note This function does not interact asynchronously with the device,
- * its result can be used immediately.
- * 
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
+ *
  * @param num_chunks [in] The number of chunks of memory in the batch.
  * @param max_uncompressed_chunk_bytes [in] The maximum size of a chunk in the
  * batch.
@@ -5551,14 +5781,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdCompressGetReq
  * @param max_total_uncompressed_bytes [in] Upper bound on the total uncompressed
  * size of all chunks
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdCompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdCompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedZstdCompressOpts_t compress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -5654,8 +5887,6 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdCompressGetMax
  * @param device_uncompressed_chunk_bytes [in] Array with size \p num_chunks of
  * sizes of the uncompressed chunks in bytes.
  * The sizes should reside in device-accessible memory.
- * Chunk sizes must not exceed 16 MB. For best performance, a chunk size of
- * 64 KB is recommended.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest uncompressed chunk.
  * @param num_chunks [in] Number of chunks of data to compress.
  * @param device_temp_ptr [in] The temporary GPU workspace, could be NULL in case
@@ -5769,10 +6000,9 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdDecompressGetR
 );
 
 /**
- * \brief Get the amount of temporary memory required on the GPU for decompression
- * asynchronously.
+ * \brief Get the amount of temporary memory required on the GPU for decompression.
  *
- * \note This function does not interact with the device, its result can be used immediately.
+ * \note This function does not enqueue asynchronous work on the stream; its result can be used immediately.
  *
  * @param num_chunks [in] Number of chunks of data to be decompressed.
  * @param max_uncompressed_chunk_bytes [in] The size of the largest chunk in bytes
@@ -5782,14 +6012,17 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdDecompressGetR
  * during decompression. The value is returned on the host side.
  * @param max_total_uncompressed_bytes [in] The total decompressed size of all the chunks.
  *
+ * @param stream [in] The CUDA stream associated with the operation.
+ *
  * @return nvcompSuccess if successful, and an error code otherwise.
  */
-public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdDecompressGetTempSizeAsync(
+public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdDecompressGetTempSize(
   @Cast("size_t") long num_chunks,
   @Cast("size_t") long max_uncompressed_chunk_bytes,
   @ByVal nvcompBatchedZstdDecompressOpts_t decompress_opts,
   @Cast("size_t*") SizeTPointer temp_bytes,
-  @Cast("size_t") long max_total_uncompressed_bytes
+  @Cast("size_t") long max_total_uncompressed_bytes,
+  CUstream_st stream
 );
 
 /**
@@ -5932,9 +6165,11 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdGetDecompressS
  * The sizes should reside in device-accessible memory. If a
  * size is not large enough to hold all decompressed data, the decompressor
  * will set the status in \p device_statuses corresponding to the
- * overflow chunk to {@code nvcompErrorCannotDecompress}.
+ * overflow chunk to {@code nvcompErrorOutputBufferTooSmall}. Note that the overflow
+ * is detected after the fact: the out-of-bounds write is not prevented.
  * @param device_uncompressed_chunk_bytes [out] Array with size \p num_chunks to
  * be filled with the actual number of bytes decompressed for every chunk.
+ * This argument needs to be preallocated in device-accessible memory.
  * @param num_chunks [in] Number of chunks of data to decompress.
  * @param device_temp_ptr [in] The temporary GPU space, could be NULL in case temporary space is not needed.
   * Must be aligned to the value in the {@code temp} member of the
@@ -5952,10 +6187,12 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdGetDecompressS
  * @param device_statuses [out] Array with size \p num_chunks of statuses in
  * device-accessible memory. This argument needs to be preallocated. For each
  * chunk, if the decompression is successful, the status will be set to
- * {@code nvcompSuccess}. Passing corrupt, invalid, or insufficient data leads to
+ * {@code nvcompSuccess}. If the decompressed data exceeds the capacity of the output
+ * buffer as provided in \p device_uncompressed_buffer_bytes, the status will be
+ * set to {@code nvcompErrorOutputBufferTooSmall}.
+ * Passing corrupt, invalid, or insufficient data leads to
  * undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed
  * in this scenario as only a limited validation is performed to maintain performance.
- * Can be NULL if desired, in which case error status is not reported.
  * @param stream [in] The CUDA stream to operate on.
  *
  * @return nvcompSuccess if successfully launched, and an error code otherwise.
@@ -6022,7 +6259,7 @@ public static native @Cast("nvcompStatus_t") int nvcompBatchedZstdDecompressAsyn
 // Parsed from <nvcomp/zstd.hpp>
 
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2023-2025 NVIDIA CORPORATION & AFFILIATES.
+ * SPDX-FileCopyrightText: Copyright (c) 2023-2026 NVIDIA CORPORATION & AFFILIATES.
  * All rights reserved. SPDX-License-Identifier: LicenseRef-NvidiaProprietary
  *
  * NVIDIA CORPORATION, its affiliates and licensors retain all intellectual

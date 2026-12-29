@@ -56,7 +56,7 @@ public class nvcompCRC32Spec_t extends Pointer {
   /**
    * \brief Value with which to XOR the final CRC result.
    *
-   * If \ref ref_in is true, the XOR operation is applied after the final CRC
+   * If \ref ref_out is true, the XOR operation is applied after the final CRC
    * value is reflected.
    */
   public native @Cast("uint32_t") int xorout(); public native nvcompCRC32Spec_t xorout(int setter);
