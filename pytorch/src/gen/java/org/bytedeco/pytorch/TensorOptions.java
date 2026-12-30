@@ -115,6 +115,15 @@ private native void allocate(MemoryFormat memory_format);
   /** Sets the {@code memory_format} property on {@code TensorOptions}. */
   public native @ByVal @NoException(true) TensorOptions memory_format(
         @ByVal MemoryFormatOptional memory_format);
+  
+  /** Same as the setters taking {@code Optional} values, for values that are always present. */
+  public native @ByVal @NoException(true) TensorOptions device(@ByVal Device device);
+  public native @ByVal @NoException(true) TensorOptions dtype(@ByVal TypeMeta dtype);
+  public native @ByVal @NoException(true) TensorOptions dtype(ScalarType dtype);
+  public native @ByVal @NoException(true) TensorOptions layout(@ByVal Layout layout);
+  public native @ByVal @NoException(true) TensorOptions requires_grad(@Cast("bool") boolean requires_grad);
+  public native @ByVal @NoException(true) TensorOptions pinned_memory(@Cast("bool") boolean pinned_memory);
+  public native @ByVal @NoException(true) TensorOptions memory_format(MemoryFormat memory_format);
 
   /** Returns the device of the {@code TensorOptions}. */
   public native @ByVal @NoException(true) Device device();
