@@ -40,4 +40,5 @@ public class GatherOptions extends Pointer {
   public native @Cast("int64_t") long rootRank(); public native GatherOptions rootRank(long setter);
   public native @ByRef Milliseconds timeout(); public native GatherOptions timeout(Milliseconds setter);
   public native @Cast("bool") boolean asyncOp(); public native GatherOptions asyncOp(boolean setter);
+  public native @ByRef OptionalCollectiveConfig config(); public native GatherOptions config(OptionalCollectiveConfig setter);
 }

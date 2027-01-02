@@ -349,6 +349,15 @@ public class DispatchKeySet extends Pointer {
       static { Loader.load(); }
       /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
       public iterator(Pointer p) { super(p); }
+      /** Native array allocator. Access with {@link Pointer#position(long)}. */
+      public iterator(long size) { super((Pointer)null); allocateArray(size); }
+      private native void allocateArray(long size);
+      @Override public iterator position(long position) {
+          return (iterator)super.position(position);
+      }
+      @Override public iterator getPointer(long i) {
+          return new iterator((Pointer)this).offsetAddress(i);
+      }
   
     // final mask value should mask out the entire keyset
     @MemberGetter public static native @Cast("const uint8_t") byte end_iter_mask_val();
@@ -356,6 +365,9 @@ public class DispatchKeySet extends Pointer {
     // final key value should be the last DispatchKey
     @MemberGetter public static native @Cast("const uint8_t") byte end_iter_key_val();
     public static final byte end_iter_key_val = end_iter_key_val();
+
+    public iterator() { super((Pointer)null); allocate(); }
+    private native void allocate();
 
     // current_dispatchkey_idx_ will iterate through all functionality bits.
     // current_backendcomponent_idx_ will iterate through all backend bits.

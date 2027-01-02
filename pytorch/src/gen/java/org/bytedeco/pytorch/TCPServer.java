@@ -27,21 +27,14 @@ import static org.bytedeco.pytorch.global.torch.*;
 // a separate background thread (alternatively we call it daemon thread). The
 // client and server communicate via TCP sockets.
 //
-// Currently we have two types of server backends:
-// 1. TCPStoreBackend: a single thread to handle all incoming request
-// synchronously.
-// 2. LibUVTCPStoreBackend: an event-driven asynchronous stream processing that
-// leverages libuv library (https://github.com/libuv/libuv) for better
-// performance. And this backend now is recommended to users. (We set the
-// default value of `useLibUV` inside `TCPStoreOptions` to true now, so users
-// should get it by default).
+// The server is an event-driven asynchronous stream processor built on libuv
+// (https://github.com/libuv/libuv).
 //
 // Code structure:
 // ├── TCPStore client side API and server setup code:
 // │   TCPStore.hpp/TCPStore.cpp
-// ├── TCPStoreBackend server side API implementation code:
+// ├── Server background thread base class:
 // │   TCPStoreBackend.hpp/TCPStoreBackend.cpp
-// |   (actual class:`TCPStoreMasterDaemon`)
 // ├── LibUVTCPStoreBackend
 // │   TCPStoreLibUvBackend.cpp
 // |   (actual class: `LibUVStoreDaemon`)

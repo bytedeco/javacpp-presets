@@ -114,8 +114,6 @@ public class Generator extends Pointer {
 
   public native @ByVal Device device();
 
-  public native @NoException(true) void set_pyobj(@Cast("PyObject*") Pointer pyobj);
-
   public native @Cast("PyObject*") @NoException(true) Pointer pyobj();
 
   public native @ByVal Generator clone();

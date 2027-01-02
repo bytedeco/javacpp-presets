@@ -42,7 +42,7 @@ if [[ $PLATFORM == windows* ]]; then
     export PYTHON_BIN_PATH=$(which python.exe)
 fi
 
-PYTORCH_VERSION=2.15.0
+PYTORCH_VERSION=2.16.0
 
 export PYTORCH_BUILD_VERSION="$PYTORCH_VERSION"
 export PYTORCH_BUILD_NUMBER=1
@@ -147,7 +147,7 @@ mkdir -p "$PYTHON_INSTALL_PATH"
 
 export CFLAGS="-I$CPYTHON_PATH/include/ -I$PYTHON_LIB_PATH/include/python/"
 export PYTHONNOUSERSITE=1
-PIP_NO_BINARY=cython NO_CYTHON_COMPILE=true $PYTHON_BIN_PATH -m pip install --target=$PYTHON_LIB_PATH setuptools==67.6.1 pyyaml==6.0.2 typing_extensions==4.16.0 packaging==25.0 scikit-build-core==1.0.3 six==1.17.0
+PIP_NO_BINARY=cython NO_CYTHON_COMPILE=true $PYTHON_BIN_PATH -m pip install --target=$PYTHON_LIB_PATH setuptools==67.6.1 pyyaml==6.0.2 typing_extensions==4.16.0 packaging==25.0 scikit-build-core==1.2.1 spin==0.19 six==1.17.0
 
 case $PLATFORM in
     linux-x86)
@@ -266,7 +266,7 @@ sedinplace 's/include(${CMAKE_CURRENT_LIST_DIR}\/Modules\/FindOpenMP.cmake)/find
 #rm -f aten/src/ATen/native/cuda/SegmentReduce.cu
 
 #USE_FBGEMM=0 USE_KINETO=0 USE_GLOO=0 USE_MKLDNN=0 \
-BLAS=OpenBLAS "$PYTHON_BIN_PATH" setup.py develop
+BLAS=OpenBLAS "$PYTHON_BIN_PATH" -m spin develop
 
 rm -Rf ../include ../lib ../bin
 #if [[ ! -e torch/include/gloo ]]; then

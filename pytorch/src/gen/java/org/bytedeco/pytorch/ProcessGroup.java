@@ -465,24 +465,16 @@ public class ProcessGroup extends CustomClassHolder {
 
   // Hook API. Abort hooks forward to the default backend; pre/post collective
   // hooks are registered on the process group and fire around every collective
-  // issued through it (see firePreHook / firePostHook). Hooks are keyed by an
-  // opaque hook_id so they can be individually unregistered. Registration is
-  // expected to happen at setup time, not concurrently with collectives. See
-  // Hooks.hpp.
+  // issued through it, and around splitGroup, new_window and reconfigure (not
+  // when called on a Backend directly or overridden by a Python subclass; see
+  // firePreHook / firePostHook). Hooks are keyed by an opaque hook_id so they
+  // can be individually unregistered. Registration is expected to happen at
+  // setup time, not concurrently with collectives. See Hooks.hpp.
   public native @Cast("bool") boolean supportsAbortHooks();
 
   public native void registerAbortHook(@Cast("int64_t") long hook_id, @ByVal @Cast("c10d::AbortHook*") Func hook);
 
   public native void unregisterAbortHook(@Cast("int64_t") long hook_id);
-
-  // Completion hooks forward to the default backend for the same reason abort
-  // hooks do: completion is detected inside the backend, not by the dispatcher
-  // kernels that fire the pre/post hooks below.
-  public native @Cast("bool") boolean supportsCompletionHooks();
-
-  public native void registerCompletionHook(@Cast("int64_t") long hook_id, @ByVal CompletionHook hook);
-
-  public native void unregisterCompletionHook(@Cast("int64_t") long hook_id);
 
   
 
@@ -540,12 +532,13 @@ public class ProcessGroup extends CustomClassHolder {
         @IntrusivePtr("c10d::Store") @Cast({"", "c10::intrusive_ptr<c10d::Store>&"}) Store store,
         @Const @ByRef MergeOptions opts,
         int size);
-  // Fire registered pre-hooks for a collective and return the op_id assigned to
-  // it (0 when no hooks are registered). The tensor lists are only copied /
+  // Fire registered pre-hooks for an operation and return the op_id assigned
+  // to it (0 when no hooks are registered). The tensor lists are only copied /
   // flattened into the hook args when a pre-hook is registered, so the common
   // no-hook path adds no work. Overloaded for the various collective tensor
-  // shapes (flat, list-of-lists, single tensor, none). Invoked from the
-  // dispatcher kernels in Ops.cpp; see firePostHook for the matching post-hook.
+  // shapes (flat, list-of-lists, single tensor, none, device). Invoked from the
+  // dispatcher kernels in Ops.cpp and from the ProcessGroup methods that are
+  // not dispatcher ops; see firePostHook for the matching post-hook.
   public native @Cast("int64_t") long firePreHook(
         HookOpName name,
         @Cast("bool") boolean async_op,
@@ -585,13 +578,39 @@ public class ProcessGroup extends CustomClassHolder {
   public native @Cast("int64_t") long firePreHook(HookOpName name, @Cast("bool") boolean async_op, @Cast("int64_t") long root);
   public native @Cast("int64_t") long firePreHook(@Cast("c10d::HookOpName") byte name, @Cast("bool") boolean async_op, @Cast("int64_t") long root);
 
-  // Fire registered post-hooks for a collective, correlated with the matching
+  // For tensorless ops dispatched for a device (barrier).
+  public native @Cast("int64_t") long firePreHook(
+        HookOpName name,
+        @Cast("bool") boolean async_op,
+        @Cast("int64_t") long root,
+        @ByVal Device device);
+  public native @Cast("int64_t") long firePreHook(
+        @Cast("c10d::HookOpName") byte name,
+        @Cast("bool") boolean async_op,
+        @Cast("int64_t") long root,
+        @ByVal Device device);
+
+  // Fire registered post-hooks for an operation, correlated with the matching
   // pre-hook via op_id.
   public native void firePostHook(
         HookOpName name,
         @Cast("bool") boolean async_op,
         @Cast("int64_t") long op_id,
+        @IntrusivePtr("c10d::Work") @Cast({"", "c10::intrusive_ptr<c10d::Work>&"}) Work work,
+        @IntrusivePtr("c10d::ProcessGroup") @Cast({"", "c10::intrusive_ptr<c10d::ProcessGroup>&"}) ProcessGroup group/*={}*/,
+        @IntrusivePtr("c10d::Window") @Cast({"", "c10::intrusive_ptr<c10d::Window>&"}) Window window/*={}*/);
+  public native void firePostHook(
+        HookOpName name,
+        @Cast("bool") boolean async_op,
+        @Cast("int64_t") long op_id,
         @IntrusivePtr("c10d::Work") @Cast({"", "c10::intrusive_ptr<c10d::Work>&"}) Work work);
+  public native void firePostHook(
+        @Cast("c10d::HookOpName") byte name,
+        @Cast("bool") boolean async_op,
+        @Cast("int64_t") long op_id,
+        @IntrusivePtr("c10d::Work") @Cast({"", "c10::intrusive_ptr<c10d::Work>&"}) Work work,
+        @IntrusivePtr("c10d::ProcessGroup") @Cast({"", "c10::intrusive_ptr<c10d::ProcessGroup>&"}) ProcessGroup group/*={}*/,
+        @IntrusivePtr("c10d::Window") @Cast({"", "c10::intrusive_ptr<c10d::Window>&"}) Window window/*={}*/);
   public native void firePostHook(
         @Cast("c10d::HookOpName") byte name,
         @Cast("bool") boolean async_op,

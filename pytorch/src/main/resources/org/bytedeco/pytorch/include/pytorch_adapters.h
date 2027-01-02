@@ -1,8 +1,8 @@
 class JavaCPP_hidden StringViewAdapter final {
     public:
         using SizeT = typename std::basic_string<char>::size_type;
-        StringViewAdapter(const c10::string_view &sv) : ptr(sv.data()), size(sv.size()), svRef((c10::string_view &)sv) {}
-        StringViewAdapter(      c10::string_view &sv) : ptr(sv.data()), size(sv.size()), svRef(sv) {}
+        StringViewAdapter(const std::string_view &sv) : ptr(sv.data()), size(sv.size()), svRef((std::string_view &)sv) {}
+        StringViewAdapter(      std::string_view &sv) : ptr(sv.data()), size(sv.size()), svRef(sv) {}
 
         StringViewAdapter(const unsigned char *p, SizeT s, void *o) : ptr((const char *) p), size(s > 0 ? s : strlen(ptr)), sv(ptr, size), svRef(sv) { }
         StringViewAdapter(      unsigned char *p, SizeT s, void *o) : ptr((const char *) p), size(s > 0 ? s : strlen(ptr)), sv(ptr, size), svRef(sv) { }
@@ -16,13 +16,13 @@ class JavaCPP_hidden StringViewAdapter final {
         operator signed char *() { return (signed char *) ptr; } // Used when a string_view argument is passed as BytePointer
         operator const char *() { return ptr; } // Used when a string_view is returned by a function (as String)
 
-        operator c10::string_view&() { return svRef; }
-        operator c10::string_view*() { return &svRef; }
+        operator std::string_view&() { return svRef; }
+        operator std::string_view*() { return &svRef; }
 
         const char *ptr;
         SizeT size;
-        c10::string_view sv;
-        c10::string_view &svRef;
+        std::string_view sv;
+        std::string_view &svRef;
         void *owner = NULL;
 };
 

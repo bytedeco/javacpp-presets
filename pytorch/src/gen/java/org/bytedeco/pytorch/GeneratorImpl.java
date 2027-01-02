@@ -61,7 +61,12 @@ public class GeneratorImpl extends Pointer {
 
   public native @ByVal DispatchKeySet key_set();
 
-  public native @NoException(true) void set_pyobj(@Cast("PyObject*") Pointer pyobj);
-
+  // Borrowed pointer to this generator's Python object, or nullptr.
   public native @Cast("PyObject*") @NoException(true) Pointer pyobj();
+
+  public native @Cast("c10::impl::PyObjectSlot*") Pointer pyobj_slot();
+
+  public native @NoException(true) void incref_pyobject();
+  public native @NoException(true) void decref_pyobject();
+  public native @Cast("bool") @NoException(true) boolean try_incref_pyobject();
 }

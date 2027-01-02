@@ -41,4 +41,5 @@ public class AllreduceOptions extends Pointer {
   public native @ByRef @NoOffset Milliseconds timeout(); public native AllreduceOptions timeout(Milliseconds setter);
   public native @Cast("bool") boolean asyncOp(); public native AllreduceOptions asyncOp(boolean setter);
   public native @ByRef @NoOffset TensorOptional sparseIndices(); public native AllreduceOptions sparseIndices(TensorOptional setter);
+  public native @ByRef OptionalCollectiveConfig config(); public native AllreduceOptions config(OptionalCollectiveConfig setter);
 }

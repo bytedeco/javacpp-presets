@@ -266,6 +266,10 @@ public class Context extends Pointer {
   public native Float32MatmulPrecision float32MatmulPrecision();
   public native Float32Precision float32Precision(Float32Backend backend, Float32Op op);
   public native @Cast("at::Float32Precision") int float32Precision(@Cast("at::Float32Backend") int backend, @Cast("at::Float32Op") int op);
+  // The setting as stored, before inheritance is resolved (may be NONE or
+  // DEFAULT), so that it can be saved and restored exactly.
+  public native Float32Precision rawFloat32Precision(Float32Backend backend, Float32Op op);
+  public native @Cast("at::Float32Precision") int rawFloat32Precision(@Cast("at::Float32Backend") int backend, @Cast("at::Float32Op") int op);
   public native CuBLASReductionOption allowFP16ReductionCuBLAS();
   public native void setAllowFP16ReductionCuBLAS(
         @Cast("bool") boolean allow_reduced_precision,
@@ -281,6 +285,9 @@ public class Context extends Pointer {
   public native @Cast("bool") boolean allowFP16AccumulationCuBLAS();
   public native void setAllowFP16AccumulationCuBLAS(@Cast("bool") boolean arg0);
   
+  // ROCM_ALLOW_GROUP_GEMM_CK_TILE: true forces CK-tile grouped GEMM, false
+  // disables it, nullopt (unset) lets a heuristic pick per call.
+  public native @ByVal BoolOptional rocmAllowGroupGemmCkTile();
   public native @Cast("bool") boolean preferCublasltGroupedGemm();
   public native void setPreferCublasltGroupedGemm(@Cast("bool") boolean arg0);
 

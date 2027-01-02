@@ -69,6 +69,14 @@ public class CUDAAllocator extends DeviceAllocator {
   // registration, or inductor cudagraph_trees warmup).
   public native void markCaptureBegin(byte arg0);
   public native void markCaptureEnd(byte arg0);
+  // Whether the current stream on `device` is inside a CUDA graph capture.
+  // The native allocator answers from the capture count kept by
+  // markCaptureBegin/markCaptureEnd and only queries the driver while a
+  // capture is active on that device, so eager callers pay no driver call.
+  // Allocators that do not track captures fall back to the driver query.
+  // The default stream's handle is nullptr, which the driver resolves
+  // against the current device, so `device` is selected for the query.
+  public native @Cast("bool") boolean isCaptureContext(byte device);
   public native void releasePool(byte device, @ByVal LongPair mempool_id);
   public native int getPoolUseCount(
         byte arg0,
@@ -172,6 +180,27 @@ public class CUDAAllocator extends DeviceAllocator {
   public native @ByVal CheckpointDelta setCheckpointPoolState(
         byte device,
         @SharedPtr("c10::cuda::CUDACachingAllocator::AllocatorState") @ByVal AllocatorState pps);
+  // See DeviceCachingAllocator::restore_expandable_segment.
+  public native void restoreExpandableSegment(
+        byte device,
+        CUstream_st stream,
+        @ByVal LongPair mempool_id,
+        @Cast("bool") boolean is_small,
+        @Cast("size_t") long _address,
+        @Cast("size_t") long reserve_size,
+        @Cast("size_t") long segment_size,
+        Expandable_Segments_Handle_Type handle_type,
+        @StdVector SizeTPair mapped_ranges);
+  public native void restoreExpandableSegment(
+        byte device,
+        CUstream_st stream,
+        @ByVal LongPair mempool_id,
+        @Cast("bool") boolean is_small,
+        @Cast("size_t") long _address,
+        @Cast("size_t") long reserve_size,
+        @Cast("size_t") long segment_size,
+        @Cast("c10::cuda::CUDACachingAllocator::Expandable_Segments_Handle_Type") int handle_type,
+        @StdVector SizeTPair mapped_ranges);
   public native @StdMove DataPtr allocateWithAddress(@Cast("size_t") long size, Pointer addr);
   public native @StdString BytePointer name();
   public native @ByVal SizeTPair getMemoryInfo(byte device);

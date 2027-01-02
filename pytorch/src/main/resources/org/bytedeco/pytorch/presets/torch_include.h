@@ -27,10 +27,12 @@
 #include <torch/headeronly/util/Float8_e4m3fnuz.h>
 #include <torch/headeronly/util/Float8_e5m2.h>
 #include <torch/headeronly/util/Float8_e5m2fnuz.h>
+#include <torch/headeronly/util/Float8_e5m3fnu.h>
 #include <torch/headeronly/util/Float8_e8m0fnu.h>
 #include <torch/headeronly/util/Half.h>
 #include <torch/headeronly/util/bits.h>
 #include <torch/headeronly/util/complex.h>
+#include <torch/headeronly/util/complex_math.h>
 #include <torch/headeronly/util/qint32.h>
 #include <torch/headeronly/util/qint8.h>
 #include <torch/headeronly/util/quint2x4.h>
@@ -83,7 +85,7 @@
 //#include "c10/util/Float8_fnuz_cvt.h"
 #include "c10/util/Float8_e4m3fnuz-inl.h"
 #include "c10/util/Float8_e4m3fnuz.h"
-#include "c10/util/complex_math.h"
+//#include "c10/util/complex_math.h"
 //#include "c10/util/complex_utils.h"
 #include "c10/util/complex.h"
 #include "c10/util/Half-inl.h"
@@ -92,6 +94,7 @@
 #include "c10/util/Float8_e5m2.h"
 #include "c10/util/Float8_e5m2fnuz-inl.h"
 #include "c10/util/Float8_e5m2fnuz.h"
+#include "c10/util/Float8_e5m3fnu.h"
 #include "c10/util/Float8_e8m0fnu.h"
 #include "c10/util/bits.h"
 #include "c10/util/qint32.h"

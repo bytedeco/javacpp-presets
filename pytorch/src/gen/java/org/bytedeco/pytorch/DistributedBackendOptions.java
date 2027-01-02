@@ -42,6 +42,7 @@ public class DistributedBackendOptions extends Pointer {
   public native int group_size(); public native DistributedBackendOptions group_size(int setter);
   public native @ByRef SecondsFloat timeout(); public native DistributedBackendOptions timeout(SecondsFloat setter);
   public native @StdString BytePointer group_id(); public native DistributedBackendOptions group_id(BytePointer setter);
+  public native @StdString BytePointer group_desc(); public native DistributedBackendOptions group_desc(BytePointer setter);
   public native @ByRef @Cast("std::vector<int64_t>*") LongVector global_ranks_in_group(); public native DistributedBackendOptions global_ranks_in_group(LongVector setter);
   public native @IntrusivePtr("c10d::ProcessGroup") @Cast({"", "c10::intrusive_ptr<c10d::ProcessGroup>&"}) ProcessGroup process_group(); public native DistributedBackendOptions process_group(ProcessGroup setter);
   public native @IntrusivePtr("c10d::Backend") @Cast({"", "c10::intrusive_ptr<c10d::Backend>&"}) Backend split_from(); public native DistributedBackendOptions split_from(Backend setter);

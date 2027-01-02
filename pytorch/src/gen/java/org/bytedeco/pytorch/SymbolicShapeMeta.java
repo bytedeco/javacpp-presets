@@ -62,6 +62,8 @@ public class SymbolicShapeMeta extends Pointer {
 
   public native void refresh_contiguous();
 
+  public native void refresh_materialized();
+
   public native @Cast("int64_t") long dim();
 
   // Accessors for derived quantities, computed lazily on first access

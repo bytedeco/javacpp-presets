@@ -71,8 +71,8 @@ public class MPSHooksInterface extends AcceleratorHooksInterface {
   public native @Cast("uint32_t") int acquireEvent(@Cast("bool") boolean arg0);
   public native @ByVal Device getDeviceFromPtr(Pointer arg0);
   public native void releaseEvent(@Cast("uint32_t") int arg0);
-  public native void recordEvent(@Cast("uint32_t") int arg0);
-  public native void waitForEvent(@Cast("uint32_t") int arg0);
+  public native void recordEvent(@Cast("uint32_t") int event_id, @Cast("int64_t") long stream_id);
+  public native void waitForEvent(@Cast("uint32_t") int event_id, @Cast("int64_t") long stream_id);
   public native void synchronizeEvent(@Cast("uint32_t") int arg0);
   public native @Cast("bool") boolean queryEvent(@Cast("uint32_t") int arg0);
   public native double elapsedTimeOfEvents(@Cast("uint32_t") int arg0, @Cast("uint32_t") int arg1);

@@ -6,6 +6,7 @@ import org.bytedeco.pytorch.nccl.*;
 
 import org.bytedeco.pytorch.Allocator;
 import org.bytedeco.pytorch.Backend;
+import org.bytedeco.pytorch.nccl.ReduceOp;
 import java.nio.*;
 import org.bytedeco.javacpp.*;
 import org.bytedeco.javacpp.annotation.*;
@@ -40,7 +41,166 @@ public class torch_nccl extends org.bytedeco.pytorch.presets.torch_nccl {
 // Targeting ../nccl/ScalaTypeDataTypeMap.java
 
 
-// Targeting ../nccl/StringNCCLCommMap.java
+// Targeting ../nccl/WorkNCCLVector.java
+
+
+// Targeting ../nccl/WindowSizePair.java
+
+
+// Parsed from torch/csrc/distributed/c10d/Hooks.hpp
+
+// #pragma once
+
+// #include <cstdint>
+// #include <functional>
+// #include <optional>
+// #include <vector>
+
+// #include <ATen/core/Tensor.h>
+// #include <c10/core/Device.h>
+// #include <c10/util/intrusive_ptr.h>
+
+// #include <torch/csrc/distributed/c10d/Window.hpp>
+// #include <torch/csrc/distributed/c10d/Work.hpp>
+// Targeting ../nccl/ProcessGroup.java
+
+
+
+// Identifies the operation a pre/post hook is firing for. One value per
+// dispatcher op rather than per collective family: the flight recorder writes
+// the name into the trace and the analyzer keys its size rules off it, so
+// folding e.g. every allgather variant into ALLGATHER would report an
+// _allgather_base as a plain all_gather and apply the wrong check to it.
+// SPLIT, NEW_WINDOW and RECONFIGURE are group lifecycle ops, not dispatcher
+// ops; they fire with no tensors.
+// Consumers that only care about the family (NanCheckHook) can ignore the
+// extra values.
+/** enum class c10d::HookOpName */
+public static final byte
+  SEND = (byte)(0),
+  RECV = (byte)(1),
+  BROADCAST = (byte)(2),
+  ALLREDUCE = (byte)(3),
+  REDUCE = (byte)(4),
+  ALLGATHER = (byte)(5),
+  REDUCE_SCATTER = (byte)(6),
+  ALLTOALL = (byte)(7),
+  BARRIER = (byte)(8),
+  SCATTER = (byte)(9),
+  GATHER = (byte)(10),
+  SPLIT = (byte)(11),
+  NEW_WINDOW = (byte)(12),
+  ALLREDUCE_COALESCED = (byte)(13),
+  ALLGATHER_BASE = (byte)(14),
+  ALLGATHER_COALESCED = (byte)(15),
+  ALLGATHER_INTO_TENSOR_COALESCED = (byte)(16),
+  REDUCE_SCATTER_BASE = (byte)(17),
+  REDUCE_SCATTER_TENSOR_COALESCED = (byte)(18),
+  ALLTOALL_BASE = (byte)(19),
+  RECONFIGURE = (byte)(20),
+  UNKNOWN = (byte)(21);
+
+// Arguments passed to a pre-hook, fired before an operation is issued.
+
+// Arguments passed to a post-hook, fired after an operation is issued.
+
+// Abort hook - called before aborting when a collective times out or fails.
+// This allows users to capture debug information before the abort.
+//
+// A single failure may invoke the hook more than once: it is observed by the
+// backend's watchdog and again by the next collective, and a backend may run
+// its hooks both where the failure is detected and where it tears down. Make
+// the hook idempotent. Deduplicating at the call site instead is unsafe -- the
+// thread that terminates the process is not the thread that detects the
+// failure, so a hook that returned early on "already ran" would let the process
+// die mid-capture. The hook's own one-shot has to block, not skip.
+
+ // namespace c10d
+
+
+// Parsed from torch/csrc/distributed/c10d/Types.hpp
+
+// #pragma once
+
+// #include <torch/csrc/distributed/c10d/Store.hpp>
+
+// #include <chrono>
+// #include <cstdint>
+// #include <optional>
+// #include <string>
+// #include <unordered_map>
+// #include <unordered_set>
+// #include <variant>
+// #include <vector>
+
+// #include <ATen/core/Tensor.h>
+// #include <ATen/core/ivalue.h>
+
+// #include <c10/macros/Macros.h>
+// #include <c10/util/intrusive_ptr.h>
+// Targeting ../nccl/_SupplementBase.java
+
+
+// Targeting ../nccl/PreMulSumSupplement.java
+
+
+// Keep for BC only
+// Targeting ../nccl/ReduceOp.java
+
+
+
+@Namespace("c10d") public static native @Cast("bool") boolean isComplexViewAsRealAllowed(@Const @ByRef ReduceOp reduceOp);
+// Targeting ../nccl/BroadcastOptions.java
+
+
+// Targeting ../nccl/AllreduceOptions.java
+
+
+// Targeting ../nccl/AllreduceCoalescedOptions.java
+
+
+// Targeting ../nccl/ReduceOptions.java
+
+
+// Targeting ../nccl/AllgatherOptions.java
+
+
+// Targeting ../nccl/GatherOptions.java
+
+
+// Targeting ../nccl/ScatterOptions.java
+
+
+// Targeting ../nccl/ReduceScatterOptions.java
+
+
+// Targeting ../nccl/AllToAllOptions.java
+
+
+// Targeting ../nccl/BarrierOptions.java
+
+
+// Targeting ../nccl/DistributedBackendOptions.java
+
+
+
+// Fault tolerance / reconfigure API. A ReconfigureHandle is an opaque,
+// backend-specific string that encodes the information peers need to
+// (re)initialize a communicator instance via Backend::reconfigure().
+// Targeting ../nccl/ReconfigureOptions.java
+
+
+// Targeting ../nccl/PutOptions.java
+
+
+// Targeting ../nccl/SignalOptions.java
+
+
+// Targeting ../nccl/WaitSignalOptions.java
+
+
+
+ // namespace c10d
 
 
 // Parsed from torch/csrc/distributed/c10d/NCCLUtils.hpp
@@ -53,6 +213,7 @@ public class torch_nccl extends org.bytedeco.pytorch.presets.torch_nccl {
 // #include <cstdio>
 // #include <cstdlib>
 
+// #include <functional>
 // #include <memory>
 // #include <mutex>
 
@@ -112,6 +273,10 @@ public class torch_nccl extends org.bytedeco.pytorch.presets.torch_nccl {
 // `ncclDevComm`. See NCCLSymmetricMemory::get_peer_cft_handle.
 // #if NCCL_VERSION_CODE >= NCCL_VERSION(2, 31, 2)
 // #define NCCL_HAS_HOST_CFT_MODE
+// #endif
+
+// #if NCCL_VERSION_CODE >= NCCL_VERSION(2, 32, 3)
+// #define NCCL_HAS_NVLS_HOST_MODE
 // #endif
 
 // Macro to throw on a non-successful NCCL return value.
@@ -265,52 +430,29 @@ public class torch_nccl extends org.bytedeco.pytorch.presets.torch_nccl {
 // #endif // USE_C10D_NCCL
 
 
-// Parsed from torch/csrc/distributed/c10d/ProcessGroupNCCL.hpp
+// Parsed from torch/csrc/distributed/c10d/NCCLCommon.hpp
 
 // #pragma once
 
+// Types and helpers shared by the NCCL backends (nccl2 and, where built, the
+// legacy ProcessGroupNCCL).
+
 // #ifdef USE_C10D_NCCL
 
-// #if defined(__linux__)
-// #include <fcntl.h>
-// #include <sys/stat.h>
-// #include <sys/types.h>
-// #include <unistd.h>
-// #endif
-
-// #include <atomic>
 // #include <chrono>
 // #include <cstdlib>
 // #include <cstring>
-// #include <deque>
-// #include <future>
-// #include <iostream>
-// #include <list>
+// #include <functional>
 // #include <memory>
 // #include <mutex>
 // #include <optional>
-// #include <thread>
+// #include <string>
 // #include <unordered_map>
+// #include <vector>
 
+// #include <ATen/core/Tensor.h>
 // #include <torch/csrc/distributed/c10d/Backend.hpp>
 // #include <torch/csrc/distributed/c10d/NCCLUtils.hpp>
-// #include <torch/csrc/distributed/c10d/PrefixStore.hpp>
-// #include <torch/csrc/distributed/c10d/Store.hpp>
-// #include <torch/csrc/distributed/c10d/cuda/CUDAEventCache.hpp>
-// #include <torch/csrc/distributed/c10d/logger.hpp>
-// #include <torch/csrc/distributed/c10d/symm_mem/intra_node_comm.hpp>
-
-// #include <ATen/DynamicLibrary.h>
-// #include <ATen/cuda/CUDAContext.h>
-// #include <ATen/cuda/CUDAEvent.h>
-// #include <ATen/cuda/MemPool.h>
-// #include <c10/core/Stream.h>
-// #include <c10/core/StreamGuard.h>
-// #include <c10/cuda/CUDACachingAllocator.h>
-// #include <c10/cuda/CUDAGuard.h>
-// #include <c10/cuda/CUDAStream.h>
-
-// #include <torch/custom_class.h>
 
 // Control broadcasting of NCCL uniqueId
 @Namespace("c10d") public static native @ByRef StringVector TORCH_NCCL_BCAST_UNIQUEID(); public static native void TORCH_NCCL_BCAST_UNIQUEID(StringVector setter);
@@ -420,22 +562,10 @@ public static final int
 // #define SHOULD_CLEAN_UP(a) (a != NoHandling && a != SkipCleanUp)
 
 // #define SHOULD_TEAR_DOWN(a) (a != NoHandling && a != CleanUpOnly)
-
-// #define PRINT_COLLECTIVE_HASH_SIGNATURE(phase, opType, numel, hashValue)
-//   LOG(WARNING) << logPrefix() << "Hash of " << phase << " to NCCL " << opType
-//                << " with size " << numel << " is " << hashValue;
-
-// If set, ProcessGroupNCCL registers postAlloc and preFree hooks to cuda cache
-// allocator so that whenever a tensor is allocated or freed, ProcessGroupNCCL
-// can register/deregister the tensor on all available NCCL communicators.
-@Namespace("c10d") public static native @ByRef StringVector TORCH_NCCL_USE_TENSOR_REGISTER_ALLOCATOR_HOOK(); public static native void TORCH_NCCL_USE_TENSOR_REGISTER_ALLOCATOR_HOOK(StringVector setter);
-
-// #if defined(__linux__)
-// #else
 // Targeting ../nccl/TensorShelf.java
 
 
-// Targeting ../nccl/ProcessGroupNCCL.java
+// Targeting ../nccl/NCCLOptions.java
 
 
 
@@ -464,7 +594,264 @@ public static final int
 
 
 @Namespace("c10d") public static native @ByPtrRef gil_checker_t get_gil_checker();
+
+// Per-communicator dump (ncclCommDump) included in dump_nccl_trace output,
+// keyed by communicator hash. Set by a backend that tracks its communicators;
+// unset means no per-communicator data.
+
  // namespace c10d
+
+// #endif // USE_C10D_NCCL
+
+
+// Parsed from torch/csrc/distributed/c10d/nccl2/NcclApi.hpp
+
+// Copyright (c) Meta Platforms, Inc. and affiliates.
+
+// #pragma once
+
+// #ifdef USE_C10D_NCCL
+
+// #include <cstdint>
+// #include <memory>
+// #include <mutex>
+// #include <string>
+// #include <string_view>
+
+// #include <nccl.h>
+
+// #include <torch/csrc/distributed/c10d/Types.hpp>
+
+// NCCL_SHRINK_ABORT was introduced in NCCL 2.27 alongside ncclCommShrink.
+// Define a fallback so dependents compile against older NCCL headers; the
+// commShrink wrapper in NcclApi.cpp is itself version-guarded and returns
+// ncclInvalidUsage on older NCCL, so the value is never read at runtime.
+// #if NCCL_VERSION_CODE < NCCL_VERSION(2, 27, 0) && !defined(NCCL_SHRINK_ABORT)
+public static final int NCCL_SHRINK_ABORT = 0x01;
+// #endif
+
+// ncclCommSuspend/ncclCommResume/ncclCommMemStats (memory offload) landed in
+// NCCL 2.29.7. NCCL_SUSPEND_MEM is the only suspend flag; define a fallback so
+// callers compile against older headers -- the wrappers return ncclInvalidUsage
+// there, so the value is never read at runtime.
+// #ifndef NCCL_SUSPEND_MEM
+public static final int NCCL_SUSPEND_MEM = 0x01;
+// Targeting ../nccl/ncclWindow_vidmem.java
+
+
+// #endif
+
+// #ifndef NCCL_WIN_COLL_SYMMETRIC
+public static final int NCCL_WIN_COLL_SYMMETRIC = 0x01;
+// #endif
+
+// ncclCommRevoke, which reconfigure depends on, landed in NCCL 2.28. RCCL
+// exports it from 2.30.4, but before 2.30.7 a nonblocking init with a missing
+// rank blocks instead of returning ncclInProgress, so reconfigure cannot honor
+// its timeout there.
+// #if (defined(USE_ROCM) && NCCL_VERSION_CODE >= NCCL_VERSION(2, 30, 7)) ||
+//     (!defined(USE_ROCM) && NCCL_VERSION_CODE >= NCCL_VERSION(2, 28, 0))
+// #define NCCL_HAS_COMM_REVOKE
+// Targeting ../nccl/MaterializedCollectiveConfig.java
+
+
+
+@Namespace("c10d::nccl2") public static native @ByVal MaterializedCollectiveConfig materializeCollConfig(@Const @ByRef OptionalCollectiveConfig config);
+// Targeting ../nccl/NcclApi.java
+
+
+// Targeting ../nccl/DefaultNcclApi.java
+
+
+
+ // namespace c10d::nccl2
+
+// #endif // USE_C10D_NCCL
+
+
+// Parsed from torch/csrc/distributed/c10d/nccl2/WorkNCCL.hpp
+
+// Copyright (c) Meta Platforms, Inc. and affiliates.
+
+// #pragma once
+
+// #ifdef USE_C10D_NCCL
+
+// #include <atomic>
+// #include <chrono>
+// #include <memory>
+// #include <mutex>
+// #include <optional>
+// #include <queue>
+// #include <string>
+// #include <string_view>
+// #include <unordered_map>
+// #include <vector>
+
+// #include <ATen/ATen.h>
+// #include <ATen/cuda/CUDAEvent.h>
+// #include <ATen/record_function.h>
+// #include <c10/cuda/CUDAStream.h>
+// #include <cuda_runtime.h>
+
+// #include <torch/csrc/distributed/c10d/Work.hpp>
+// Targeting ../nccl/NCCLEventPool.java
+
+
+// Targeting ../nccl/WorkNCCL.java
+
+
+// Targeting ../nccl/WorkNCCLQueue.java
+
+
+
+ // namespace c10d::nccl2
+
+// #endif // USE_C10D_NCCL
+
+
+// Parsed from torch/csrc/distributed/c10d/nccl2/ProcessGroupNCCL.hpp
+
+// Copyright (c) Meta Platforms, Inc. and affiliates.
+//
+// ProcessGroupNCCL: an in-tree c10d::Backend backed by the torchcomms NCCL
+// engine. This is a port of torchcomms' TorchCommNCCL collapsed directly onto
+// c10d::Backend -- the upstream TorchComm/TorchCommBackend/BackendWrapper
+// layers are removed, and the collective methods use the c10d option objects
+// (c10d::BroadcastOptions, c10d::ReduceOp, ...) directly rather than the
+// torchcomms-specific option/ReduceOp types.
+//
+// Namespace: the class lives in c10d::nccl2.
+
+// #pragma once
+
+// #ifdef USE_C10D_NCCL
+
+// #include <atomic>
+// #include <chrono>
+// #include <condition_variable>
+// #include <list>
+// #include <map>
+// #include <memory>
+// #include <mutex>
+// #include <optional>
+// #include <queue>
+// #include <set>
+// #include <string>
+// #include <string_view>
+// #include <thread>
+// #include <unordered_map>
+// #include <vector>
+
+// #include <ATen/ATen.h>
+// #include <ATen/cuda/CUDAEvent.h>
+// #include <ATen/cuda/MemPool.h>
+// #include <c10/core/GeneratorImpl.h>
+// #include <c10/cuda/CUDACachingAllocator.h>
+// #include <c10/cuda/CUDAGuard.h>
+// #include <c10/cuda/CUDAStream.h>
+// #include <cuda_runtime.h>
+// #include <nccl.h>
+
+// #include <torch/csrc/distributed/c10d/Backend.hpp>
+// #include <torch/csrc/distributed/c10d/NCCLCommon.hpp>
+// #include <torch/csrc/distributed/c10d/Store.hpp>
+// #include <torch/csrc/distributed/c10d/Work.hpp>
+
+// #include <torch/csrc/distributed/c10d/nccl2/Batch.hpp>
+// #include <torch/csrc/distributed/c10d/nccl2/NcclApi.hpp>
+// #include <torch/csrc/distributed/c10d/nccl2/WorkNCCL.hpp>
+
+// Hint key names for NCCL backend configuration
+@Namespace("c10d::nccl2") @MemberGetter public static native @StringView @Cast("const char*") BytePointer kHintMaxEventPoolSize();
+@Namespace("c10d::nccl2") @MemberGetter public static native @Cast("const size_t") long kDefaultMaxEventPoolSize();
+
+// ncclConfig_t::netName is a strdup'ed const char* (see the NCCLConfig pybind
+// setter) and ncclConfig_t tracks no ownership, so plainly copying the struct
+// would leave two owners sharing one allocation -- which double frees on the
+// NCCL versions that free the caller's netName when the communicator is
+// destroyed. Copy the string as well so each config owns its own.
+@Namespace("c10d::nccl2") public static native @ByVal ncclConfig_t cloneNcclConfig(@Const @ByRef ncclConfig_t config);
+
+@Namespace("c10d::nccl2") public static native void waitForNcclCompletion(
+    @ByRef NcclApi nccl_api,
+    ncclComm comm,
+    @Cast("ncclResult_t") int status,
+    @ByVal Milliseconds timeout,
+    @StringView @Cast("const char*") BytePointer operation);
+@Namespace("c10d::nccl2") public static native void waitForNcclCompletion(
+    @ByRef NcclApi nccl_api,
+    ncclComm comm,
+    @Cast("ncclResult_t") int status,
+    @ByVal Milliseconds timeout,
+    @StringView String operation);
+
+// Aborts comm and logs, rather than throws, on failure.
+@Namespace("c10d::nccl2") public static native void abortCommIgnoringErrors(
+    @ByRef NcclApi nccl_api,
+    ncclComm comm,
+    @ByVal Milliseconds timeout,
+    @StringView @Cast("const char*") BytePointer operation);
+@Namespace("c10d::nccl2") public static native void abortCommIgnoringErrors(
+    @ByRef NcclApi nccl_api,
+    ncclComm comm,
+    @ByVal Milliseconds timeout,
+    @StringView String operation);
+
+@Namespace("c10d::nccl2") public static native void waitForNcclChildComm(
+    @ByRef NcclApi nccl_api,
+    ncclComm parent_comm,
+    @ByPtrPtr ncclComm child_comm,
+    @Cast("ncclResult_t") int status,
+    @Cast("bool") boolean expect_child,
+    @ByVal Milliseconds timeout,
+    @StringView @Cast("const char*") BytePointer operation);
+@Namespace("c10d::nccl2") public static native void waitForNcclChildComm(
+    @ByRef NcclApi nccl_api,
+    ncclComm parent_comm,
+    @Cast("ncclComm**") PointerPointer child_comm,
+    @Cast("ncclResult_t") int status,
+    @Cast("bool") boolean expect_child,
+    @ByVal Milliseconds timeout,
+    @StringView String operation);
+// Targeting ../nccl/CoalescedBatchResult.java
+
+
+// Targeting ../nccl/NCCLException.java
+
+
+
+// #define NCCL_CHECK(nccl_api, nccl_comm, call, err_str)
+//   do {
+//     ncclResult_t status = call;
+//     if (status != ncclSuccess) {
+//       throw NCCLException(*nccl_api, err_str, status, nccl_comm);
+//     }
+//   } while (0)
+
+// #define NCCL_CHECK_NONBLOCKING(nccl_api, nccl_comm, call, err_str)
+//   do {
+//     ncclResult_t status = call;
+//     if (status != ncclSuccess && status != ncclInProgress) {
+//       throw NCCLException(*nccl_api, err_str, status, nccl_comm);
+//     }
+//   } while (0)
+
+// Ignore variant for use in destructors - logs errors instead of throwing
+// #define NCCL_CHECK_IGNORE(nccl_api, call, err_str)
+//   do {
+//     ncclResult_t status = call;
+//     if (status != ncclSuccess) {
+//       LOG(ERROR) << "[TC] " << err_str << ": "
+//                  << nccl_api->getErrorString(status) << " at " << __FILE__
+//                  << ":" << __LINE__;
+//     }
+//   } while (0)
+// Targeting ../nccl/ProcessGroupNCCL.java
+
+
+
+ // namespace c10d::nccl2
 
 // #endif // USE_C10D_NCCL
 

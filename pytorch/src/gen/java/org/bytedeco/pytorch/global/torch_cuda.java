@@ -63,6 +63,7 @@ public class torch_cuda extends org.bytedeco.pytorch.presets.torch_cuda {
 // #include <functional>
 // #include <initializer_list>
 // #include <iterator>
+// #include <ostream>
 // #include <type_traits>
 // #include <vector>
 // Targeting ../cuda/CUDAStreamHeaderOnlyArrayRef.java
@@ -70,7 +71,6 @@ public class torch_cuda extends org.bytedeco.pytorch.presets.torch_cuda {
 
 
  // namespace c10
- // namespace torch::headeronly
 
 // #if __cplusplus >= 202002L
 // #include <ranges>
@@ -147,9 +147,9 @@ public class torch_cuda extends org.bytedeco.pytorch.presets.torch_cuda {
 // std::initializer_list constructor
 
 
-/** \} */
-
-/** \name ArrayRef Convenience constructors
+/** \}
+ <p>
+ *  \name ArrayRef Convenience constructors
  *  \{
  <p>
  *  Construct an ArrayRef from a single element. */
@@ -491,6 +491,9 @@ public static final int C10_COMPILE_TIME_MAX_GPUS = 16;
 
 @Namespace("c10::cuda") public static native void device_synchronize();
 
+// Streams must be on one device and in compatible capture states.
+@Namespace("c10::cuda") public static native void stream_wait_stream(@ByVal CUDAStream waiter, @ByVal CUDAStream source);
+
 @Namespace("c10::cuda") public static native void warn_or_error_on_sync();
 
 // Raw CUDA device management functions
@@ -539,6 +542,9 @@ public static final int C10_COMPILE_TIME_MAX_GPUS = 16;
 
 @Namespace("c10::cuda") public static native @Cast("bool") boolean hasPrimaryContext(byte device_index);
 @Namespace("c10::cuda") public static native @ByVal ByteOptional getDeviceIndexWithPrimaryContext();
+
+// #ifdef USE_ROCM
+// #endif
 
  // namespace c10::cuda
 
@@ -623,11 +629,15 @@ manage their own state. There is only a single CUDA context/state.
 /* Handles */
 @Namespace("at::cuda") public static native cusparseContext getCurrentCUDASparseHandle();
 // On CUDA, the public handle uses the BLAS library's default workspace unless
-// ATen workspace caching is explicitly enabled. On ROCm, ATen binds its
-// per-operation workspaces to separate handles, and each stream gets its own
-// public handle, bound at creation to a buffer from a caching-allocator pool
-// reserved for these buffers, at least as large as the arena rocBLAS would have
-// allocated.
+// ATen workspace caching is explicitly enabled. On ROCm with caching disabled,
+// ATen binds its per-operation workspaces to separate handles, and each
+// (thread, stream) gets its own public handle, bound at creation to a buffer
+// from a caching-allocator pool reserved for these buffers, at least as large as
+// the arena rocBLAS would have allocated. With caching enabled, ROCm returns
+// ATen's own handle for the (thread, stream), or under capture the thread's
+// handle for the device. On ROCm outside capture, run work on the handle only on
+// the stream it was returned for; see Note [hipblaslt handles] in
+// CublasHandlePool.cpp, which also says how to move it to another stream.
 @Namespace("at::cuda") public static native cublasContext getCurrentCUDABlasHandle(@Cast("bool") boolean setup/*=true*/);
 @Namespace("at::cuda") public static native cublasContext getCurrentCUDABlasHandle();
 // Targeting ../cuda/CUDABlasHandleWithWorkspace.java
@@ -635,6 +645,8 @@ manage their own state. There is only a single CUDA context/state.
 
 
 @Namespace("at::cuda") public static native @ByVal CUDABlasHandleWithWorkspace getCurrentCUDABlasHandleWithWorkspace();
+// On ROCm, launch work on the handle only on the current stream; see
+// Note [hipblaslt handles] in CublasHandlePool.cpp.
 
 // #ifdef USE_ROCM
 // #endif
@@ -1117,6 +1129,50 @@ manage their own state. There is only a single CUDA context/state.
  // namespace c10
 
 
+// Parsed from c10/cuda/CUDAAllocatorConfig.h
+
+// #pragma once
+
+// #include <c10/core/AllocatorConfig.h>
+// #include <c10/cuda/CUDAException.h>
+// #include <c10/cuda/CUDAMacros.h>
+// #include <c10/util/Deprecated.h>
+// #include <c10/util/Exception.h>
+// #include <c10/util/env.h>
+// #include <c10/util/flat_hash_map.h>
+
+// #include <algorithm>
+// #include <limits>
+// #include <mutex>
+// #include <optional>
+// #include <string>
+
+@Namespace("c10::cuda::CUDACachingAllocator") public enum Expandable_Segments_Handle_Type {
+  UNSPECIFIED(0),
+  POSIX_FD(1),
+  FABRIC_HANDLE(2);
+
+    public final int value;
+    private Expandable_Segments_Handle_Type(int v) { this.value = v; }
+    private Expandable_Segments_Handle_Type(Expandable_Segments_Handle_Type e) { this.value = e.value; }
+    public Expandable_Segments_Handle_Type intern() { for (Expandable_Segments_Handle_Type e : values()) if (e.value == value) return e; return this; }
+    @Override public String toString() { return intern().name(); }
+}
+// Targeting ../cuda/ExpandableSegmentReserveSpec.java
+
+
+// Targeting ../cuda/ExpandableSegmentReserveDecision.java
+
+
+// Targeting ../cuda/CUDAAllocatorConfig.java
+
+
+
+// Keep this for backwards compatibility
+
+ // namespace c10::cuda::CUDACachingAllocator
+
+
 // Parsed from c10/cuda/CUDACachingAllocator.h
 
 // #pragma once
@@ -1242,6 +1298,27 @@ manage their own state. There is only a single CUDA context/state.
 
 @Namespace("c10::cuda::CUDACachingAllocator") public static native @StdMove DataPtr allocateWithAddress(@Cast("size_t") long size, Pointer addr);
 
+@Namespace("c10::cuda::CUDACachingAllocator") public static native void restoreExpandableSegment(
+    byte device,
+    CUstream_st stream,
+    @ByVal LongPair mempool_id,
+    @Cast("bool") boolean is_small,
+    @Cast("size_t") long _address,
+    @Cast("size_t") long reserve_size,
+    @Cast("size_t") long segment_size,
+    Expandable_Segments_Handle_Type handle_type,
+    @StdVector SizeTPair mapped_ranges);
+@Namespace("c10::cuda::CUDACachingAllocator") public static native void restoreExpandableSegment(
+    byte device,
+    CUstream_st stream,
+    @ByVal LongPair mempool_id,
+    @Cast("bool") boolean is_small,
+    @Cast("size_t") long _address,
+    @Cast("size_t") long reserve_size,
+    @Cast("size_t") long segment_size,
+    @Cast("c10::cuda::CUDACachingAllocator::Expandable_Segments_Handle_Type") int handle_type,
+    @StdVector SizeTPair mapped_ranges);
+
 // CUDAGraph interactions
 @Namespace("c10::cuda::CUDACachingAllocator") public static native void beginAllocateToPool(
     byte device,
@@ -1253,6 +1330,8 @@ manage their own state. There is only a single CUDA context/state.
 @Namespace("c10::cuda::CUDACachingAllocator") public static native void markCaptureBegin(byte device);
 
 @Namespace("c10::cuda::CUDACachingAllocator") public static native void markCaptureEnd(byte device);
+
+@Namespace("c10::cuda::CUDACachingAllocator") public static native @Cast("bool") boolean isCaptureContext(byte device);
 
 
 
@@ -1365,6 +1444,7 @@ manage their own state. There is only a single CUDA context/state.
 
 // #include <c10/core/impl/DeviceGuardImplInterface.h>
 // #include <c10/core/impl/GPUTrace.h>
+// #include <c10/core/impl/InlineDeviceGuard.h>
 // #include <c10/macros/Macros.h>
 // #include <c10/util/Exception.h>
 // #include <c10/util/ScopeExit.h>
@@ -1528,9 +1608,13 @@ manage their own state. There is only a single CUDA context/state.
 // #include <c10/cuda/CUDACachingAllocator.h>
 
 // #include <memory>
+// #include <optional>
 
 // Keep BC only
 // Targeting ../cuda/MemPool.java
+
+
+// Targeting ../cuda/HostMemPool.java
 
 
 

@@ -24,7 +24,6 @@ public class TensorTensorDictIterator extends Pointer {
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
     public TensorTensorDictIterator(Pointer p) { super(p); }
 
-   // C++17 friendly std::iterator implementation
   public native @ByRef @Name("operator =") TensorTensorDictIterator put(@Const @ByRef TensorTensorDictIterator rhs);
 
   public native @ByRef @Name("operator ++") TensorTensorDictIterator increment();

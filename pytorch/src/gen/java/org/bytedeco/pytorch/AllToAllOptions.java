@@ -39,4 +39,5 @@ public class AllToAllOptions extends Pointer {
 
   public native @ByRef Milliseconds timeout(); public native AllToAllOptions timeout(Milliseconds setter);
   public native @Cast("bool") boolean asyncOp(); public native AllToAllOptions asyncOp(boolean setter);
+  public native @ByRef OptionalCollectiveConfig config(); public native AllToAllOptions config(OptionalCollectiveConfig setter);
 }

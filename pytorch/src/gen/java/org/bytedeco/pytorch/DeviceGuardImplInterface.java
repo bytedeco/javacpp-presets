@@ -150,7 +150,7 @@ public class DeviceGuardImplInterface extends Pointer {
         @Cast("void**") @ByPtrPtr Pointer arg0,
         @Const @ByRef Stream arg1,
         @Cast("const c10::DeviceIndex") byte arg2,
-        @Cast("c10::EventFlag") int arg3);
+        @Cast("c10::EventFlag") byte arg3);
 
   /**
    * Does nothing if the event has not been scheduled to be recorded.
@@ -201,6 +201,12 @@ public class DeviceGuardImplInterface extends Pointer {
    */
   public native @Cast("bool") boolean isStreamCapturing(@Const @ByRef Stream arg0);
 
+  public native @Cast("uint64_t") long getStreamCaptureId(@Const @ByRef Stream arg0);
+
+  // Establish a device dependency on work already submitted to source.
+  // During capture the dependency must be represented in the same graph.
+  public native void waitStream(@Const @ByRef Stream arg0, @Const @ByRef Stream arg1);
+
   /**
    * Wait (by blocking the calling thread) until all the work previously
    * recorded on the event has completed running on the device.
@@ -229,6 +235,43 @@ public class DeviceGuardImplInterface extends Pointer {
         Pointer arg0,
         Pointer arg1,
         @Cast("const c10::DeviceIndex") byte arg2);
+
+  /**
+   * Return an IPC handle for the given event, lazily initializing the backend
+   * event if needed. The handle can be passed to
+   * reconstructEventFromIPCHandle() in another process to reconstruct the event
+   * there.
+   */
+  public native @StdString BytePointer getEventIPCHandle(
+        @Cast("void**") PointerPointer arg0,
+        @Cast("const c10::DeviceIndex") byte arg1,
+        EventFlag arg2);
+  public native @StdString BytePointer getEventIPCHandle(
+        @Cast("void**") @ByPtrPtr Pointer arg0,
+        @Cast("const c10::DeviceIndex") byte arg1,
+        EventFlag arg2);
+  public native @StdString String getEventIPCHandle(
+        @Cast("void**") @ByPtrPtr Pointer arg0,
+        @Cast("const c10::DeviceIndex") byte arg1,
+        @Cast("c10::EventFlag") byte arg2);
+
+  /**
+   * Reconstruct a backend event from an IPC handle string on the given device.
+   * *event is set to a newly allocated backend event; it will be released via
+   * destroyEvent() when the owning Event is destroyed.
+   */
+  public native void reconstructEventFromIPCHandle(
+        @Cast("void**") PointerPointer arg0,
+        @Cast("const c10::DeviceIndex") byte arg1,
+        @StdString BytePointer arg2);
+  public native void reconstructEventFromIPCHandle(
+        @Cast("void**") @ByPtrPtr Pointer arg0,
+        @Cast("const c10::DeviceIndex") byte arg1,
+        @StdString BytePointer arg2);
+  public native void reconstructEventFromIPCHandle(
+        @Cast("void**") @ByPtrPtr Pointer arg0,
+        @Cast("const c10::DeviceIndex") byte arg1,
+        @StdString String arg2);
 
   /**
    * Intended use of this class is to leak the DeviceGuardImpl at program end.

@@ -106,6 +106,7 @@ public class DeviceCapability extends Pointer {
   @Name("capability_data.supported_scalar_types.has_Float8_e8m0fnu") public native @Cast("unsigned int") @NoOffset int capability_data_supported_scalar_types_has_Float8_e8m0fnu(); public native DeviceCapability capability_data_supported_scalar_types_has_Float8_e8m0fnu(int setter); /* 44 */
   @Name("capability_data.supported_scalar_types.has_Float4_e2m1fn_x2") public native @Cast("unsigned int") @NoOffset int capability_data_supported_scalar_types_has_Float4_e2m1fn_x2(); public native DeviceCapability capability_data_supported_scalar_types_has_Float4_e2m1fn_x2(int setter); /* 45 */
   @Name("capability_data.supported_scalar_types.has_BComplex32") public native @Cast("unsigned int") @NoOffset int capability_data_supported_scalar_types_has_BComplex32(); public native DeviceCapability capability_data_supported_scalar_types_has_BComplex32(int setter); /* 46 */
+  @Name("capability_data.supported_scalar_types.has_Float8_e5m3fnu") public native @Cast("unsigned int") @NoOffset int capability_data_supported_scalar_types_has_Float8_e5m3fnu(); public native DeviceCapability capability_data_supported_scalar_types_has_Float8_e5m3fnu(int setter); /* 47 */
     @Name("capability_data.capability_bits") public native @Cast("uint64_t") long capability_data_capability_bits(); public native DeviceCapability capability_data_capability_bits(long setter); // Allow direct bit manipulation
 
   // Default constructor with all capabilities enabled.

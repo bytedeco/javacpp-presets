@@ -18,7 +18,7 @@ import static org.bytedeco.javacpp.global.chrono.*;
 
 import static org.bytedeco.pytorch.global.torch.*;
 
-@NoOffset @Name("std::optional<std::vector<c10::string_view> >") @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
+@NoOffset @Name("std::optional<std::vector<std::string_view> >") @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
 public class StringViewVectorOptional extends Pointer {
     static { Loader.load(); }
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */

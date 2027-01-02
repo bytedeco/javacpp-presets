@@ -4,6 +4,7 @@ package org.bytedeco.pytorch.nccl;
 
 import org.bytedeco.pytorch.Allocator;
 import org.bytedeco.pytorch.Backend;
+import org.bytedeco.pytorch.nccl.ReduceOp;
 import java.nio.*;
 import org.bytedeco.javacpp.*;
 import org.bytedeco.javacpp.annotation.*;
@@ -34,32 +35,28 @@ import static org.bytedeco.pytorch.global.torch_cuda.*;
 
 import static org.bytedeco.pytorch.global.torch_nccl.*;
 
-@Name("std::unordered_map<std::string,std::shared_ptr<c10d::NCCLComm> >") @Properties(inherit = org.bytedeco.pytorch.presets.torch_nccl.class)
-public class StringNCCLCommMap extends Pointer {
+
+@Namespace("c10d") @Properties(inherit = org.bytedeco.pytorch.presets.torch_nccl.class)
+public class BroadcastOptions extends Pointer {
     static { Loader.load(); }
+    /** Default native constructor. */
+    public BroadcastOptions() { super((Pointer)null); allocate(); }
+    /** Native array allocator. Access with {@link Pointer#position(long)}. */
+    public BroadcastOptions(long size) { super((Pointer)null); allocateArray(size); }
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
-    public StringNCCLCommMap(Pointer p) { super(p); }
-    public StringNCCLCommMap()       { allocate();  }
+    public BroadcastOptions(Pointer p) { super(p); }
     private native void allocate();
-    public native @Name("operator =") @ByRef StringNCCLCommMap put(@ByRef StringNCCLCommMap x);
-
-    public boolean empty() { return size() == 0; }
-    public native long size();
-
-    @Index public native @SharedPtr("c10d::NCCLComm") NCCLComm get(@StdString BytePointer i);
-    public native StringNCCLCommMap put(@StdString BytePointer i, NCCLComm value);
-
-    public native void erase(@ByVal Iterator pos);
-    public native @ByVal Iterator begin();
-    public native @ByVal Iterator end();
-    @NoOffset @Name("iterator") public static class Iterator extends Pointer {
-        public Iterator(Pointer p) { super(p); }
-        public Iterator() { }
-
-        public native @Name("operator ++") @ByRef Iterator increment();
-        public native @Name("operator ==") boolean equals(@ByRef Iterator it);
-        public native @Name("operator *().first") @MemberGetter @StdString BytePointer first();
-        public native @Name("operator *().second") @MemberGetter @SharedPtr("c10d::NCCLComm") @Const NCCLComm second();
+    private native void allocateArray(long size);
+    @Override public BroadcastOptions position(long position) {
+        return (BroadcastOptions)super.position(position);
     }
-}
+    @Override public BroadcastOptions getPointer(long i) {
+        return new BroadcastOptions((Pointer)this).offsetAddress(i);
+    }
 
+  public native @Cast("int64_t") long rootRank(); public native BroadcastOptions rootRank(long setter);
+  public native @Cast("int64_t") long rootTensor(); public native BroadcastOptions rootTensor(long setter);
+  public native @ByRef Milliseconds timeout(); public native BroadcastOptions timeout(Milliseconds setter);
+  public native @Cast("bool") boolean asyncOp(); public native BroadcastOptions asyncOp(boolean setter);
+  public native @ByRef OptionalCollectiveConfig config(); public native BroadcastOptions config(OptionalCollectiveConfig setter);
+}

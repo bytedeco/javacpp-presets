@@ -39,4 +39,5 @@ public class AllgatherOptions extends Pointer {
 
   public native @ByRef Milliseconds timeout(); public native AllgatherOptions timeout(Milliseconds setter);
   public native @Cast("bool") boolean asyncOp(); public native AllgatherOptions asyncOp(boolean setter);
+  public native @ByRef OptionalCollectiveConfig config(); public native AllgatherOptions config(OptionalCollectiveConfig setter);
 }

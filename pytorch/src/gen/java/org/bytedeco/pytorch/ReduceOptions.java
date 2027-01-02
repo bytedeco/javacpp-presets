@@ -42,4 +42,5 @@ public class ReduceOptions extends Pointer {
   public native @Cast("int64_t") @NoOffset long rootTensor(); public native ReduceOptions rootTensor(long setter);
   public native @ByRef @NoOffset Milliseconds timeout(); public native ReduceOptions timeout(Milliseconds setter);
   public native @Cast("bool") boolean asyncOp(); public native ReduceOptions asyncOp(boolean setter);
+  public native @ByRef OptionalCollectiveConfig config(); public native ReduceOptions config(OptionalCollectiveConfig setter);
 }

@@ -53,6 +53,8 @@ public class HostSegmentInfo extends Pointer {
 
   public native @Cast("size_t") @Name("address") long _address(); public native HostSegmentInfo _address(long setter);
   public native @Cast("size_t") long size(); public native HostSegmentInfo size(long setter);
+  // Unrounded size of the current, or for a cached block the last, allocation.
+  public native @Cast("size_t") long requested_size(); public native HostSegmentInfo requested_size(long setter);
   public native @Cast("bool") boolean allocated(); public native HostSegmentInfo allocated(boolean setter);
   public native @Cast("bool") boolean active(); public native HostSegmentInfo active(boolean setter);
   public native @ByRef LongPair owner_private_pool_id(); public native HostSegmentInfo owner_private_pool_id(LongPair setter);

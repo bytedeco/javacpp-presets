@@ -7,6 +7,6 @@ import java.lang.annotation.*;
 
 @Documented @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD, ElementType.PARAMETER})
-@Cast("c10::string_view&") @Adapter("StringViewAdapter")
+@Cast("std::string_view&") @Adapter("StringViewAdapter")
 public @interface StringView {
 }

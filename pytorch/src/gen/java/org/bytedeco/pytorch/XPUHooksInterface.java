@@ -45,7 +45,7 @@ public class XPUHooksInterface extends AcceleratorHooksInterface {
 
   public native @StdString BytePointer showConfig();
 
-  public native int getGlobalIdxFromDevice(@Const @ByRef Device arg0);
+  public native @Deprecated int getGlobalIdxFromDevice(@Const @ByRef Device arg0);
 
   public native @Const @ByRef Generator getDefaultGenerator(
         @Cast("c10::DeviceIndex") byte device_index/*=-1*/);

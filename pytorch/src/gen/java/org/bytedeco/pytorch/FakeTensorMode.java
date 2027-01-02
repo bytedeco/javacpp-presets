@@ -18,41 +18,10 @@ import static org.bytedeco.javacpp.global.chrono.*;
 
 import static org.bytedeco.pytorch.global.torch.*;
 
-
-// same as Python's FakeTensorMode
-// storing shape env and converter from Python, we'll use these later
-// to implement sym ints, real tensor conversion, etc
-// this doesn't have caching because we're not implementing it
-// no in_kernel_invocation_manager since that's handled by dispatch keys in C++
-@Namespace("c10") @NoOffset @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
+@Namespace("c10") @Opaque @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
 public class FakeTensorMode extends Pointer {
-    static { Loader.load(); }
+    /** Empty constructor. Calls {@code super((Pointer)null)}. */
+    public FakeTensorMode() { super((Pointer)null); }
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
     public FakeTensorMode(Pointer p) { super(p); }
-
-  public native @SharedPtr("c10::SafePyObject") @ByRef SafePyObject shape_env_(); public native FakeTensorMode shape_env_(SafePyObject setter);
-  public native @SharedPtr("c10::SafePyObject") @ByRef SafePyObject fake_tensor_converter_(); public native FakeTensorMode fake_tensor_converter_(SafePyObject setter);
-
-  public FakeTensorMode(
-        @SharedPtr("c10::SafePyObject") @ByVal SafePyObject shape_env,
-        @SharedPtr("c10::SafePyObject") @ByVal SafePyObject converter) { super((Pointer)null); allocate(shape_env, converter); }
-  private native void allocate(
-        @SharedPtr("c10::SafePyObject") @ByVal SafePyObject shape_env,
-        @SharedPtr("c10::SafePyObject") @ByVal SafePyObject converter);
-
-  // record the real constant a fake tensor was created from; the constant is
-  // stored on the fake's ExtraMeta so it dies with the tensor
-  // setting to nullptr to clear it
-  public native void set_constant(
-        TensorImpl fake_impl,
-        @IntrusivePtr("c10::TensorImpl") @Cast({"", "c10::intrusive_ptr<c10::TensorImpl>&"}) TensorImpl constant);
-  public native @NoException(true) void clear_constant(TensorImpl fake_impl);
-
-  // return the real constant a fake tensor was created from, or nullptr
-  public native @IntrusivePtr("c10::TensorImpl") @Cast({"", "c10::intrusive_ptr<c10::TensorImpl>&"}) TensorImpl get_constant(
-        TensorImpl fake_impl);
-  // drop constant tracking for fake tensors aliasing this mutated storage
-  public native void invalidate_constant_aliases(StorageImpl storage_impl);
-  // drop non-CPU constants, keeping cheap CPU ones for constant folding
-  public native void clear_non_cpu_constants();
 }

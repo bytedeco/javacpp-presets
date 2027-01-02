@@ -435,6 +435,9 @@ public class torch extends org.bytedeco.pytorch.presets.torch {
 // Targeting ../InlinedCallStackOptional.java
 
 
+// Targeting ../DataPtrOptional.java
+
+
 // Targeting ../BatchSizeOptional.java
 
 
@@ -646,6 +649,9 @@ public class torch extends org.bytedeco.pytorch.presets.torch {
 
 
 // Targeting ../PyObject_TorchDispatchModeOptional.java
+
+
+// Targeting ../OptionalCollectiveConfig.java
 
 
 // Targeting ../ExampleOptional.java
@@ -912,8 +918,6 @@ public class torch extends org.bytedeco.pytorch.presets.torch {
 // #include <torch/headeronly/macros/Export.h>
 
 // #if defined(__clang__)
-// #define __ubsan_ignore_float_divide_by_zero__
-//   __attribute__((no_sanitize("float-divide-by-zero")))
 // #define __ubsan_ignore_undefined__ __attribute__((no_sanitize("undefined")))
 // #define __ubsan_ignore_signed_int_overflow__
 //   __attribute__((no_sanitize("signed-integer-overflow")))
@@ -923,7 +927,6 @@ public class torch extends org.bytedeco.pytorch.presets.torch {
 // #define __ubsan_ignore_float_cast_overflow__
 //   __attribute__((no_sanitize("float-cast-overflow")))
 // #else
-// #define __ubsan_ignore_float_divide_by_zero__
 // #define __ubsan_ignore_undefined__
 // #define __ubsan_ignore_signed_int_overflow__
 // #define __ubsan_ignore_pointer_overflow__
@@ -1181,6 +1184,61 @@ public static final int C10_WARP_SIZE_UPPER_BOUND = 32;
 // #if defined(_MSC_VER) && _MSC_VER <= 1900
 // #endif
 
+// The HIDDEN_NAMESPACE_BEGIN and HIDDEN_NAMESPACE_END below
+// are needed for maintaining robustness in our header APIs in
+// torch/headeronly and torch/csrc/stable under the namespaces
+// torch::headeronly and torch::stable respectively. We enforce
+// hidden visibility for these APIs because we want to enable
+// loading custom extensions compiled against different libtorch
+// versions where these APIs may have changed.
+
+// Helper macros to handle 1-3 hidden namespace levels when not windows
+// #define _HIDDEN_NS_GET_MACRO(_1, _2, _3, NAME, ...) NAME
+// #define _HIDDEN_NS_1(n1) namespace n1 __attribute__((visibility("hidden"))) {
+// #define _HIDDEN_NS_2(n1, n2)
+//   namespace n1 {
+//   namespace n2 __attribute__((visibility("hidden"))) {
+// #define _HIDDEN_NS_3(n1, n2, n3)
+//   namespace n1::n2 {
+//   namespace n3 __attribute__((visibility("hidden"))) {
+
+// Helper macros to close namespaces when not windows
+// #define _HIDDEN_NS_END_1(n1) }
+// #define _HIDDEN_NS_END_N(n1, ...)
+//   }
+//   }
+
+// Helper macros to join strs with :: (for win, where symbols are hidden by
+// default)
+// #define _EXPAND(...) __VA_ARGS__
+// #define _JOIN_GET_MACRO(_1, _2, _3, NAME, ...) NAME
+// #define _JOIN_NS1(a) a
+// #define _JOIN_NS2(a, b) a::b
+// #define _JOIN_NS3(a, b, c) a::b::c
+
+// #if !defined(HIDDEN_NAMESPACE_BEGIN)
+// #if defined(__GNUG__) && !defined(_WIN32)
+// #define HIDDEN_NAMESPACE_BEGIN(...)
+//   _HIDDEN_NS_GET_MACRO(
+//       __VA_ARGS__, _HIDDEN_NS_3, _HIDDEN_NS_2, _HIDDEN_NS_1)(__VA_ARGS__)
+// #else
+// #define HIDDEN_NAMESPACE_BEGIN(...)
+//   namespace _EXPAND(_JOIN_GET_MACRO(
+//       __VA_ARGS__, _JOIN_NS3, _JOIN_NS2, _JOIN_NS1)(__VA_ARGS__)) {
+// #endif
+// #endif
+
+// #if !defined(HIDDEN_NAMESPACE_END)
+// #if defined(__GNUG__) && !defined(_WIN32)
+// #define HIDDEN_NAMESPACE_END(...)
+//   _HIDDEN_NS_GET_MACRO(
+//       __VA_ARGS__, _HIDDEN_NS_END_N, _HIDDEN_NS_END_N, _HIDDEN_NS_END_1)(
+//       __VA_ARGS__)
+// #else
+// #define HIDDEN_NAMESPACE_END(...) }
+// #endif
+// #endif
+
 // CUDA_KERNEL_ASSERT checks the assertion
 // even when NDEBUG is defined. This is useful for important assertions in CUDA
 // code that would otherwise be suppressed when building Release.
@@ -1226,7 +1284,7 @@ public static final int C10_WARP_SIZE_UPPER_BOUND = 32;
 // __host__ __device__: hipcc's device pass still type-checks host-only call
 // sites (e.g. MemoryAccess.cuh LoadWithCast ctors). Host runtime uses #else
 // __assert_fail; this body is not emitted for host codegen.
- // namespace torch::headeronly::detail
+
 
 // #define ROCM_ASSERT_LIT(s) ::torch::headeronly::detail::RoCmAssertLit(s)
 
@@ -1377,61 +1435,6 @@ public static final int C10_RETURN_MOVE_IF_OLD_COMPILER = 1;
 // #else
 // #endif
 
-// The HIDDEN_NAMESPACE_BEGIN and HIDDEN_NAMESPACE_END below
-// are needed for maintaining robustness in our header APIs in
-// torch/headeronly and torch/csrc/stable under the namespaces
-// torch::headeronly and torch::stable respectively. We enforce
-// hidden visibility for these APIs because we want to enable
-// loading custom extensions compiled against different libtorch
-// versions where these APIs may have changed.
-
-// Helper macros to handle 1-3 hidden namespace levels when not windows
-// #define _HIDDEN_NS_GET_MACRO(_1, _2, _3, NAME, ...) NAME
-// #define _HIDDEN_NS_1(n1) namespace n1 __attribute__((visibility("hidden"))) {
-// #define _HIDDEN_NS_2(n1, n2)
-//   namespace n1 {
-//   namespace n2 __attribute__((visibility("hidden"))) {
-// #define _HIDDEN_NS_3(n1, n2, n3)
-//   namespace n1::n2 {
-//   namespace n3 __attribute__((visibility("hidden"))) {
-
-// Helper macros to close namespaces when not windows
-// #define _HIDDEN_NS_END_1(n1) }
-// #define _HIDDEN_NS_END_N(n1, ...)
-//   }
-//   }
-
-// Helper macros to join strs with :: (for win, where symbols are hidden by
-// default)
-// #define _EXPAND(...) __VA_ARGS__
-// #define _JOIN_GET_MACRO(_1, _2, _3, NAME, ...) NAME
-// #define _JOIN_NS1(a) a
-// #define _JOIN_NS2(a, b) a::b
-// #define _JOIN_NS3(a, b, c) a::b::c
-
-// #if !defined(HIDDEN_NAMESPACE_BEGIN)
-// #if defined(__GNUG__) && !defined(_WIN32)
-// #define HIDDEN_NAMESPACE_BEGIN(...)
-//   _HIDDEN_NS_GET_MACRO(
-//       __VA_ARGS__, _HIDDEN_NS_3, _HIDDEN_NS_2, _HIDDEN_NS_1)(__VA_ARGS__)
-// #else
-// #define HIDDEN_NAMESPACE_BEGIN(...)
-//   namespace _EXPAND(_JOIN_GET_MACRO(
-//       __VA_ARGS__, _JOIN_NS3, _JOIN_NS2, _JOIN_NS1)(__VA_ARGS__)) {
-// #endif
-// #endif
-
-// #if !defined(HIDDEN_NAMESPACE_END)
-// #if defined(__GNUG__) && !defined(_WIN32)
-// #define HIDDEN_NAMESPACE_END(...)
-//   _HIDDEN_NS_GET_MACRO(
-//       __VA_ARGS__, _HIDDEN_NS_END_N, _HIDDEN_NS_END_N, _HIDDEN_NS_END_1)(
-//       __VA_ARGS__)
-// #else
-// #define HIDDEN_NAMESPACE_END(...) }
-// #endif
-// #endif
-
 // #endif // C10_MACROS_MACROS_H_
 
 
@@ -1448,6 +1451,7 @@ public static final int C10_RETURN_MOVE_IF_OLD_COMPILER = 1;
 // #include <functional>
 // #include <initializer_list>
 // #include <iterator>
+// #include <ostream>
 // #include <type_traits>
 // #include <vector>
 // Targeting ../ArgumentHeaderOnlyArrayRef.java
@@ -1557,7 +1561,7 @@ public static final int C10_RETURN_MOVE_IF_OLD_COMPILER = 1;
 
 
  // namespace c10
- // namespace torch::headeronly
+
 
 // #if __cplusplus >= 202002L
 // #include <ranges>
@@ -1625,6 +1629,11 @@ public static final int C10_HAVE_STD_BIT_CAST = 1;
 @Namespace("torch::headeronly::detail") public static native float fp32_from_bits(@Cast("uint32_t") int w);
 
 @Namespace("torch::headeronly::detail") public static native @Cast("uint32_t") int fp32_to_bits(float f);
+
+// Rounds x to float, setting the last bit if inexact ("round to odd"). float
+// has at least two more mantissa bits than the narrower formats and covers
+// their ranges, so rounding the result to one of them again rounds x correctly.
+@Namespace("torch::headeronly::detail") public static native float round_to_odd_float(double x);
 
 
  // namespace c10::detail
@@ -1851,6 +1860,7 @@ public static final int C10_HAVE_STD_BIT_CAST = 1;
 
 // #include <climits>
 // #include <iostream>
+// #include <limits>
 // Targeting ../Float8_e4m3fn.java
 
 
@@ -1900,9 +1910,7 @@ public static final int C10_HAVE_STD_BIT_CAST = 1;
 
 @Namespace("c10") public static native @ByVal @Name("operator *") Float8_e4m3fn multiply(@Const @ByRef Float8_e4m3fn a, @Const @ByRef Float8_e4m3fn b);
 
-@Namespace("c10") public static native @ByVal @Name("operator /") Float8_e4m3fn divide(
-    @Const @ByRef Float8_e4m3fn a,
-    @Const @ByRef Float8_e4m3fn b);
+@Namespace("c10") public static native @ByVal @Name("operator /") Float8_e4m3fn divide(@Const @ByRef Float8_e4m3fn a, @Const @ByRef Float8_e4m3fn b);
 
 @Namespace("c10") public static native @ByVal @Name("operator -") Float8_e4m3fn subtract(@Const @ByRef Float8_e4m3fn a);
 
@@ -2072,9 +2080,7 @@ public static final int C10_HAVE_STD_BIT_CAST = 1;
 
 @Namespace("c10") public static native @ByVal @Name("operator *") Float8_e4m3fnuz multiply(@Const @ByRef Float8_e4m3fnuz a, @Const @ByRef Float8_e4m3fnuz b);
 
-@Namespace("c10") public static native @ByVal @Name("operator /") Float8_e4m3fnuz divide(
-    @Const @ByRef Float8_e4m3fnuz a,
-    @Const @ByRef Float8_e4m3fnuz b);
+@Namespace("c10") public static native @ByVal @Name("operator /") Float8_e4m3fnuz divide(@Const @ByRef Float8_e4m3fnuz a, @Const @ByRef Float8_e4m3fnuz b);
 
 @Namespace("c10") public static native @ByVal @Name("operator -") Float8_e4m3fnuz subtract(@Const @ByRef Float8_e4m3fnuz a);
 
@@ -2243,9 +2249,7 @@ public static final int EXP_BIAS_FP8 = 15;
 
 @Namespace("c10") public static native @ByVal @Name("operator *") Float8_e5m2 multiply(@Const @ByRef Float8_e5m2 a, @Const @ByRef Float8_e5m2 b);
 
-@Namespace("c10") public static native @ByVal @Name("operator /") Float8_e5m2 divide(
-    @Const @ByRef Float8_e5m2 a,
-    @Const @ByRef Float8_e5m2 b);
+@Namespace("c10") public static native @ByVal @Name("operator /") Float8_e5m2 divide(@Const @ByRef Float8_e5m2 a, @Const @ByRef Float8_e5m2 b);
 
 @Namespace("c10") public static native @ByVal @Name("operator -") Float8_e5m2 subtract(@Const @ByRef Float8_e5m2 a);
 
@@ -2371,6 +2375,7 @@ public static final int EXP_BIAS_FP8 = 15;
 // #endif
 
 // #include <iosfwd>
+// #include <limits>
 // #include <ostream>
 // Targeting ../Float8_e5m2fnuz.java
 
@@ -2414,9 +2419,7 @@ public static final int EXP_BIAS_FP8 = 15;
 
 @Namespace("c10") public static native @ByVal @Name("operator *") Float8_e5m2fnuz multiply(@Const @ByRef Float8_e5m2fnuz a, @Const @ByRef Float8_e5m2fnuz b);
 
-@Namespace("c10") public static native @ByVal @Name("operator /") Float8_e5m2fnuz divide(
-    @Const @ByRef Float8_e5m2fnuz a,
-    @Const @ByRef Float8_e5m2fnuz b);
+@Namespace("c10") public static native @ByVal @Name("operator /") Float8_e5m2fnuz divide(@Const @ByRef Float8_e5m2fnuz a, @Const @ByRef Float8_e5m2fnuz b);
 
 @Namespace("c10") public static native @ByVal @Name("operator -") Float8_e5m2fnuz subtract(@Const @ByRef Float8_e5m2fnuz a);
 
@@ -2507,9 +2510,84 @@ public static final int EXP_BIAS_FP8 = 15;
  // namespace std
 
 
+// Parsed from torch/headeronly/util/Float8_e5m3fnu.h
+
+
+///
+///
+// #pragma once
+
+/** Defines the Float8_e5m3fnu type (8-bit unsigned floating-point) including
+ *  conversions to standard C types
+ *  Binary configuration :
+ *  eeeeemmm
+ *  no sign bit
+ *  5 exponent bits, bias 15
+ *  3 mantissa bits
+ * 
+ *  This is NVIDIA's UE5M3 scale format (cutlass::float_ue5m3_t). It has
+ *  subnormals, no infinity, and a single NaN encoding, 0xFF. Exponent 31 with
+ *  mantissa 0b000..0b110 encodes finite values, so the range is
+ *  2^-17 (min subnormal) .. 114688 (1.75 * 2^16).
+ * 
+ *  Conversion from float32 rounds |value| to nearest, ties to even: the sign
+ *  is ignored (as for Float8_e8m0fnu), finite values above the max and inf
+ *  saturate to the max, and NaN converts to NaN. */
+
+// #include <torch/headeronly/macros/Macros.h>
+// #include <torch/headeronly/util/floating_point_utils.h>
+
+// #if defined(__cplusplus)
+// #include <cstdint>
+// #elif !defined(__OPENCL_VERSION__)
+// #include <math.h>
+// #include <stdint.h>
+// #endif
+
+// #include <iosfwd>
+// #include <limits>
+// #include <ostream>
+// Targeting ../Float8_e5m3fnu.java
+
+
+
+@Namespace("c10") public static native @Cast("std::ostream*") @ByRef @Name("operator <<") Pointer shiftLeft(
+    @Cast("std::ostream*") @ByRef Pointer out,
+    @Const @ByRef Float8_e5m3fnu value);
+
+@Namespace("c10::detail") public static native float fp8e5m3fnu_to_fp32_value(@Cast("uint8_t") byte input);
+
+/*
+ * Convert a 32-bit floating-point number in IEEE single-precision format to a
+ * 8-bit floating-point number in fp8 e5m3fnu format, in bit representation.
+ */
+@Namespace("c10::detail") public static native @Cast("uint8_t") byte fp8e5m3fnu_from_fp32_value(float f);
+
+ // namespace detail
+
+/** Constructors */
+
+
+/** Implicit conversions */
+
+
+/** Special values helper */
+
+
+/** NOTE: we do not define comparisons directly and instead rely on the implicit
+ *  conversion from c10::Float8_e5m3fnu to float. */
+
+ // namespace c10
+ // namespace detail
+
+
+ // namespace std
+
+
 // Parsed from torch/headeronly/util/Float8_e8m0fnu.h
 
 
+///
 ///
 // #pragma once
 
@@ -2523,7 +2601,12 @@ public static final int EXP_BIAS_FP8 = 15;
  * 
  *  This is the E8M0 dtype from the OCP MX format spec
  *  (https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf,
- *  Section 5.4.1) */
+ *  Section 5.4.1)
+ * 
+ *  Conversion from float rounds |x| to the nearest power of two, ties going up
+ *  (the sign is ignored); values below 2^-127, including 0, become 2^-127, the
+ *  smallest value, and values from 1.5 * 2^127 up, infinities and NaN become
+ *  NaN. */
 
 // #include <torch/headeronly/macros/Macros.h>
 // #include <torch/headeronly/util/floating_point_utils.h>
@@ -2891,10 +2974,197 @@ public static final int C10_X86_F16 = 1;
 
 
 
+// std functions
+//
+// The implementation of these functions also follow the design of C++20
+
+// For std::conj, there are other versions of it:
+//   constexpr std::complex<float> conj( float z );
+//   template< class DoubleOrInteger >
+//   constexpr std::complex<double> conj( DoubleOrInteger z );
+//   constexpr std::complex<long double> conj( long double z );
+// These are not implemented
+// TODO(@zasdfgbnm): implement them as c10::conj
+
+// Thrust does not have complex --> complex version of thrust::proj,
+// so this function is not implemented at c10 right now.
+// TODO(@zasdfgbnm): implement it by ourselves
+
+// There is no c10 version of std::polar, because std::polar always
+// returns std::complex. Use c10::polar instead;
+
+ // namespace std
+
 // #define C10_INTERNAL_INCLUDE_COMPLEX_REMAINING_H
+// math functions are included in a separate file
+// #include <torch/headeronly/util/complex_math.h> // IWYU pragma: keep
 // utilities for complex types
 // #include <torch/headeronly/util/complex_utils.h> // IWYU pragma: keep
 // #undef C10_INTERNAL_INCLUDE_COMPLEX_REMAINING_H
+
+ // namespace c10
+
+
+// Parsed from torch/headeronly/util/complex_math.h
+
+// #if !defined(C10_INTERNAL_INCLUDE_COMPLEX_REMAINING_H)
+// #error
+//     "torch/headeronly/util/complex_math.h is not meant to be individually included. Include torch/headeronly/util/complex.h instead."
+// #endif
+
+// #include <cmath>
+
+// Exponential functions
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("exp<float>") FloatComplex exp(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("exp<double>") DoubleComplex exp(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("log<float>") FloatComplex log(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("log<double>") DoubleComplex log(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("log10<float>") FloatComplex log10(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("log10<double>") DoubleComplex log10(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("log2<float>") FloatComplex log2(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("log2<double>") DoubleComplex log2(@Const @ByRef DoubleComplex x);
+
+// Power functions
+//
+// #if defined(_LIBCPP_VERSION) ||
+//     (defined(__GLIBCXX__) && !defined(_GLIBCXX11_USE_C99_COMPLEX))
+// See Note [CPU_CAPABILITY namespace]
+// Note [ Complex Square root in libc++]
+// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// In libc++ complex square root is computed using polar form
+// This is a reasonably fast algorithm, but can result in significant
+// numerical errors when arg is close to 0, pi/2, pi, or 3pi/4
+// In that case provide a more conservative implementation which is
+// slower but less prone to those kinds of errors
+// In libstdc++ complex square root yield invalid results
+// for -x-0.0j unless C99 csqrt/csqrtf fallbacks are used
+
+// Compute complex arccosine using formula from W. Kahan
+// "Branch Cuts for Complex Elementary Functions" 1986 paper:
+// cacos(z).re = 2*atan2(sqrt(1-z).re(), sqrt(1+z).re())
+// cacos(z).im = asinh((sqrt(conj(1+z))*sqrt(1-z)).im())
+
+
+
+
+
+
+
+
+ // namespace CPU_CAPABILITY
+
+// #endif
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("sqrt<float>") FloatComplex sqrt(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("sqrt<double>") DoubleComplex sqrt(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float>") FloatComplex pow(
+    @Const @ByRef FloatComplex x,
+    @Const @ByRef FloatComplex y);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double>") DoubleComplex pow(
+    @Const @ByRef DoubleComplex x,
+    @Const @ByRef DoubleComplex y);
+
+// Regression in ROCm 7.2. See https://github.com/ROCm/rocm-libraries/pull/3836.
+// Specialized version for complex<float> on AMD GPUs to use FMA-based
+// multiplication
+// #if defined(__HIPCC__)
+// #endif
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float>") FloatComplex pow(
+    @Const @ByRef FloatComplex x,
+    float y);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double>") DoubleComplex pow(
+    @Const @ByRef DoubleComplex x,
+    double y);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float>") FloatComplex pow(
+    float x,
+    @Const @ByRef FloatComplex y);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double>") DoubleComplex pow(
+    double x,
+    @Const @ByRef DoubleComplex y);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double,float>") DoubleComplex pow(@Const @ByRef DoubleComplex x, @Const @ByRef FloatComplex y);
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float,double>") DoubleComplex pow(@Const @ByRef FloatComplex x, @Const @ByRef DoubleComplex y);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double,float>") DoubleComplex pow(@Const @ByRef DoubleComplex x, @Const @ByRef float y);
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float,double>") DoubleComplex pow(@Const @ByRef FloatComplex x, @Const @ByRef double y);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double,float>") DoubleComplex pow(@Const @ByRef double x, @Const @ByRef FloatComplex y);
+@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float,double>") DoubleComplex pow(@Const @ByRef float x, @Const @ByRef DoubleComplex y);
+
+// Trigonometric functions
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("sin<float>") FloatComplex sin(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("sin<double>") DoubleComplex sin(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("cos<float>") FloatComplex cos(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("cos<double>") DoubleComplex cos(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("tan<float>") FloatComplex tan(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("tan<double>") DoubleComplex tan(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("asin<float>") FloatComplex asin(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("asin<double>") DoubleComplex asin(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("acos<float>") FloatComplex acos(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("acos<double>") DoubleComplex acos(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("atan<float>") FloatComplex atan(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("atan<double>") DoubleComplex atan(@Const @ByRef DoubleComplex x);
+
+// Hyperbolic functions
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("sinh<float>") FloatComplex sinh(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("sinh<double>") DoubleComplex sinh(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("cosh<float>") FloatComplex cosh(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("cosh<double>") DoubleComplex cosh(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("tanh<float>") FloatComplex tanh(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("tanh<double>") DoubleComplex tanh(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("asinh<float>") FloatComplex asinh(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("asinh<double>") DoubleComplex asinh(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("acosh<float>") FloatComplex acosh(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("acosh<double>") DoubleComplex acosh(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("atanh<float>") FloatComplex atanh(@Const @ByRef FloatComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("atanh<double>") DoubleComplex atanh(@Const @ByRef DoubleComplex x);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("log1p<float>") FloatComplex log1p(@Const @ByRef FloatComplex z);
+
+@Namespace("c10_complex_math") public static native @ByVal @Name("log1p<double>") DoubleComplex log1p(@Const @ByRef DoubleComplex z);
+
+ // namespace c10_complex_math
+
+ // namespace std
 
 
 // Parsed from torch/headeronly/util/qint32.h
@@ -3152,6 +3422,7 @@ public static final int C10_X86_F16 = 1;
 // #include <torch/headeronly/util/Float8_e4m3fnuz.h>
 // #include <torch/headeronly/util/Float8_e5m2.h>
 // #include <torch/headeronly/util/Float8_e5m2fnuz.h>
+// #include <torch/headeronly/util/Float8_e5m3fnu.h>
 // #include <torch/headeronly/util/Float8_e8m0fnu.h>
 // #include <torch/headeronly/util/Half.h>
 // #include <torch/headeronly/util/bits.h>
@@ -3234,6 +3505,7 @@ public static final int C10_X86_F16 = 1;
 //   _(c10::Float8_e5m2fnuz, Float8_e5m2fnuz)
 //   _(c10::Float8_e4m3fnuz, Float8_e4m3fnuz)
 //   _(c10::Float8_e8m0fnu, Float8_e8m0fnu)
+//   _(c10::Float8_e5m3fnu, Float8_e5m3fnu)
 
 // NB: Order matters for this macro; it is relied upon in
 // _promoteTypesLookup and the serialization format.
@@ -3285,6 +3557,7 @@ public static final int C10_X86_F16 = 1;
 //   _(c10::Float8_e8m0fnu, Float8_e8m0fnu) /* 44 */
 //   _(c10::Float4_e2m1fn_x2, Float4_e2m1fn_x2) /* 45 */
 //   _(c10::complex<c10::BFloat16>, BComplex32) /* 46 */
+//   _(c10::Float8_e5m3fnu, Float8_e5m3fnu) /* 47 */
 
 // NB: despite its generic sounding name, the macros that don't take _AND
 // are mostly only used by tensorexpr
@@ -3388,6 +3661,7 @@ public static final int C10_X86_F16 = 1;
 //   _(c10::Float8_e5m2fnuz, Float8_e5m2fnuz)
 //   _(c10::Float8_e4m3fnuz, Float8_e4m3fnuz)
 //   _(c10::Float8_e8m0fnu, Float8_e8m0fnu)
+//   _(c10::Float8_e5m3fnu, Float8_e5m3fnu)
 
 // #define AT_FORALL_COMPLEX_TYPES(_)
 //   _(c10::complex<float>, ComplexFloat)
@@ -3440,9 +3714,10 @@ public static final int C10_X86_F16 = 1;
   Int7((byte)(43)), /* 43 */
   Float8_e8m0fnu((byte)(44)), /* 44 */
   Float4_e2m1fn_x2((byte)(45)), /* 45 */
-  BComplex32((byte)(46)),
-      Undefined((byte)(47)),
-  NumOptions((byte)(48));
+  BComplex32((byte)(46)), /* 46 */
+  Float8_e5m3fnu((byte)(47)),
+      Undefined((byte)(48)),
+  NumOptions((byte)(49));
 
     public final byte value;
     private ScalarType(byte v) { this.value = v; }
@@ -3460,7 +3735,7 @@ public static final int C10_X86_F16 = 1;
 //   struct CppTypeToScalarType<cpp_type>
 //       : std::
 //             integral_constant<c10::ScalarType, c10::ScalarType::scalar_type> {
-//   }; /* 0 */ /* 1 */ /* 2 */ /* 3 */ /* 4 */ /* 5 */ /* 6 */ /* 7 */ /* 8 */ /* 9 */ /* 10 */ /* 11 */ /* 12 */ /* 13 */ /* 14 */ /* 15 */ /* 16 */ /* 17 */ /* 18 */ /* 19 */ /* 20 */ /* 21 */ /* 22 */ /* 23 */ /* 24 */ /* 25 */ /* 26 */ /* 27 */ /* 28 */ /* 29 */ /* 30 */ /* 31 */ /* 32 */ /* 33 */ /* 34 */ /* 35 */ /* 36 */ /* 37 */ /* 38 */ /* 39 */ /* 40 */ /* 41 */ /* 42 */ /* 43 */ /* 44 */ /* 45 */ /* 46 */
+//   }; /* 0 */ /* 1 */ /* 2 */ /* 3 */ /* 4 */ /* 5 */ /* 6 */ /* 7 */ /* 8 */ /* 9 */ /* 10 */ /* 11 */ /* 12 */ /* 13 */ /* 14 */ /* 15 */ /* 16 */ /* 17 */ /* 18 */ /* 19 */ /* 20 */ /* 21 */ /* 22 */ /* 23 */ /* 24 */ /* 25 */ /* 26 */ /* 27 */ /* 28 */ /* 29 */ /* 30 */ /* 31 */ /* 32 */ /* 33 */ /* 34 */ /* 35 */ /* 36 */ /* 37 */ /* 38 */ /* 39 */ /* 40 */ /* 41 */ /* 42 */ /* 43 */ /* 44 */ /* 45 */ /* 46 */ /* 47 */
 
 // #undef SPECIALIZE_CppTypeToScalarType
 
@@ -3484,7 +3759,7 @@ public static final int C10_X86_F16 = 1;
 //     /* with */
 //     /*   ScalarTypeToCPPTypeT<T> */
 //     static type t;
-//   }; /* 0 */ /* 1 */ /* 2 */ /* 3 */ /* 4 */ /* 5 */ /* 6 */ /* 7 */ /* 8 */ /* 9 */ /* 10 */ /* 11 */ /* 12 */ /* 13 */ /* 14 */ /* 15 */ /* 16 */ /* 17 */ /* 18 */ /* 19 */ /* 20 */ /* 21 */ /* 22 */ /* 23 */ /* 24 */ /* 25 */ /* 26 */ /* 27 */ /* 28 */ /* 29 */ /* 30 */ /* 31 */ /* 32 */ /* 33 */ /* 34 */ /* 35 */ /* 36 */ /* 37 */ /* 38 */ /* 39 */ /* 40 */ /* 41 */ /* 42 */ /* 43 */ /* 44 */ /* 45 */ /* 46 */
+//   }; /* 0 */ /* 1 */ /* 2 */ /* 3 */ /* 4 */ /* 5 */ /* 6 */ /* 7 */ /* 8 */ /* 9 */ /* 10 */ /* 11 */ /* 12 */ /* 13 */ /* 14 */ /* 15 */ /* 16 */ /* 17 */ /* 18 */ /* 19 */ /* 20 */ /* 21 */ /* 22 */ /* 23 */ /* 24 */ /* 25 */ /* 26 */ /* 27 */ /* 28 */ /* 29 */ /* 30 */ /* 31 */ /* 32 */ /* 33 */ /* 34 */ /* 35 */ /* 36 */ /* 37 */ /* 38 */ /* 39 */ /* 40 */ /* 41 */ /* 42 */ /* 43 */ /* 44 */ /* 45 */ /* 46 */ /* 47 */
 
 // #undef SPECIALIZE_ScalarTypeToCPPType
 
@@ -4559,7 +4834,8 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
   kIndex_Int7(43), /* 43 */
   kIndex_Float8_e8m0fnu(44), /* 44 */
   kIndex_Float4_e2m1fn_x2(45), /* 45 */
-  kIndex_BComplex32(46);/* 46 */
+  kIndex_BComplex32(46), /* 46 */
+  kIndex_Float8_e5m3fnu(47);/* 47 */
 
     public final int value;
     private ScalarTypeIndex(int v) { this.value = v; }
@@ -5953,9 +6229,9 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // std::initializer_list constructor
 
 
-/** \} */
-
-/** \name ArrayRef Convenience constructors
+/** \}
+ <p>
+ *  \name ArrayRef Convenience constructors
  *  \{
  <p>
  *  Construct an ArrayRef from a single element. */
@@ -6219,182 +6495,11 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // #include <torch/headeronly/util/Float8_e4m3fnuz.h>
 
 
-// Parsed from c10/util/complex_math.h
-
-// #if !defined(C10_INTERNAL_INCLUDE_COMPLEX_REMAINING_H)
-// #error
-//     "c10/util/complex_math.h is not meant to be individually included. Include c10/util/complex.h instead."
-// #endif
-
-// Exponential functions
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("exp<float>") FloatComplex exp(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("exp<double>") DoubleComplex exp(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("log<float>") FloatComplex log(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("log<double>") DoubleComplex log(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("log10<float>") FloatComplex log10(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("log10<double>") DoubleComplex log10(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("log2<float>") FloatComplex log2(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("log2<double>") DoubleComplex log2(@Const @ByRef DoubleComplex x);
-
-// Power functions
-//
-// #if defined(_LIBCPP_VERSION) ||
-//     (defined(__GLIBCXX__) && !defined(_GLIBCXX11_USE_C99_COMPLEX))
-
-
-
-
- // namespace _detail
-// #endif
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("sqrt<float>") FloatComplex sqrt(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("sqrt<double>") DoubleComplex sqrt(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float>") FloatComplex pow(
-    @Const @ByRef FloatComplex x,
-    @Const @ByRef FloatComplex y);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double>") DoubleComplex pow(
-    @Const @ByRef DoubleComplex x,
-    @Const @ByRef DoubleComplex y);
-
-// Regression in ROCm 7.2. See https://github.com/ROCm/rocm-libraries/pull/3836.
-// Specialized version for complex<float> on AMD GPUs to use FMA-based
-// multiplication
-// #if defined(__HIPCC__)
-// #endif
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float>") FloatComplex pow(
-    @Const @ByRef FloatComplex x,
-    float y);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double>") DoubleComplex pow(
-    @Const @ByRef DoubleComplex x,
-    double y);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float>") FloatComplex pow(
-    float x,
-    @Const @ByRef FloatComplex y);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double>") DoubleComplex pow(
-    double x,
-    @Const @ByRef DoubleComplex y);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double,float>") DoubleComplex pow(@Const @ByRef DoubleComplex x, @Const @ByRef FloatComplex y);
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float,double>") DoubleComplex pow(@Const @ByRef FloatComplex x, @Const @ByRef DoubleComplex y);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double,float>") DoubleComplex pow(@Const @ByRef DoubleComplex x, @Const @ByRef float y);
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float,double>") DoubleComplex pow(@Const @ByRef FloatComplex x, @Const @ByRef double y);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<double,float>") DoubleComplex pow(@Const @ByRef double x, @Const @ByRef FloatComplex y);
-@Namespace("c10_complex_math") public static native @ByVal @Name("pow<float,double>") DoubleComplex pow(@Const @ByRef float x, @Const @ByRef DoubleComplex y);
-
-// Trigonometric functions
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("sin<float>") FloatComplex sin(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("sin<double>") DoubleComplex sin(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("cos<float>") FloatComplex cos(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("cos<double>") DoubleComplex cos(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("tan<float>") FloatComplex tan(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("tan<double>") DoubleComplex tan(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("asin<float>") FloatComplex asin(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("asin<double>") DoubleComplex asin(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("acos<float>") FloatComplex acos(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("acos<double>") DoubleComplex acos(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("atan<float>") FloatComplex atan(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("atan<double>") DoubleComplex atan(@Const @ByRef DoubleComplex x);
-
-// Hyperbolic functions
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("sinh<float>") FloatComplex sinh(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("sinh<double>") DoubleComplex sinh(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("cosh<float>") FloatComplex cosh(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("cosh<double>") DoubleComplex cosh(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("tanh<float>") FloatComplex tanh(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("tanh<double>") DoubleComplex tanh(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("asinh<float>") FloatComplex asinh(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("asinh<double>") DoubleComplex asinh(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("acosh<float>") FloatComplex acosh(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("acosh<double>") DoubleComplex acosh(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("atanh<float>") FloatComplex atanh(@Const @ByRef FloatComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("atanh<double>") DoubleComplex atanh(@Const @ByRef DoubleComplex x);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("log1p<float>") FloatComplex log1p(@Const @ByRef FloatComplex z);
-
-@Namespace("c10_complex_math") public static native @ByVal @Name("log1p<double>") DoubleComplex log1p(@Const @ByRef DoubleComplex z);
-
- // namespace c10_complex_math
-
- // namespace std
-
-
 // Parsed from c10/util/complex.h
 
 // #pragma once
-
-// #include <complex>
-
-// #include <c10/macros/Macros.h>
 // #include <c10/util/Half.h>
 // #include <torch/headeronly/util/complex.h>
-
-// std functions
-//
-// The implementation of these functions also follow the design of C++20
-
-// For std::conj, there are other versions of it:
-//   constexpr std::complex<float> conj( float z );
-//   template< class DoubleOrInteger >
-//   constexpr std::complex<double> conj( DoubleOrInteger z );
-//   constexpr std::complex<long double> conj( long double z );
-// These are not implemented
-// TODO(@zasdfgbnm): implement them as c10::conj
-
-// Thrust does not have complex --> complex version of thrust::proj,
-// so this function is not implemented at c10 right now.
-// TODO(@zasdfgbnm): implement it by ourselves
-
-// There is no c10 version of std::polar, because std::polar always
-// returns std::complex. Use c10::polar instead;
-
- // namespace std
-
-// #define C10_INTERNAL_INCLUDE_COMPLEX_REMAINING_H
-// math functions are included in a separate file
-// #include <c10/util/complex_math.h> // IWYU pragma: keep
-// #undef C10_INTERNAL_INCLUDE_COMPLEX_REMAINING_H
- // namespace c10
 
 
 // Parsed from c10/util/Half-inl.h
@@ -6432,6 +6537,11 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // Parsed from c10/util/Float8_e5m2fnuz.h
 
 // #include <torch/headeronly/util/Float8_e5m2fnuz.h>
+
+
+// Parsed from c10/util/Float8_e5m3fnu.h
+
+// #include <torch/headeronly/util/Float8_e5m3fnu.h>
 
 
 // Parsed from c10/util/Float8_e8m0fnu.h
@@ -6480,6 +6590,7 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // #include <c10/util/Float8_e4m3fnuz.h>
 // #include <c10/util/Float8_e5m2.h>
 // #include <c10/util/Float8_e5m2fnuz.h>
+// #include <c10/util/Float8_e5m3fnu.h>
 // #include <c10/util/Float8_e8m0fnu.h>
 // #include <c10/util/Half.h>
 // #include <c10/util/bits.h>
@@ -6554,6 +6665,7 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
   @Namespace("c10") @MemberGetter public static native ScalarType kFloat8_e8m0fnu(); /* 44 */
   @Namespace("c10") @MemberGetter public static native ScalarType kFloat4_e2m1fn_x2(); /* 45 */
   @Namespace("c10") @MemberGetter public static native ScalarType kBComplex32(); /* 46 */
+  @Namespace("c10") @MemberGetter public static native ScalarType kFloat8_e5m3fnu(); /* 47 */
 // #undef DEFINE_CONSTANT
 
 @Namespace("c10") public static native @Cast("size_t") long elementSize(ScalarType t);
@@ -6571,6 +6683,14 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 @Namespace("c10") public static native @Cast("bool") boolean isComplexType(ScalarType t);
 
 @Namespace("c10") public static native @Cast("bool") boolean isBitsType(ScalarType t);
+
+// Sub-byte integer shell dtypes (UInt1-7, Int1-7). They have no kernels or
+// casts and exist for tensor subclasses to use as a dtype tag.
+@Namespace("c10") public static native @Cast("const bool") boolean isSubByteIntType(ScalarType t);
+
+// Shell dtypes: Float4_e2m1fn_x2, Bits*, and the sub-byte ints. They have no
+// defined value conversion to or from any other dtype.
+@Namespace("c10") public static native @Cast("bool") boolean isShellType(ScalarType t);
 
 @Namespace("c10") public static native @Cast("const bool") boolean isBarebonesUnsignedType(ScalarType t);
 
@@ -6708,24 +6828,6 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 //     TORCH_CHECK((cond), __VA_ARGS__)
 //   }
 
-@Namespace("c10") public static native @Cast("bool") boolean guard_size_oblivious(
-    @Cast("bool") boolean b,
-    @Cast("const char*") BytePointer file/*[[maybe_unused]]*/,
-    @Cast("int64_t") long line/*[[maybe_unused]]*/);
-@Namespace("c10") public static native @Cast("bool") boolean guard_size_oblivious(
-    @Cast("bool") boolean b,
-    String file/*[[maybe_unused]]*/,
-    @Cast("int64_t") long line/*[[maybe_unused]]*/);
-
-@Namespace("c10") public static native @Cast("bool") boolean guard_size_oblivious(
-    @Const @ByRef SymBool b,
-    @Cast("const char*") BytePointer file,
-    @Cast("int64_t") long line);
-@Namespace("c10") public static native @Cast("bool") boolean guard_size_oblivious(
-    @Const @ByRef SymBool b,
-    String file,
-    @Cast("int64_t") long line);
-
 @Namespace("c10") public static native @Cast("bool") boolean guard_or_false(
     @Cast("bool") boolean b,
     @Cast("const char*") BytePointer file/*[[maybe_unused]]*/,
@@ -6779,9 +6881,6 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
     @Const @ByRef SymBool b,
     String file,
     @Cast("int64_t") long line);
-
-// #define TORCH_GUARD_SIZE_OBLIVIOUS(cond)
-//   c10::guard_size_oblivious((cond), __FILE__, __LINE__)
 
 // #define TORCH_STATICALLY_KNOWN_TRUE(cond)
 //   c10::statically_known_true((cond), __FILE__, __LINE__)
@@ -6979,6 +7078,7 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // #include <c10/util/Float8_e4m3fnuz.h>
 // #include <c10/util/Float8_e5m2.h>
 // #include <c10/util/Float8_e5m2fnuz.h>
+// #include <c10/util/Float8_e5m3fnu.h>
 // #include <c10/util/Float8_e8m0fnu.h>
 // #include <c10/util/Half.h>
 // #include <c10/util/complex.h>
@@ -7029,6 +7129,7 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 
 // Add a new statement here when adding to AT_ALL_SCALAR_TYPES_WITH_COMPLEX.
 
+  
   
   
   
@@ -7161,10 +7262,10 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 
 // #include <c10/util/ConstexprCrc.h>
 // #include <c10/util/IdWrapper.h>
-// #include <c10/util/string_view.h>
 // #include <cstdint>
 // #include <ostream>
 // #include <string>
+// #include <string_view>
 // #include <type_traits>
 // Targeting ../type_index.java
 
@@ -7355,6 +7456,7 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
    /* 44 */
    /* 45 */
    /* 46 */
+   /* 47 */
 // #undef DEFINE_SCALAR_METADATA_INSTANCE
 
 
@@ -7634,10 +7736,12 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // #include <cstdint>
 // #include <functional>
 // #include <memory>
+// #include <optional>
 // #include <utility>
 
 // #include <c10/core/Device.h>
 // #include <c10/core/DeviceType.h>
+// #include <c10/core/Stream.h>
 // #include <c10/core/alignment.h>
 // #include <c10/macros/Export.h>
 // #include <c10/macros/Macros.h>
@@ -7645,6 +7749,9 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // #include <c10/util/ThreadLocalDebugInfo.h>
 // #include <c10/util/UniqueVoidPtr.h>
 // #include <c10/util/irange.h>
+// Targeting ../AllocationStreamInfo.java
+
+
 // first is set if the instance is created by CUDAGraph::capture_begin.
 // second is set if the instance is created by at::cuda::graph_pool_handle.
 // Targeting ../MempoolIdHash.java
@@ -7780,6 +7887,7 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // #include <c10/util/UniqueVoidPtr.h>
 // #include <c10/util/intrusive_ptr.h>
 // #include <cstddef>
+// #include <optional>
 // #include <utility>
 
 @Namespace("c10") public static native void throwNullDataPtrError();
@@ -7787,7 +7895,11 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // Targeting ../StorageExtraMeta.java
 
 
+@Namespace("c10::impl::cow") public static native @Cast("bool") boolean has_simple_data_ptr(@Const @ByRef StorageImpl storage);
 @Namespace("c10::impl::cow") public static native void materialize_cow(StorageImpl storage);
+@Namespace("c10::impl::cow") public static native void check_cow_read(@Const StorageImpl storage);
+@Namespace("c10::impl::cow") public static native void record_done(@ByRef StorageImpl storage);
+@Namespace("c10::impl::cow") public static native @IntrusivePtr("c10::StorageImpl") @Cast({"", "c10::intrusive_ptr<c10::StorageImpl>&"}) StorageImpl lazy_clone_storage(@ByRef StorageImpl storage);
 
 // Targeting ../StorageImpl.java
 
@@ -7818,6 +7930,8 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 // Parsed from c10/util/ExclusivelyOwned.h
 
 // #pragma once
+
+// #include <c10/macros/Macros.h>
 
 // #include <utility>
 
@@ -7903,9 +8017,7 @@ https://github.com/pytorch/pytorch/issues/20287 for more details.")]]
 
 // #pragma once
 
-// #include <c10/core/SafePyObject.h>
 // #include <c10/macros/Export.h>
-// #include <optional>
 // Targeting ../AutogradState.java
 
 
@@ -9239,6 +9351,7 @@ public static final long CAFFE2_LOG_THRESHOLD = CAFFE2_LOG_THRESHOLD();
 // #include <c10/core/DeviceType.h>
 // #include <c10/core/DispatchKey.h>
 // #include <c10/core/DispatchKeySet.h>
+// #include <c10/core/FakeTensorMode.h>
 // #include <c10/core/InferenceMode.h>
 // #include <c10/core/Layout.h>
 // #include <c10/core/MemoryFormat.h>
@@ -9336,9 +9449,21 @@ public static final long CAFFE2_LOG_THRESHOLD = CAFFE2_LOG_THRESHOLD();
 // Targeting ../BackendMeta.java
 
 
-// Targeting ../FakeTensorMode.java
 
-
+// Note [C++ fake dispatch keys]
+// A fake can record the dispatch keys of the real tensor it stands for
+// (ExtraMeta::fake_dispatch_keys_, Python's FakeTensor.dispatch_keys), so that
+// guards built from the fake check the real tensor's keys rather than the
+// fake's own. Python's is_mkldnn and layout properties also read them, while
+// native queries continue to see the fake's strided Meta backing.
+// Python keeps them on the output of a top-level alias or detach (dispatched,
+// through functionalization, or by calling fast_detach directly), but not of
+// other views. The fake fallback (FakeFallbackKernel.cpp) does the same for a
+// dispatched op. A shallow copy made outside dispatch keeps them, as
+// ExtraMeta's copy constructor copies them.
+// Functionalization's alias/detach handling currently covers only a Python
+// FakeTensor. Unlike Python, fake.data = other gives the fake other's keys, as
+// set_data replaces the whole ExtraMeta.
 // Targeting ../VariableVersion.java
 
 
@@ -9513,6 +9638,7 @@ public static final int C10_GCC_VERSION_MINOR = 0;
 // #include <c10/core/Device.h>
 // #include <c10/core/DispatchKeySet.h>
 // #include <c10/core/TensorImpl.h>
+// #include <c10/core/impl/PyObjectSlot.h>
 // #include <c10/macros/Export.h>
 // #include <c10/util/intrusive_ptr.h>
 // #include <c10/util/python_stub.h>
@@ -9562,6 +9688,8 @@ public static final int C10_GCC_VERSION_MINOR = 0;
 
 @Namespace("c10::detail") public static native @Cast("uint64_t") long getNonDeterministicRandom(@Cast("bool") boolean is_cuda/*=false*/);
 @Namespace("c10::detail") public static native @Cast("uint64_t") long getNonDeterministicRandom();
+
+// Enable Python-wrapper preservation for GeneratorImpl and its derived types.
 
  // namespace detail
 
@@ -11716,6 +11844,9 @@ public static final int C10_GCC_VERSION_MINOR = 0;
 // aten::_philox_uniform_(Tensor(a!) self, Tensor key, float low=0, float high=1) -> Tensor(a!)
 
 
+// aten::_philox_uniform_.Tensor(Tensor(a!) self, Tensor key, Tensor low, Tensor high) -> Tensor(a!)
+
+
 // aten::_philox_randint_(Tensor(a!) self, Tensor key, int? low=None, int? high=None) -> Tensor(a!)
 
 
@@ -13635,6 +13766,9 @@ public static final byte min_lookups = min_lookups();
 // Targeting ../GenericDictIterator.java
 
 
+// Targeting ../CollectiveConfigDictIterator.java
+
+
 // Targeting ../StringGenericListDictIterator.java
 
 
@@ -13643,6 +13777,9 @@ public static final byte min_lookups = min_lookups();
 
 
 // Targeting ../GenericDict.java
+
+
+// Targeting ../CollectiveConfigDict.java
 
 
 // Targeting ../StringGenericListDict.java
@@ -14093,28 +14230,46 @@ public static final byte min_lookups = min_lookups();
 /**
  * Note [Flags defining the behavior of events]
  *
- * PYTORCH_DEFAULT and BACKEND_DEFAULT are valid for all backends. The
- * BACKEND_DEFAULT is what a particular backend would select if no
- * flags were given. PYTORCH_DEFAULT is the PyTorch's framework default
- * choice for events on that backend, which may not be the same.
+ * EventFlag is a bitmask where each bit controls one feature:
+ *   bit 0 (0x1): enable timing
+ *   bit 1 (0x2): CPU-blocking synchronize
+ *   bit 2 (0x4): IPC-shareable (interprocess)
+ *   bits 3-7:    reserved (used internally by legacy sentinel values)
+ *   PYTORCH_DEFAULT (0x0): no timing, no blocking, no interprocess
  *
- * The mapping of PYTORCH_DEFAULT and BACKEND_DEFAULT is done by each
- * backend implementation.
+ * BACKEND_DEFAULT (0x1), and INVALID (0xFF) are legacy sentinels preserved for
+ * backward compatibility. New code should compose bit flags directly, e.g.:
+ *
+ *   EventFlag::TIMING
+ *   EventFlag::TIMING | EventFlag::BLOCKING
+ *   EventFlag::BLOCKING | EventFlag::INTERPROCESS
+ *
+ * Backends that do not support a flag should ignore the corresponding bit.
  */
 @Namespace("c10") public enum EventFlag {
-  // Disable timing
-  PYTORCH_DEFAULT(0),
-  // Enable timing
-  BACKEND_DEFAULT(1),
-  // FOR TESTING ONLY
-  INVALID(2);
+  // Bit flags -- combine with operator|.
+  PYTORCH_DEFAULT((byte)(0x0)), // no timing, no blocking, no interprocess
+  TIMING((byte)(0x1)), // enable timing
+  BLOCKING((byte)(0x2)), // CPU blocks in synchronize()
+  INTERPROCESS((byte)(0x4)), // event is IPC-shareable
 
-    public final int value;
-    private EventFlag(int v) { this.value = v; }
+  // Legacy sentinels -- BC preserved
+  @Deprecated BACKEND_DEFAULT((byte)(
+      TIMING.value)), // legacy CUDA default; alias to TIMING
+  @Deprecated INVALID((byte)(
+      0xFF));// sentinel for testing; not a valid flag
+
+    public final byte value;
+    private EventFlag(byte v) { this.value = v; }
     private EventFlag(EventFlag e) { this.value = e.value; }
     public EventFlag intern() { for (EventFlag e : values()) if (e.value == value) return e; return this; }
     @Override public String toString() { return intern().name(); }
 }
+
+@Namespace("c10") public static native @Name("operator |") EventFlag or(EventFlag a, EventFlag b);
+@Namespace("c10") public static native @Name("operator |") @Cast("c10::EventFlag") byte or(@Cast("c10::EventFlag") byte a, @Cast("c10::EventFlag") byte b);
+@Namespace("c10") public static native @Cast("const bool") @Name("operator &") boolean and(EventFlag a, EventFlag b);
+@Namespace("c10") public static native @Cast("const bool") @Name("operator &") boolean and(@Cast("c10::EventFlag") byte a, @Cast("c10::EventFlag") byte b);
 // Targeting ../DeviceGuardImplInterface.java
 
 
@@ -14156,6 +14311,7 @@ public static final byte min_lookups = min_lookups();
 @Namespace("c10::impl") public static native @Cast("bool") boolean hasDeviceGuardImpl(@Cast("c10::DeviceType") byte type);
 
 @Namespace("c10::impl") public static native void ensureCUDADeviceGuardSet();
+@Namespace("c10::impl") public static native void ensureXPUDeviceGuardSet();
 
  // namespace impl
  // namespace c10
@@ -14294,6 +14450,22 @@ public static final byte min_lookups = min_lookups();
 // #include <c10/core/Stream.h>
 // #include <c10/core/impl/DeviceGuardImplInterface.h>
 // #include <c10/util/Exception.h>
+
+/*
+ * Note [Event Semantics]
+ *
+ * `event_` is lazily initialized in one of three ways:
+ *   1. on the first record(),
+ *   2. via reconstructFromIPCHandle() (importer), or
+ *   3. via ipcHandle() (exporter).
+ *
+ * block(), query(), and synchronize() therefore guard on event_ != nullptr
+ * rather than on `was_marked_for_recording_`, which only tracks whether
+ * record() was called in the current process.
+ *
+ * `was_imported_from_ipc_` tracks whether the event was imported from other
+ * process via reconstructFromIPCHandle().
+ */
 
  // namespace c10::impl
 
@@ -14790,6 +14962,7 @@ public static final byte min_lookups = min_lookups();
 // #include <c10/util/intrusive_ptr.h>
 // #include <functional>
 // #include <limits>
+// #include <tuple>
 // #include <type_traits>
 // #include <unordered_map>
 // #include <unordered_set>
@@ -15945,7 +16118,6 @@ public static final byte min_lookups = min_lookups();
 
 // #pragma once
 
-// TODO: unify to C10_MOBILE. In theory this header could be used in OSS.
 // #ifdef TEMPLATE_SELECTIVE_BUILD
 // #include <ATen/selected_mobile_ops.h>
 // #endif
@@ -16839,6 +17011,7 @@ public static final byte min_lookups = min_lookups();
 // #include <ATen/core/function_schema.h>
 // #include <ATen/core/jit_type.h>
 // #include <ATen/core/stack.h>
+// #include <ATen/core/type_factory.h>
 // #include <c10/core/DispatchKeySet.h>
 // #include <c10/util/Bitset.h>
 // #include <c10/util/irange.h>
@@ -16892,9 +17065,6 @@ public static final byte min_lookups = min_lookups();
 // #include <array>
 // #include <list>
 // #include <optional>
-
-// #ifdef C10_MOBILE
-// #endif
 
 // This data structure represents a kernel that was registered to us from a
 // user.  Unlike KernelFunction, AnnotatedKernel contains some extra metadata
@@ -17277,6 +17447,7 @@ public static final byte min_lookups = min_lookups();
 
 // #include <ATen/core/enum_tag.h>
 // #include <ATen/core/grad_mode.h>
+// #include <c10/util/irange.h>
 
 // #ifndef NDEBUG
 // #include <iostream>
@@ -17579,7 +17750,6 @@ public static final byte min_lookups = min_lookups();
 // #include <ATen/core/enum_tag.h>
 // #include <ATen/core/op_registration/op_registration.h>
 
-// #if defined C10_MOBILE
 /**
  * The NoInferSchemaTag is a type name used to indicate that this call to the
  * CppFunction constructor should not trigger schema inference from functor.
@@ -17589,11 +17759,10 @@ public static final byte min_lookups = min_lookups();
  * computation can be done by the compiler at build time, but that isn't
  * necessarily the case.
  *
- * Schema inference is elided only for mobile use-cases where we don't need
- * the additional runtime cost or size overhead on client devices.
+ * The tag can be used when the schema is supplied separately. Mobile
+ * Library::impl registrations use it implicitly to avoid that overhead.
  *
  */
-// #endif
 
 // #define HAS_PT2_COMPLIANT_TAG
 
@@ -17720,10 +17889,10 @@ public static final byte min_lookups = min_lookups();
 
 
 
-// #if defined(TORCH_LIBRARY_THREAD_UNSAFE_LAZY_INIT) && defined(C10_MOBILE)
+// #if defined(TORCH_LIBRARY_THREAD_UNSAFE_LAZY_INIT)
 // #endif
 
-// #if defined(TORCH_LIBRARY_THREAD_UNSAFE_LAZY_INIT) && defined(C10_MOBILE)
+// #if defined(TORCH_LIBRARY_THREAD_UNSAFE_LAZY_INIT)
 // #else
 // #endif
 
@@ -18105,6 +18274,7 @@ public static final byte min_lookups = min_lookups();
 
 // #pragma once
 
+// #include <c10/core/GraphExecGroupState.h>
 // #include <c10/core/InferenceMode.h>
 // #include <c10/core/impl/LocalDispatchKeySet.h>
 // #include <c10/util/Exception.h>
@@ -18118,6 +18288,10 @@ public static final byte min_lookups = min_lookups();
 // #include <ATen/record_function.h>
 // #include <c10/core/impl/PythonDispatcherTLS.h>
 // #include <c10/core/impl/TorchDispatchModeTLS.h>
+// Targeting ../FakeTensorMode.java
+
+
+
 // Targeting ../ThreadLocalState.java
 
 
@@ -18327,7 +18501,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
   RowWise((byte)(1)), // fp32 scales
   BlockWise1x16((byte)(2)), // fp8_e4m3fn scales
   BlockWise1x32((byte)(3)), // fp8_e8m0fnu scales
-  BlockWise1x128((byte)(4)), // fp32 scales
+  BlockWise1x128((byte)(4)), // fp32 or fp8_e8m0fnu scales
   BlockWise128x128((byte)(5));// fp32 scales
 
     public final byte value;
@@ -18337,12 +18511,17 @@ public static final int CPU_DEVICE = CPU_DEVICE();
     @Override public String toString() { return intern().name(); }
 }
 
-// Memory layout of a blockwise scale tensor. NO_SWIZZLE is the backend's
-// default layout for the recipe.
+// Memory layout of a blockwise scale tensor. Supported layouts depend on
+// the backend and recipe; CUDA MXFP8 requires explicit SWIZZLE_32_4_4.
 @Namespace("at::blas") public enum SwizzleType {
   NO_SWIZZLE((byte)(0)),
   SWIZZLE_32_4_4((byte)(1)), // cuBLAS 128x4-tiled block scales
-  SWIZZLE_32_8((byte)(2));// hipBLASLt BLK32_UE8M0_32_8
+  // gfx950 32x8 tile.
+  SWIZZLE_32_8((byte)(2)),
+  SWIZZLE_MN_K4((byte)(3)), // cuBLAS MN-major scales with four values packed along K
+  // gfx1250 order. Scales are grouped by 128 along K: 4 scales for MX
+  // (block 32) and 8 scales for NVFP4 (block 16).
+  SWIZZLE_128((byte)(4));
 
     public final byte value;
     private SwizzleType(byte v) { this.value = v; }
@@ -18350,6 +18529,12 @@ public static final int CPU_DEVICE = CPU_DEVICE();
     public SwizzleType intern() { for (SwizzleType e : values()) if (e.value == value) return e; return this; }
     @Override public String toString() { return intern().name(); }
 }
+
+@Namespace("at::blas") public static native @Cast("const char*") BytePointer ScalingTypeToString(ScalingType value);
+@Namespace("at::blas") public static native String ScalingTypeToString(@Cast("at::blas::ScalingType") byte value);
+
+@Namespace("at::blas") public static native @Cast("const char*") BytePointer SwizzleTypeToString(SwizzleType value);
+@Namespace("at::blas") public static native String SwizzleTypeToString(@Cast("at::blas::SwizzleType") byte value);
 
  // namespace blas
 
@@ -18831,6 +19016,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 // #pragma once
 
 // #include <c10/core/Device.h>
+// #include <c10/util/Deprecated.h>
 // #include <c10/util/Exception.h>
 // #include <c10/util/Registry.h>
 
@@ -19962,7 +20148,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20001,7 +20186,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20037,7 +20221,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20076,7 +20259,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20115,7 +20297,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20154,7 +20335,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20209,7 +20389,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20264,7 +20443,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20297,7 +20475,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20329,7 +20506,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20368,7 +20544,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20404,7 +20579,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20443,7 +20617,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20479,7 +20652,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20527,7 +20699,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20565,7 +20736,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20603,7 +20773,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20641,7 +20810,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20689,7 +20857,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20731,7 +20898,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20769,7 +20935,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20800,7 +20965,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20855,7 +21019,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20892,7 +21055,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20923,7 +21085,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -20959,7 +21120,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21020,7 +21180,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21052,7 +21211,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21086,7 +21244,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21127,7 +21284,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21168,7 +21324,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21206,7 +21361,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21240,7 +21394,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21276,7 +21429,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21337,7 +21489,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21393,7 +21544,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21432,7 +21582,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21471,7 +21620,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21510,7 +21658,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21549,7 +21696,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21588,7 +21734,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21624,7 +21769,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21663,7 +21807,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21701,7 +21844,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21739,7 +21881,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21781,7 +21922,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21812,7 +21952,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21864,7 +22003,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21925,7 +22063,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -21986,7 +22123,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22025,7 +22161,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22064,7 +22199,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22103,7 +22237,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22139,7 +22272,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22178,7 +22310,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22213,7 +22344,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22248,7 +22378,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22283,7 +22412,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22326,7 +22454,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22369,7 +22496,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22408,7 +22534,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22451,7 +22576,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22490,7 +22614,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22538,7 +22661,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22588,7 +22710,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22619,7 +22740,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22650,7 +22770,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22686,7 +22805,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22722,7 +22840,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22758,7 +22875,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22794,7 +22910,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22830,7 +22945,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22866,7 +22980,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22902,7 +23015,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22957,7 +23069,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -22989,7 +23100,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23027,7 +23137,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23065,7 +23174,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23103,7 +23211,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23159,7 +23266,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23197,7 +23303,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23249,7 +23354,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23301,7 +23405,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23337,7 +23440,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23389,7 +23491,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23441,7 +23542,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23493,7 +23593,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23543,7 +23642,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23582,7 +23680,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23626,7 +23723,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23658,7 +23754,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23695,7 +23790,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23743,7 +23837,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23774,7 +23867,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23806,7 +23898,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23849,7 +23940,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23887,7 +23977,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23916,7 +24005,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23952,7 +24040,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -23984,7 +24071,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24023,7 +24109,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24065,7 +24150,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24104,7 +24188,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24133,7 +24216,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24185,7 +24267,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24223,7 +24304,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24261,7 +24341,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24292,7 +24371,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24324,7 +24402,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24380,7 +24457,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24430,7 +24506,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24480,7 +24555,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24536,7 +24610,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24574,7 +24647,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24603,7 +24675,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24661,7 +24732,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24690,7 +24760,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24726,7 +24795,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24765,7 +24833,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24797,7 +24864,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24833,7 +24899,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24876,7 +24941,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24919,7 +24983,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24950,7 +25013,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -24989,7 +25051,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25050,7 +25111,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25079,7 +25139,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25110,19 +25169,19 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::conv1d.padding(Tensor input, Tensor weight, Tensor? bias=None, SymInt[1] stride=1, str padding="valid", SymInt[1] dilation=1, SymInt groups=1) -> Tensor
-@Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
-@Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
+@Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView String padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
 @Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView String padding);
-@Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
-@Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
+@Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView String padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
 @Namespace("at") public static native @ByVal Tensor conv1d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView String padding);
 
 
 // aten::conv1d.padding(Tensor input, Tensor weight, Tensor? bias=None, SymInt[1] stride=1, str padding="valid", SymInt[1] dilation=1, SymInt groups=1) -> Tensor
-@Namespace("at") public static native @ByVal Tensor conv1d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView BytePointer padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
-@Namespace("at") public static native @ByVal Tensor conv1d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv1d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
+@Namespace("at") public static native @ByVal Tensor conv1d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv1d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView String padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
 @Namespace("at") public static native @ByVal Tensor conv1d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView String padding);
 
@@ -25136,7 +25195,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25167,19 +25225,19 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::conv2d.padding(Tensor input, Tensor weight, Tensor? bias=None, SymInt[2] stride=1, str padding="valid", SymInt[2] dilation=1, SymInt groups=1) -> Tensor
-@Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
-@Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
+@Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView String padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
 @Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView String padding);
-@Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
-@Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
+@Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView String padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
 @Namespace("at") public static native @ByVal Tensor conv2d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView String padding);
 
 
 // aten::conv2d.padding(Tensor input, Tensor weight, Tensor? bias=None, SymInt[2] stride=1, str padding="valid", SymInt[2] dilation=1, SymInt groups=1) -> Tensor
-@Namespace("at") public static native @ByVal Tensor conv2d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView BytePointer padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
-@Namespace("at") public static native @ByVal Tensor conv2d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv2d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
+@Namespace("at") public static native @ByVal Tensor conv2d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv2d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView String padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
 @Namespace("at") public static native @ByVal Tensor conv2d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView String padding);
 
@@ -25193,7 +25251,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25224,19 +25281,19 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::conv3d.padding(Tensor input, Tensor weight, Tensor? bias=None, SymInt[3] stride=1, str padding="valid", SymInt[3] dilation=1, SymInt groups=1) -> Tensor
-@Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
-@Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
+@Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView String padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
 @Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView String padding);
-@Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
-@Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "at::IntArrayRef(1)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dilation, @Cast("int64_t") long groups/*=1*/);
+@Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView String padding, @ByVal(nullValue = "at::IntArrayRef(1)") LongArrayRef dilation, @Cast("int64_t") long groups/*=1*/);
 @Namespace("at") public static native @ByVal Tensor conv3d(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal LongArrayRef stride, @StringView String padding);
 
 
 // aten::conv3d.padding(Tensor input, Tensor weight, Tensor? bias=None, SymInt[3] stride=1, str padding="valid", SymInt[3] dilation=1, SymInt groups=1) -> Tensor
-@Namespace("at") public static native @ByVal Tensor conv3d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView BytePointer padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
-@Namespace("at") public static native @ByVal Tensor conv3d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView BytePointer padding);
+@Namespace("at") public static native @ByVal Tensor conv3d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView @Cast("const char*") BytePointer padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
+@Namespace("at") public static native @ByVal Tensor conv3d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView @Cast("const char*") BytePointer padding);
 @Namespace("at") public static native @ByVal Tensor conv3d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView String padding, @ByVal(nullValue = "c10::SymIntArrayRef(c10::SymInt(1))") SymIntArrayRef dilation, @ByVal(nullValue = "c10::SymInt(1)") SymInt groups);
 @Namespace("at") public static native @ByVal Tensor conv3d_symint(@Const @ByRef Tensor input, @Const @ByRef Tensor weight, @Const @ByRef TensorOptional bias, @ByVal SymIntArrayRef stride, @StringView String padding);
 
@@ -25250,7 +25307,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25305,7 +25361,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25343,7 +25398,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25374,7 +25428,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25413,7 +25466,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25452,7 +25504,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25491,7 +25542,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25546,7 +25596,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25607,7 +25656,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25662,7 +25710,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25717,7 +25764,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25755,7 +25801,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25797,7 +25842,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25841,7 +25885,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25872,7 +25915,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25911,7 +25953,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25950,7 +25991,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -25982,7 +26022,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26014,7 +26053,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26063,7 +26101,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26095,7 +26132,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26133,7 +26169,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26171,7 +26206,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26200,7 +26234,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26236,7 +26269,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26274,7 +26306,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26310,7 +26341,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26346,7 +26376,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26382,7 +26411,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26418,7 +26446,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26473,7 +26500,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26528,7 +26554,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26583,7 +26608,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26638,7 +26662,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26674,7 +26697,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26710,7 +26732,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26741,7 +26762,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26777,7 +26797,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26808,7 +26827,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26844,7 +26862,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26882,7 +26899,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26913,7 +26929,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26951,7 +26966,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -26987,7 +27001,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27016,7 +27029,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27055,7 +27067,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27084,7 +27095,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27131,7 +27141,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27162,7 +27171,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27196,7 +27204,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27232,7 +27239,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27270,7 +27276,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27308,7 +27313,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27340,7 +27344,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27372,7 +27375,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27427,7 +27429,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27465,7 +27466,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27503,7 +27503,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27541,7 +27540,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27577,7 +27575,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27615,7 +27612,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27675,7 +27671,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27725,7 +27720,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27761,7 +27755,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27795,7 +27788,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27830,7 +27822,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27869,7 +27860,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27889,12 +27879,12 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::einsum(str equation, Tensor[] tensors, *, int[]? path=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor einsum(@StringView BytePointer equation, @ByVal TensorArrayRef tensors, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional path);
-@Namespace("at") public static native @ByVal Tensor einsum(@StringView BytePointer equation, @ByVal TensorArrayRef tensors);
+@Namespace("at") public static native @ByVal Tensor einsum(@StringView @Cast("const char*") BytePointer equation, @ByVal TensorArrayRef tensors, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional path);
+@Namespace("at") public static native @ByVal Tensor einsum(@StringView @Cast("const char*") BytePointer equation, @ByVal TensorArrayRef tensors);
 @Namespace("at") public static native @ByVal Tensor einsum(@StringView String equation, @ByVal TensorVector tensors, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long... path);
 @Namespace("at") public static native @ByVal Tensor einsum(@StringView String equation, @ByVal TensorVector tensors);
-@Namespace("at") public static native @ByVal Tensor einsum(@StringView BytePointer equation, @ByVal TensorVector tensors, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional path);
-@Namespace("at") public static native @ByVal Tensor einsum(@StringView BytePointer equation, @ByVal TensorVector tensors);
+@Namespace("at") public static native @ByVal Tensor einsum(@StringView @Cast("const char*") BytePointer equation, @ByVal TensorVector tensors, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional path);
+@Namespace("at") public static native @ByVal Tensor einsum(@StringView @Cast("const char*") BytePointer equation, @ByVal TensorVector tensors);
 @Namespace("at") public static native @ByVal Tensor einsum(@StringView String equation, @ByVal TensorArrayRef tensors, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long... path);
 @Namespace("at") public static native @ByVal Tensor einsum(@StringView String equation, @ByVal TensorArrayRef tensors);
 
@@ -27907,7 +27897,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27949,7 +27938,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -27985,7 +27973,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28041,7 +28028,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28077,7 +28063,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28112,7 +28097,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28164,7 +28148,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28203,7 +28186,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28234,7 +28216,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28304,7 +28285,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28344,7 +28324,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28416,7 +28395,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28462,7 +28440,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28529,7 +28506,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28573,7 +28549,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28604,7 +28579,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28643,7 +28617,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28682,7 +28655,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28718,7 +28690,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28757,7 +28728,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28796,7 +28766,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28825,7 +28794,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28854,7 +28822,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28915,7 +28882,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28954,7 +28920,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -28992,7 +28957,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29088,7 +29052,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29119,7 +29082,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29155,7 +29117,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29186,7 +29147,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29220,7 +29180,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29256,7 +29215,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29287,7 +29245,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29321,7 +29278,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29355,7 +29311,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29386,7 +29341,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29417,7 +29371,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29448,7 +29401,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29479,7 +29431,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29513,7 +29464,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29547,7 +29497,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29581,7 +29530,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29601,17 +29549,17 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_fft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_fft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_fft(@Const @ByRef Tensor self);
 
 
 // aten::fft_fft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_fft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_fft_symint(@Const @ByRef Tensor self);
 
 
 // aten::fft_fft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_fft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_fft_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -29620,7 +29568,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_fft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_fft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_fft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -29637,7 +29585,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29657,25 +29604,25 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_fft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_fft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_fft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_fft2_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_fft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_fft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_fft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -29686,9 +29633,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_fft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_fft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_fft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_fft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_fft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -29705,7 +29652,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29745,7 +29691,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29765,21 +29710,21 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_fftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_fftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_fftn(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_fftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_fftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_fftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_fftn_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_fftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_fftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_fftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_fftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_fftn_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_fftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_fftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -29788,9 +29733,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_fftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_fftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_fftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_fftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_fftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_fftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -29807,7 +29752,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29840,7 +29784,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29860,17 +29803,17 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_hfft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_hfft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_hfft(@Const @ByRef Tensor self);
 
 
 // aten::fft_hfft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_hfft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_hfft_symint(@Const @ByRef Tensor self);
 
 
 // aten::fft_hfft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_hfft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_hfft_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -29879,7 +29822,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_hfft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_hfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_hfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -29896,7 +29839,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29916,25 +29858,25 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_hfft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_hfft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_hfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_hfft2_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_hfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_hfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_hfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -29945,9 +29887,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_hfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_hfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_hfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_hfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_hfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -29964,7 +29906,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -29984,21 +29925,21 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_hfftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_hfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_hfftn(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_hfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_hfftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_hfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_hfftn_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_hfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_hfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_hfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_hfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_hfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_hfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_hfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30007,9 +29948,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_hfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_hfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_hfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_hfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_hfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_hfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30026,7 +29967,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30046,17 +29986,17 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ifft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ifft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ifft(@Const @ByRef Tensor self);
 
 
 // aten::fft_ifft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ifft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ifft_symint(@Const @ByRef Tensor self);
 
 
 // aten::fft_ifft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ifft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ifft_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -30065,7 +30005,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ifft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ifft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ifft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -30082,7 +30022,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30102,25 +30041,25 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ifft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ifft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ifft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ifft2_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_ifft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ifft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ifft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30131,9 +30070,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ifft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ifft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ifft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_ifft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ifft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30150,7 +30089,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30170,21 +30108,21 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ifftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ifftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ifftn(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_ifftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ifftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ifftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ifftn_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_ifftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ifftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ifftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ifftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ifftn_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_ifftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ifftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30193,9 +30131,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ifftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ifftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ifftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_ifftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ifftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ifftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30212,7 +30150,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30245,7 +30182,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30265,17 +30201,17 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ihfft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ihfft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ihfft(@Const @ByRef Tensor self);
 
 
 // aten::fft_ihfft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ihfft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ihfft_symint(@Const @ByRef Tensor self);
 
 
 // aten::fft_ihfft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ihfft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ihfft_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -30284,7 +30220,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ihfft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ihfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ihfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -30301,7 +30237,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30321,25 +30256,25 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ihfft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ihfft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ihfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ihfft2_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_ihfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ihfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ihfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30350,9 +30285,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ihfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ihfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ihfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_ihfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ihfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30369,7 +30304,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30389,21 +30323,21 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ihfftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ihfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ihfftn(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_ihfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ihfftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_ihfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_ihfftn_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_ihfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_ihfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ihfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ihfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ihfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_ihfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ihfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30412,9 +30346,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_ihfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_ihfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_ihfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_ihfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_ihfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_ihfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30431,7 +30365,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30451,17 +30384,17 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_irfft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_irfft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_irfft(@Const @ByRef Tensor self);
 
 
 // aten::fft_irfft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_irfft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_irfft_symint(@Const @ByRef Tensor self);
 
 
 // aten::fft_irfft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_irfft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_irfft_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -30470,7 +30403,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_irfft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_irfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_irfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -30487,7 +30420,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30507,25 +30439,25 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_irfft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_irfft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_irfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_irfft2_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_irfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_irfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_irfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30536,9 +30468,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_irfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_irfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_irfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_irfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_irfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30555,7 +30487,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30575,21 +30506,21 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_irfftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_irfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_irfftn(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_irfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_irfftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_irfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_irfftn_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_irfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_irfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_irfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_irfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_irfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_irfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_irfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30598,9 +30529,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_irfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_irfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_irfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_irfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_irfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_irfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30617,7 +30548,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30637,17 +30567,17 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_rfft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_rfft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfft(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_rfft(@Const @ByRef Tensor self);
 
 
 // aten::fft_rfft(Tensor self, SymInt? n=None, int dim=-1, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_rfft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfft_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_rfft_symint(@Const @ByRef Tensor self);
 
 
 // aten::fft_rfft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_rfft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfft_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_rfft_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -30656,7 +30586,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_rfft.out(Tensor self, SymInt? n=None, int dim=-1, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_rfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "std::optional<c10::SymInt>(::std::nullopt)") SymIntOptional n, @Cast("int64_t") long dim/*=-1*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_rfft_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 
 
@@ -30673,7 +30603,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30693,25 +30622,25 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_rfft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfft2(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_rfft2(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_rfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_rfft2_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_rfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfft2_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_rfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
-@Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfft2_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_rfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30722,9 +30651,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_rfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_rfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_rfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_rfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfft2_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_rfft2.out(Tensor self, SymInt[1]? s=None, int[1] dim=[-2,-1], str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30741,7 +30670,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30781,7 +30709,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30801,21 +30728,21 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_rfftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_rfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_rfftn(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_rfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfftn(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_rfftn(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor fft_rfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByVal Tensor fft_rfftn_symint(@Const @ByRef Tensor self);
-@Namespace("at") public static native @ByVal Tensor fft_rfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByVal Tensor fft_rfftn_symint(@Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_rfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_rfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_rfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_rfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfftn_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_rfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30824,9 +30751,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::fft_rfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor fft_rfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 @Namespace("at") public static native @ByRef Tensor fft_rfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self);
-@Namespace("at") public static native @ByRef Tensor fft_rfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional norm);
+@Namespace("at") public static native @ByRef Tensor fft_rfftn_symint_out(@ByRef Tensor out, @Const @ByRef Tensor self, @ByVal(nullValue = "at::OptionalSymIntArrayRef(::std::nullopt)") SymIntArrayRefOptional s, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional norm);
 
 
 // aten::fft_rfftn.out(Tensor self, SymInt[1]? s=None, int[1]? dim=None, str? norm=None, *, Tensor(a!) out) -> Tensor(a!)
@@ -30843,7 +30770,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30893,7 +30819,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30922,7 +30847,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30961,7 +30885,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -30993,7 +30916,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31025,7 +30947,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31064,7 +30985,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31095,7 +31015,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31126,7 +31045,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31178,7 +31096,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31217,7 +31134,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31261,7 +31177,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31297,7 +31212,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31333,7 +31247,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31377,7 +31290,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31416,7 +31328,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31455,7 +31366,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31494,7 +31404,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31533,7 +31442,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31572,7 +31480,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31608,7 +31515,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31778,7 +31684,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31798,21 +31703,21 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::from_file(str filename, bool? shared=None, int? size=0, *, ScalarType? dtype=None, Layout? layout=None, Device? device=None, bool? pin_memory=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor from_file(@StringView BytePointer filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size, @ByVal(nullValue = "at::TensorOptions{}") TensorOptions options);
-@Namespace("at") public static native @ByVal Tensor from_file(@StringView BytePointer filename);
+@Namespace("at") public static native @ByVal Tensor from_file(@StringView @Cast("const char*") BytePointer filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size, @ByVal(nullValue = "at::TensorOptions{}") TensorOptions options);
+@Namespace("at") public static native @ByVal Tensor from_file(@StringView @Cast("const char*") BytePointer filename);
 @Namespace("at") public static native @ByVal Tensor from_file(@StringView String filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size, @ByVal(nullValue = "at::TensorOptions{}") TensorOptions options);
 @Namespace("at") public static native @ByVal Tensor from_file(@StringView String filename);
 // aten::from_file(str filename, bool? shared=None, int? size=0, *, ScalarType? dtype=None, Layout? layout=None, Device? device=None, bool? pin_memory=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor from_file(@StringView BytePointer filename, @ByVal BoolOptional shared, @ByVal LongOptional size, @ByVal ScalarTypeOptional dtype, @ByVal LayoutOptional layout, @ByVal DeviceOptional device, @ByVal BoolOptional pin_memory);
+@Namespace("at") public static native @ByVal Tensor from_file(@StringView @Cast("const char*") BytePointer filename, @ByVal BoolOptional shared, @ByVal LongOptional size, @ByVal ScalarTypeOptional dtype, @ByVal LayoutOptional layout, @ByVal DeviceOptional device, @ByVal BoolOptional pin_memory);
 @Namespace("at") public static native @ByVal Tensor from_file(@StringView String filename, @ByVal BoolOptional shared, @ByVal LongOptional size, @ByVal ScalarTypeOptional dtype, @ByVal LayoutOptional layout, @ByVal DeviceOptional device, @ByVal BoolOptional pin_memory);
 
 // aten::from_file.out(str filename, bool? shared=None, int? size=0, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor from_file_out(@ByRef Tensor out, @StringView BytePointer filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size);
-@Namespace("at") public static native @ByRef Tensor from_file_out(@ByRef Tensor out, @StringView BytePointer filename);
+@Namespace("at") public static native @ByRef Tensor from_file_out(@ByRef Tensor out, @StringView @Cast("const char*") BytePointer filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size);
+@Namespace("at") public static native @ByRef Tensor from_file_out(@ByRef Tensor out, @StringView @Cast("const char*") BytePointer filename);
 @Namespace("at") public static native @ByRef Tensor from_file_out(@ByRef Tensor out, @StringView String filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size);
 @Namespace("at") public static native @ByRef Tensor from_file_out(@ByRef Tensor out, @StringView String filename);
 // aten::from_file.out(str filename, bool? shared=None, int? size=0, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor from_file_outf(@StringView BytePointer filename, @ByVal BoolOptional shared, @ByVal LongOptional size, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor from_file_outf(@StringView @Cast("const char*") BytePointer filename, @ByVal BoolOptional shared, @ByVal LongOptional size, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor from_file_outf(@StringView String filename, @ByVal BoolOptional shared, @ByVal LongOptional size, @ByRef Tensor out);
 
 
@@ -31824,7 +31729,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31891,7 +31795,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31931,7 +31834,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -31963,7 +31865,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32001,7 +31902,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32032,7 +31932,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32071,7 +31970,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32115,7 +32013,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32135,20 +32032,20 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::gelu.out(Tensor self, *, str approximate='none', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor gelu_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView BytePointer approximate/*="none"*/);
+@Namespace("at") public static native @ByRef Tensor gelu_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer approximate/*="none"*/);
 @Namespace("at") public static native @ByRef Tensor gelu_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 @Namespace("at") public static native @ByRef Tensor gelu_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView String approximate/*="none"*/);
 // aten::gelu.out(Tensor self, *, str approximate='none', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor gelu_outf(@Const @ByRef Tensor self, @StringView BytePointer approximate, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor gelu_outf(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer approximate, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor gelu_outf(@Const @ByRef Tensor self, @StringView String approximate, @ByRef Tensor out);
 
 // aten::gelu_(Tensor(a!) self, *, str approximate='none') -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor gelu_(@ByRef Tensor self, @StringView BytePointer approximate/*="none"*/);
+@Namespace("at") public static native @ByRef Tensor gelu_(@ByRef Tensor self, @StringView @Cast("const char*") BytePointer approximate/*="none"*/);
 @Namespace("at") public static native @ByRef Tensor gelu_(@ByRef Tensor self);
 @Namespace("at") public static native @ByRef Tensor gelu_(@ByRef Tensor self, @StringView String approximate/*="none"*/);
 
 // aten::gelu(Tensor self, *, str approximate='none') -> Tensor
-@Namespace("at") public static native @ByVal Tensor gelu(@Const @ByRef Tensor self, @StringView BytePointer approximate/*="none"*/);
+@Namespace("at") public static native @ByVal Tensor gelu(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer approximate/*="none"*/);
 @Namespace("at") public static native @ByVal Tensor gelu(@Const @ByRef Tensor self);
 @Namespace("at") public static native @ByVal Tensor gelu(@Const @ByRef Tensor self, @StringView String approximate/*="none"*/);
 
@@ -32161,7 +32058,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32181,15 +32077,15 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::gelu_backward.grad_input(Tensor grad_output, Tensor self, *, str approximate='none', Tensor(a!) grad_input) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor gelu_backward_out(@ByRef Tensor grad_input, @Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView BytePointer approximate/*="none"*/);
+@Namespace("at") public static native @ByRef Tensor gelu_backward_out(@ByRef Tensor grad_input, @Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer approximate/*="none"*/);
 @Namespace("at") public static native @ByRef Tensor gelu_backward_out(@ByRef Tensor grad_input, @Const @ByRef Tensor grad_output, @Const @ByRef Tensor self);
 @Namespace("at") public static native @ByRef Tensor gelu_backward_out(@ByRef Tensor grad_input, @Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView String approximate/*="none"*/);
 // aten::gelu_backward.grad_input(Tensor grad_output, Tensor self, *, str approximate='none', Tensor(a!) grad_input) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor gelu_backward_outf(@Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView BytePointer approximate, @ByRef Tensor grad_input);
+@Namespace("at") public static native @ByRef Tensor gelu_backward_outf(@Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer approximate, @ByRef Tensor grad_input);
 @Namespace("at") public static native @ByRef Tensor gelu_backward_outf(@Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView String approximate, @ByRef Tensor grad_input);
 
 // aten::gelu_backward(Tensor grad_output, Tensor self, *, str approximate='none') -> Tensor
-@Namespace("at") public static native @ByVal Tensor gelu_backward(@Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView BytePointer approximate/*="none"*/);
+@Namespace("at") public static native @ByVal Tensor gelu_backward(@Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer approximate/*="none"*/);
 @Namespace("at") public static native @ByVal Tensor gelu_backward(@Const @ByRef Tensor grad_output, @Const @ByRef Tensor self);
 @Namespace("at") public static native @ByVal Tensor gelu_backward(@Const @ByRef Tensor grad_output, @Const @ByRef Tensor self, @StringView String approximate/*="none"*/);
 
@@ -32202,7 +32098,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32240,7 +32135,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32276,7 +32170,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32312,7 +32205,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32350,7 +32242,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32386,7 +32277,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32422,7 +32312,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32458,7 +32347,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32524,7 +32412,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32568,7 +32455,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32612,7 +32498,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32643,7 +32528,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32679,7 +32563,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32715,7 +32598,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32751,7 +32633,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32787,7 +32668,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32819,7 +32699,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32855,7 +32734,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32887,7 +32765,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -32931,7 +32808,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33003,7 +32879,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33053,7 +32928,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33091,7 +32965,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33127,7 +33000,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33166,7 +33038,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33202,7 +33073,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33241,7 +33111,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33277,7 +33146,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33319,7 +33187,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33355,7 +33222,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33391,7 +33257,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33423,7 +33288,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33461,7 +33325,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33512,7 +33375,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33561,7 +33423,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33596,7 +33457,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33632,7 +33492,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33671,7 +33530,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33709,7 +33567,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33745,7 +33602,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33781,7 +33637,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33820,7 +33675,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33856,7 +33710,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33892,7 +33745,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33931,7 +33783,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33962,7 +33813,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -33998,7 +33848,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34036,7 +33885,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34072,7 +33920,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34116,7 +33963,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34158,7 +34004,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34178,17 +34023,17 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::index_reduce.out(Tensor self, int dim, Tensor index, Tensor source, str reduce, *, bool include_self=True, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor index_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView BytePointer reduce, @Cast("bool") boolean include_self/*=true*/);
-@Namespace("at") public static native @ByRef Tensor index_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByRef Tensor index_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView @Cast("const char*") BytePointer reduce, @Cast("bool") boolean include_self/*=true*/);
+@Namespace("at") public static native @ByRef Tensor index_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByRef Tensor index_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView String reduce, @Cast("bool") boolean include_self/*=true*/);
 @Namespace("at") public static native @ByRef Tensor index_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView String reduce);
 // aten::index_reduce.out(Tensor self, int dim, Tensor index, Tensor source, str reduce, *, bool include_self=True, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor index_reduce_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView BytePointer reduce, @Cast("bool") boolean include_self, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor index_reduce_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView @Cast("const char*") BytePointer reduce, @Cast("bool") boolean include_self, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor index_reduce_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView String reduce, @Cast("bool") boolean include_self, @ByRef Tensor out);
 
 // aten::index_reduce(Tensor self, int dim, Tensor index, Tensor source, str reduce, *, bool include_self=True) -> Tensor
-@Namespace("at") public static native @ByVal Tensor index_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView BytePointer reduce, @Cast("bool") boolean include_self/*=true*/);
-@Namespace("at") public static native @ByVal Tensor index_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByVal Tensor index_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView @Cast("const char*") BytePointer reduce, @Cast("bool") boolean include_self/*=true*/);
+@Namespace("at") public static native @ByVal Tensor index_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByVal Tensor index_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView String reduce, @Cast("bool") boolean include_self/*=true*/);
 @Namespace("at") public static native @ByVal Tensor index_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor source, @StringView String reduce);
 
@@ -34201,7 +34046,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34237,7 +34081,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34274,7 +34117,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34303,7 +34145,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34339,7 +34180,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34370,7 +34210,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34406,7 +34245,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34437,7 +34275,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34473,7 +34310,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34509,7 +34345,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34538,7 +34373,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34569,7 +34403,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34600,7 +34433,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34631,7 +34463,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34662,7 +34493,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34693,7 +34523,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34722,7 +34551,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34753,7 +34581,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34784,7 +34611,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34813,7 +34639,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34844,7 +34669,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34873,7 +34697,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34904,7 +34727,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34935,7 +34757,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34967,7 +34788,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -34998,7 +34818,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35056,7 +34875,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35092,7 +34910,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35128,7 +34945,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35164,7 +34980,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35200,7 +35015,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35231,7 +35045,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35263,7 +35076,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35292,7 +35104,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35353,7 +35164,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35385,7 +35195,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35421,7 +35230,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35477,7 +35285,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35509,7 +35316,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35549,7 +35355,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35588,7 +35393,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35627,7 +35431,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35671,7 +35474,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35713,7 +35515,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35749,7 +35550,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35793,7 +35593,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35837,7 +35636,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35881,7 +35679,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35917,7 +35714,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35953,7 +35749,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -35984,7 +35779,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36020,7 +35814,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36058,7 +35851,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36096,7 +35888,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36126,14 +35917,14 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 @Namespace("at") public static native @ByRef Tensor linalg_cond_outf(@Const @ByRef Tensor self, @Const @ByRef ScalarOptional p, @ByRef Tensor out);
 
 // aten::linalg_cond.p_str(Tensor self, str p) -> Tensor
-@Namespace("at") public static native @ByVal Tensor linalg_cond(@Const @ByRef Tensor self, @StringView BytePointer p);
+@Namespace("at") public static native @ByVal Tensor linalg_cond(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer p);
 @Namespace("at") public static native @ByVal Tensor linalg_cond(@Const @ByRef Tensor self, @StringView String p);
 
 // aten::linalg_cond.p_str_out(Tensor self, str p, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_cond_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView BytePointer p);
+@Namespace("at") public static native @ByRef Tensor linalg_cond_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer p);
 @Namespace("at") public static native @ByRef Tensor linalg_cond_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView String p);
 // aten::linalg_cond.p_str_out(Tensor self, str p, *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_cond_outf(@Const @ByRef Tensor self, @StringView BytePointer p, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor linalg_cond_outf(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer p, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor linalg_cond_outf(@Const @ByRef Tensor self, @StringView String p, @ByRef Tensor out);
 
 
@@ -36145,7 +35936,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36183,7 +35973,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36219,7 +36008,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36251,7 +36039,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36287,7 +36074,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36307,16 +36093,16 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::linalg_eigh(Tensor self, str UPLO="L") -> (Tensor eigenvalues, Tensor eigenvectors)
-@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh(@Const @ByRef Tensor self, @StringView BytePointer UPLO/*="L"*/);
+@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer UPLO/*="L"*/);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh(@Const @ByRef Tensor self);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh(@Const @ByRef Tensor self, @StringView String UPLO/*="L"*/);
 
 // aten::linalg_eigh.eigvals(Tensor self, str UPLO="L", *, Tensor(a!) eigvals, Tensor(b!) eigvecs) -> (Tensor(a!) eigenvalues, Tensor(b!) eigenvectors)
-@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh_out(@ByRef Tensor eigvals, @ByRef Tensor eigvecs, @Const @ByRef Tensor self, @StringView BytePointer UPLO/*="L"*/);
+@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh_out(@ByRef Tensor eigvals, @ByRef Tensor eigvecs, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer UPLO/*="L"*/);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh_out(@ByRef Tensor eigvals, @ByRef Tensor eigvecs, @Const @ByRef Tensor self);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh_out(@ByRef Tensor eigvals, @ByRef Tensor eigvecs, @Const @ByRef Tensor self, @StringView String UPLO/*="L"*/);
 // aten::linalg_eigh.eigvals(Tensor self, str UPLO="L", *, Tensor(a!) eigvals, Tensor(b!) eigvecs) -> (Tensor(a!) eigenvalues, Tensor(b!) eigenvectors)
-@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh_outf(@Const @ByRef Tensor self, @StringView BytePointer UPLO, @ByRef Tensor eigvals, @ByRef Tensor eigvecs);
+@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh_outf(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer UPLO, @ByRef Tensor eigvals, @ByRef Tensor eigvecs);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_eigh_outf(@Const @ByRef Tensor self, @StringView String UPLO, @ByRef Tensor eigvals, @ByRef Tensor eigvecs);
 
 
@@ -36328,7 +36114,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36364,7 +36149,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36384,16 +36168,16 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::linalg_eigvalsh(Tensor self, str UPLO="L") -> Tensor
-@Namespace("at") public static native @ByVal Tensor linalg_eigvalsh(@Const @ByRef Tensor self, @StringView BytePointer UPLO/*="L"*/);
+@Namespace("at") public static native @ByVal Tensor linalg_eigvalsh(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer UPLO/*="L"*/);
 @Namespace("at") public static native @ByVal Tensor linalg_eigvalsh(@Const @ByRef Tensor self);
 @Namespace("at") public static native @ByVal Tensor linalg_eigvalsh(@Const @ByRef Tensor self, @StringView String UPLO/*="L"*/);
 
 // aten::linalg_eigvalsh.out(Tensor self, str UPLO="L", *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_eigvalsh_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView BytePointer UPLO/*="L"*/);
+@Namespace("at") public static native @ByRef Tensor linalg_eigvalsh_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer UPLO/*="L"*/);
 @Namespace("at") public static native @ByRef Tensor linalg_eigvalsh_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 @Namespace("at") public static native @ByRef Tensor linalg_eigvalsh_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView String UPLO/*="L"*/);
 // aten::linalg_eigvalsh.out(Tensor self, str UPLO="L", *, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_eigvalsh_outf(@Const @ByRef Tensor self, @StringView BytePointer UPLO, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor linalg_eigvalsh_outf(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer UPLO, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor linalg_eigvalsh_outf(@Const @ByRef Tensor self, @StringView String UPLO, @ByRef Tensor out);
 
 
@@ -36405,7 +36189,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36441,7 +36224,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36477,7 +36259,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36515,7 +36296,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36553,7 +36333,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36591,7 +36370,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36629,7 +36407,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36649,11 +36426,11 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::linalg_lstsq(Tensor self, Tensor b, float? rcond=None, *, str? driver=None) -> (Tensor solution, Tensor residuals, Tensor rank, Tensor singular_values)
-@Namespace("at") public static native @ByVal T_TensorTensorTensorTensor_T linalg_lstsq(@Const @ByRef Tensor self, @Const @ByRef Tensor b, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional rcond, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional driver);
+@Namespace("at") public static native @ByVal T_TensorTensorTensorTensor_T linalg_lstsq(@Const @ByRef Tensor self, @Const @ByRef Tensor b, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional rcond, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional driver);
 @Namespace("at") public static native @ByVal T_TensorTensorTensorTensor_T linalg_lstsq(@Const @ByRef Tensor self, @Const @ByRef Tensor b);
 
 // aten::linalg_lstsq.out(Tensor self, Tensor b, float? rcond=None, *, str? driver=None, Tensor(a!) solution, Tensor(b!) residuals, Tensor(c!) rank, Tensor(d!) singular_values) -> (Tensor(a!) solution, Tensor(b!) residuals, Tensor(c!) rank, Tensor(d!) singular_values)
-@Namespace("at") public static native @ByVal T_TensorTensorTensorTensor_T linalg_lstsq_out(@ByRef Tensor solution, @ByRef Tensor residuals, @ByRef Tensor rank, @ByRef Tensor singular_values, @Const @ByRef Tensor self, @Const @ByRef Tensor b, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional rcond, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional driver);
+@Namespace("at") public static native @ByVal T_TensorTensorTensorTensor_T linalg_lstsq_out(@ByRef Tensor solution, @ByRef Tensor residuals, @ByRef Tensor rank, @ByRef Tensor singular_values, @Const @ByRef Tensor self, @Const @ByRef Tensor b, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional rcond, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional driver);
 @Namespace("at") public static native @ByVal T_TensorTensorTensorTensor_T linalg_lstsq_out(@ByRef Tensor solution, @ByRef Tensor residuals, @ByRef Tensor rank, @ByRef Tensor singular_values, @Const @ByRef Tensor self, @Const @ByRef Tensor b);
 // aten::linalg_lstsq.out(Tensor self, Tensor b, float? rcond=None, *, str? driver=None, Tensor(a!) solution, Tensor(b!) residuals, Tensor(c!) rank, Tensor(d!) singular_values) -> (Tensor(a!) solution, Tensor(b!) residuals, Tensor(c!) rank, Tensor(d!) singular_values)
 @Namespace("at") public static native @ByVal T_TensorTensorTensorTensor_T linalg_lstsq_outf(@Const @ByRef Tensor self, @Const @ByRef Tensor b, @ByVal DoubleOptional rcond, @ByVal StringViewOptional driver, @ByRef Tensor solution, @ByRef Tensor residuals, @ByRef Tensor rank, @ByRef Tensor singular_values);
@@ -36667,7 +36444,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36705,7 +36481,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36743,7 +36518,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36781,7 +36555,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36819,7 +36592,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36855,7 +36627,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36891,7 +36662,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36924,22 +36694,22 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 @Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_outf(@Const @ByRef Tensor self, @Const @ByRef Scalar ord, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
 
 // aten::linalg_matrix_norm.str_ord(Tensor self, str ord='fro', int[] dim=[-2,-1], bool keepdim=False, *, ScalarType? dtype=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor linalg_matrix_norm(@Const @ByRef Tensor self, @StringView BytePointer ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
+@Namespace("at") public static native @ByVal Tensor linalg_matrix_norm(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 @Namespace("at") public static native @ByVal Tensor linalg_matrix_norm(@Const @ByRef Tensor self);
 @Namespace("at") public static native @ByVal Tensor linalg_matrix_norm(@Const @ByRef Tensor self, @StringView String ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
-@Namespace("at") public static native @ByVal Tensor linalg_matrix_norm(@Const @ByRef Tensor self, @StringView BytePointer ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
+@Namespace("at") public static native @ByVal Tensor linalg_matrix_norm(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 @Namespace("at") public static native @ByVal Tensor linalg_matrix_norm(@Const @ByRef Tensor self, @StringView String ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 
 // aten::linalg_matrix_norm.str_ord_out(Tensor self, str ord='fro', int[] dim=[-2,-1], bool keepdim=False, *, ScalarType? dtype=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView BytePointer ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
+@Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 @Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self);
 @Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView String ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
-@Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView BytePointer ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
+@Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 @Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView String ord/*="fro"*/, @ByVal(nullValue = "at::IntArrayRef({-2,-1})") LongArrayRef dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 // aten::linalg_matrix_norm.str_ord_out(Tensor self, str ord='fro', int[] dim=[-2,-1], bool keepdim=False, *, ScalarType? dtype=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_outf(@Const @ByRef Tensor self, @StringView BytePointer ord, @ByVal LongArrayRef dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_outf(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord, @ByVal LongArrayRef dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_outf(@Const @ByRef Tensor self, @StringView String ord, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
-@Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_outf(@Const @ByRef Tensor self, @StringView BytePointer ord, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_outf(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor linalg_matrix_norm_outf(@Const @ByRef Tensor self, @StringView String ord, @ByVal LongArrayRef dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
 
 
@@ -36951,7 +36721,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -36987,7 +36756,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37055,7 +36823,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37094,7 +36861,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37119,8 +36885,8 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 @Namespace("at") public static native @ByVal Tensor linalg_norm(@Const @ByRef Tensor self, @Const @ByRef(nullValue = "std::optional<at::Scalar>(::std::nullopt)") ScalarOptional ord, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 
 // aten::linalg_norm.ord_str(Tensor self, str ord, int[1]? dim=None, bool keepdim=False, *, ScalarType? dtype=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor linalg_norm(@Const @ByRef Tensor self, @StringView BytePointer ord, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
-@Namespace("at") public static native @ByVal Tensor linalg_norm(@Const @ByRef Tensor self, @StringView BytePointer ord);
+@Namespace("at") public static native @ByVal Tensor linalg_norm(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
+@Namespace("at") public static native @ByVal Tensor linalg_norm(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord);
 @Namespace("at") public static native @ByVal Tensor linalg_norm(@Const @ByRef Tensor self, @StringView String ord, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 @Namespace("at") public static native @ByVal Tensor linalg_norm(@Const @ByRef Tensor self, @StringView String ord);
 
@@ -37133,12 +36899,12 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 @Namespace("at") public static native @ByRef Tensor linalg_norm_outf(@Const @ByRef Tensor self, @Const @ByRef ScalarOptional ord, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
 
 // aten::linalg_norm.ord_str_out(Tensor self, str ord, int[1]? dim=None, bool keepdim=False, *, ScalarType? dtype=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView BytePointer ord, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
-@Namespace("at") public static native @ByRef Tensor linalg_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView BytePointer ord);
+@Namespace("at") public static native @ByRef Tensor linalg_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") LongArrayRefOptional dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
+@Namespace("at") public static native @ByRef Tensor linalg_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord);
 @Namespace("at") public static native @ByRef Tensor linalg_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView String ord, @ByVal(nullValue = "at::OptionalIntArrayRef(::std::nullopt)") @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @Cast("bool") boolean keepdim/*=false*/, @ByVal(nullValue = "std::optional<at::ScalarType>(::std::nullopt)") ScalarTypeOptional dtype);
 @Namespace("at") public static native @ByRef Tensor linalg_norm_out(@ByRef Tensor out, @Const @ByRef Tensor self, @StringView String ord);
 // aten::linalg_norm.ord_str_out(Tensor self, str ord, int[1]? dim=None, bool keepdim=False, *, ScalarType? dtype=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_norm_outf(@Const @ByRef Tensor self, @StringView BytePointer ord, @ByVal LongArrayRefOptional dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor linalg_norm_outf(@Const @ByRef Tensor self, @StringView @Cast("const char*") BytePointer ord, @ByVal LongArrayRefOptional dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor linalg_norm_outf(@Const @ByRef Tensor self, @StringView String ord, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector long[] dim, @Cast("bool") boolean keepdim, @ByVal ScalarTypeOptional dtype, @ByRef Tensor out);
 
 
@@ -37150,7 +36916,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37218,7 +36983,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37238,16 +37002,16 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::linalg_qr(Tensor A, str mode='reduced') -> (Tensor Q, Tensor R)
-@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr(@Const @ByRef Tensor A, @StringView BytePointer mode/*="reduced"*/);
+@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr(@Const @ByRef Tensor A, @StringView @Cast("const char*") BytePointer mode/*="reduced"*/);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr(@Const @ByRef Tensor A);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr(@Const @ByRef Tensor A, @StringView String mode/*="reduced"*/);
 
 // aten::linalg_qr.out(Tensor A, str mode='reduced', *, Tensor(a!) Q, Tensor(b!) R) -> (Tensor(a!) Q, Tensor(b!) R)
-@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr_out(@ByRef Tensor Q, @ByRef Tensor R, @Const @ByRef Tensor A, @StringView BytePointer mode/*="reduced"*/);
+@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr_out(@ByRef Tensor Q, @ByRef Tensor R, @Const @ByRef Tensor A, @StringView @Cast("const char*") BytePointer mode/*="reduced"*/);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr_out(@ByRef Tensor Q, @ByRef Tensor R, @Const @ByRef Tensor A);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr_out(@ByRef Tensor Q, @ByRef Tensor R, @Const @ByRef Tensor A, @StringView String mode/*="reduced"*/);
 // aten::linalg_qr.out(Tensor A, str mode='reduced', *, Tensor(a!) Q, Tensor(b!) R) -> (Tensor(a!) Q, Tensor(b!) R)
-@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr_outf(@Const @ByRef Tensor A, @StringView BytePointer mode, @ByRef Tensor Q, @ByRef Tensor R);
+@Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr_outf(@Const @ByRef Tensor A, @StringView @Cast("const char*") BytePointer mode, @ByRef Tensor Q, @ByRef Tensor R);
 @Namespace("at") public static native @ByVal T_TensorTensor_T linalg_qr_outf(@Const @ByRef Tensor A, @StringView String mode, @ByRef Tensor Q, @ByRef Tensor R);
 
 
@@ -37259,7 +37023,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37295,7 +37058,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37333,7 +37095,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37371,7 +37132,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37409,7 +37169,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37429,11 +37188,11 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::linalg_svd(Tensor A, bool full_matrices=True, *, str? driver=None) -> (Tensor U, Tensor S, Tensor Vh)
-@Namespace("at") public static native @ByVal T_TensorTensorTensor_T linalg_svd(@Const @ByRef Tensor A, @Cast("bool") boolean full_matrices/*=true*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional driver);
+@Namespace("at") public static native @ByVal T_TensorTensorTensor_T linalg_svd(@Const @ByRef Tensor A, @Cast("bool") boolean full_matrices/*=true*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional driver);
 @Namespace("at") public static native @ByVal T_TensorTensorTensor_T linalg_svd(@Const @ByRef Tensor A);
 
 // aten::linalg_svd.U(Tensor A, bool full_matrices=True, *, str? driver=None, Tensor(a!) U, Tensor(b!) S, Tensor(c!) Vh) -> (Tensor(a!) U, Tensor(b!) S, Tensor(c!) Vh)
-@Namespace("at") public static native @ByVal T_TensorTensorTensor_T linalg_svd_out(@ByRef Tensor U, @ByRef Tensor S, @ByRef Tensor Vh, @Const @ByRef Tensor A, @Cast("bool") boolean full_matrices/*=true*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional driver);
+@Namespace("at") public static native @ByVal T_TensorTensorTensor_T linalg_svd_out(@ByRef Tensor U, @ByRef Tensor S, @ByRef Tensor Vh, @Const @ByRef Tensor A, @Cast("bool") boolean full_matrices/*=true*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional driver);
 @Namespace("at") public static native @ByVal T_TensorTensorTensor_T linalg_svd_out(@ByRef Tensor U, @ByRef Tensor S, @ByRef Tensor Vh, @Const @ByRef Tensor A);
 // aten::linalg_svd.U(Tensor A, bool full_matrices=True, *, str? driver=None, Tensor(a!) U, Tensor(b!) S, Tensor(c!) Vh) -> (Tensor(a!) U, Tensor(b!) S, Tensor(c!) Vh)
 @Namespace("at") public static native @ByVal T_TensorTensorTensor_T linalg_svd_outf(@Const @ByRef Tensor A, @Cast("bool") boolean full_matrices, @ByVal StringViewOptional driver, @ByRef Tensor U, @ByRef Tensor S, @ByRef Tensor Vh);
@@ -37447,7 +37206,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37467,11 +37225,11 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::linalg_svdvals(Tensor A, *, str? driver=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor linalg_svdvals(@Const @ByRef Tensor A, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional driver);
+@Namespace("at") public static native @ByVal Tensor linalg_svdvals(@Const @ByRef Tensor A, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional driver);
 @Namespace("at") public static native @ByVal Tensor linalg_svdvals(@Const @ByRef Tensor A);
 
 // aten::linalg_svdvals.out(Tensor A, *, str? driver=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor linalg_svdvals_out(@ByRef Tensor out, @Const @ByRef Tensor A, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional driver);
+@Namespace("at") public static native @ByRef Tensor linalg_svdvals_out(@ByRef Tensor out, @Const @ByRef Tensor A, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional driver);
 @Namespace("at") public static native @ByRef Tensor linalg_svdvals_out(@ByRef Tensor out, @Const @ByRef Tensor A);
 // aten::linalg_svdvals.out(Tensor A, *, str? driver=None, Tensor(a!) out) -> Tensor(a!)
 @Namespace("at") public static native @ByRef Tensor linalg_svdvals_outf(@Const @ByRef Tensor A, @ByVal StringViewOptional driver, @ByRef Tensor out);
@@ -37485,7 +37243,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37523,7 +37280,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37564,7 +37320,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37602,7 +37357,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37640,7 +37394,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37681,7 +37434,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37719,7 +37471,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37755,7 +37506,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37827,7 +37577,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37866,7 +37615,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37905,7 +37653,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37944,7 +37691,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -37983,7 +37729,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38021,7 +37766,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38057,7 +37801,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38093,7 +37836,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38129,7 +37871,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38167,7 +37908,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38203,7 +37943,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38239,7 +37978,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38275,7 +38013,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38306,7 +38043,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38342,7 +38078,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38378,7 +38113,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38414,7 +38148,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38450,7 +38183,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38492,7 +38224,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38530,7 +38261,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38606,7 +38336,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38649,7 +38378,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38693,7 +38421,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38729,7 +38456,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38763,7 +38489,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38802,7 +38527,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38846,7 +38570,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38882,7 +38605,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38920,7 +38642,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38949,7 +38670,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -38978,7 +38698,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39010,7 +38729,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39054,7 +38772,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39090,7 +38807,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39127,7 +38843,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39163,7 +38878,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39194,7 +38908,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39230,7 +38943,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39266,7 +38978,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39295,7 +39006,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39326,7 +39036,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39357,7 +39066,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39393,7 +39101,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39447,7 +39154,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39481,7 +39187,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39515,7 +39220,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39549,7 +39253,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39592,7 +39295,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39635,7 +39337,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39674,7 +39375,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39708,7 +39408,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39751,7 +39450,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39790,7 +39488,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39845,7 +39542,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39903,7 +39599,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39939,7 +39634,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -39992,7 +39686,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40038,7 +39731,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40062,9 +39754,9 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 @Namespace("at") public static native @ByVal TensorVector meshgrid(@ByVal TensorVector tensors);
 
 // aten::meshgrid.indexing(Tensor[] tensors, *, str indexing) -> Tensor[]
-@Namespace("at") public static native @ByVal TensorVector meshgrid(@ByVal TensorArrayRef tensors, @StringView BytePointer indexing);
+@Namespace("at") public static native @ByVal TensorVector meshgrid(@ByVal TensorArrayRef tensors, @StringView @Cast("const char*") BytePointer indexing);
 @Namespace("at") public static native @ByVal TensorVector meshgrid(@ByVal TensorVector tensors, @StringView String indexing);
-@Namespace("at") public static native @ByVal TensorVector meshgrid(@ByVal TensorVector tensors, @StringView BytePointer indexing);
+@Namespace("at") public static native @ByVal TensorVector meshgrid(@ByVal TensorVector tensors, @StringView @Cast("const char*") BytePointer indexing);
 @Namespace("at") public static native @ByVal TensorVector meshgrid(@ByVal TensorArrayRef tensors, @StringView String indexing);
 
 
@@ -40076,7 +39768,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40130,7 +39821,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40166,7 +39856,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40202,7 +39891,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40238,7 +39926,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40293,7 +39980,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40330,7 +40016,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40367,7 +40052,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40422,7 +40106,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40477,7 +40160,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40516,7 +40198,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40555,7 +40236,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40594,7 +40274,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40625,7 +40304,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40664,7 +40342,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40700,7 +40377,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40755,7 +40431,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40793,7 +40468,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40829,7 +40503,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40868,7 +40541,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40904,7 +40576,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40947,7 +40618,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -40990,7 +40660,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41033,7 +40702,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41076,7 +40744,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41141,7 +40808,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41206,7 +40872,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41245,7 +40910,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41284,7 +40948,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41328,7 +40991,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41366,7 +41028,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41401,7 +41062,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41436,7 +41096,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41491,7 +41150,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41546,7 +41204,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41584,7 +41241,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41620,7 +41276,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41656,7 +41311,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41700,7 +41354,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41738,7 +41391,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41776,7 +41428,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41814,7 +41465,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41850,7 +41500,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41886,7 +41535,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41942,7 +41590,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -41981,7 +41628,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42017,7 +41663,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42053,7 +41698,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42095,7 +41739,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42136,7 +41779,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42182,7 +41824,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42202,29 +41843,29 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::nanquantile(Tensor self, Tensor q, int? dim=None, bool keepdim=False, *, str interpolation='linear') -> Tensor
-@Namespace("at") public static native @ByVal Tensor nanquantile(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView BytePointer interpolation/*="linear"*/);
+@Namespace("at") public static native @ByVal Tensor nanquantile(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView @Cast("const char*") BytePointer interpolation/*="linear"*/);
 @Namespace("at") public static native @ByVal Tensor nanquantile(@Const @ByRef Tensor self, @Const @ByRef Tensor q);
 @Namespace("at") public static native @ByVal Tensor nanquantile(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView String interpolation/*="linear"*/);
 
 // aten::nanquantile.out(Tensor self, Tensor q, int? dim=None, bool keepdim=False, *, str interpolation='linear', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor nanquantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView BytePointer interpolation/*="linear"*/);
+@Namespace("at") public static native @ByRef Tensor nanquantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView @Cast("const char*") BytePointer interpolation/*="linear"*/);
 @Namespace("at") public static native @ByRef Tensor nanquantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Const @ByRef Tensor q);
 @Namespace("at") public static native @ByRef Tensor nanquantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView String interpolation/*="linear"*/);
 // aten::nanquantile.out(Tensor self, Tensor q, int? dim=None, bool keepdim=False, *, str interpolation='linear', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor nanquantile_outf(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView BytePointer interpolation, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor nanquantile_outf(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView @Cast("const char*") BytePointer interpolation, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor nanquantile_outf(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView String interpolation, @ByRef Tensor out);
 
 // aten::nanquantile.scalar(Tensor self, float q, int? dim=None, bool keepdim=False, *, str interpolation='linear') -> Tensor
-@Namespace("at") public static native @ByVal Tensor nanquantile(@Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView BytePointer interpolation/*="linear"*/);
+@Namespace("at") public static native @ByVal Tensor nanquantile(@Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView @Cast("const char*") BytePointer interpolation/*="linear"*/);
 @Namespace("at") public static native @ByVal Tensor nanquantile(@Const @ByRef Tensor self, double q);
 @Namespace("at") public static native @ByVal Tensor nanquantile(@Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView String interpolation/*="linear"*/);
 
 // aten::nanquantile.scalar_out(Tensor self, float q, int? dim=None, bool keepdim=False, *, str interpolation='linear', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor nanquantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView BytePointer interpolation/*="linear"*/);
+@Namespace("at") public static native @ByRef Tensor nanquantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView @Cast("const char*") BytePointer interpolation/*="linear"*/);
 @Namespace("at") public static native @ByRef Tensor nanquantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, double q);
 @Namespace("at") public static native @ByRef Tensor nanquantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView String interpolation/*="linear"*/);
 // aten::nanquantile.scalar_out(Tensor self, float q, int? dim=None, bool keepdim=False, *, str interpolation='linear', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor nanquantile_outf(@Const @ByRef Tensor self, double q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView BytePointer interpolation, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor nanquantile_outf(@Const @ByRef Tensor self, double q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView @Cast("const char*") BytePointer interpolation, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor nanquantile_outf(@Const @ByRef Tensor self, double q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView String interpolation, @ByRef Tensor out);
 
 
@@ -42236,7 +41877,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42277,7 +41917,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42321,7 +41960,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42373,7 +42011,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42409,7 +42046,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42445,7 +42081,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42481,7 +42116,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42517,7 +42151,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42553,7 +42186,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42605,7 +42237,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42657,7 +42288,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42712,7 +42342,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42767,7 +42396,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42816,7 +42444,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42860,7 +42487,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42899,7 +42525,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42938,7 +42563,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -42971,7 +42595,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43020,7 +42643,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43069,7 +42691,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43118,7 +42739,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43167,7 +42787,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43216,7 +42835,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43252,7 +42870,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43308,7 +42925,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43364,7 +42980,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43416,7 +43031,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43468,7 +43082,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43520,7 +43133,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43572,7 +43184,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43610,7 +43221,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43646,7 +43256,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43677,7 +43286,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43733,7 +43341,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43805,7 +43412,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43837,7 +43443,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43943,7 +43548,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -43987,7 +43591,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44040,7 +43643,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44069,7 +43671,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44101,7 +43702,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44168,7 +43768,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44208,7 +43807,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44242,7 +43840,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44278,7 +43875,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44316,7 +43912,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44352,7 +43947,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44381,7 +43975,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44401,16 +43994,16 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::pad(Tensor self, SymInt[] pad, str mode="constant", float? value=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor pad(@Const @ByRef Tensor self, @ByVal LongArrayRef pad, @StringView BytePointer mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
+@Namespace("at") public static native @ByVal Tensor pad(@Const @ByRef Tensor self, @ByVal LongArrayRef pad, @StringView @Cast("const char*") BytePointer mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
 @Namespace("at") public static native @ByVal Tensor pad(@Const @ByRef Tensor self, @ByVal LongArrayRef pad);
 @Namespace("at") public static native @ByVal Tensor pad(@Const @ByRef Tensor self, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] pad, @StringView String mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
 @Namespace("at") public static native @ByVal Tensor pad(@Const @ByRef Tensor self, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long... pad);
-@Namespace("at") public static native @ByVal Tensor pad(@Const @ByRef Tensor self, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] pad, @StringView BytePointer mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
+@Namespace("at") public static native @ByVal Tensor pad(@Const @ByRef Tensor self, @ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] pad, @StringView @Cast("const char*") BytePointer mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
 @Namespace("at") public static native @ByVal Tensor pad(@Const @ByRef Tensor self, @ByVal LongArrayRef pad, @StringView String mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
 
 
 // aten::pad(Tensor self, SymInt[] pad, str mode="constant", float? value=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor pad_symint(@Const @ByRef Tensor self, @ByVal SymIntArrayRef pad, @StringView BytePointer mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
+@Namespace("at") public static native @ByVal Tensor pad_symint(@Const @ByRef Tensor self, @ByVal SymIntArrayRef pad, @StringView @Cast("const char*") BytePointer mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
 @Namespace("at") public static native @ByVal Tensor pad_symint(@Const @ByRef Tensor self, @ByVal SymIntArrayRef pad);
 @Namespace("at") public static native @ByVal Tensor pad_symint(@Const @ByRef Tensor self, @ByVal SymIntArrayRef pad, @StringView String mode/*="constant"*/, @ByVal(nullValue = "std::optional<double>(::std::nullopt)") DoubleOptional value);
 
@@ -44424,7 +44017,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44444,11 +44036,11 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::pad_sequence(Tensor[] sequences, bool batch_first=False, float padding_value=0.0, str padding_side="right") -> Tensor
-@Namespace("at") public static native @ByVal Tensor pad_sequence(@ByVal TensorArrayRef sequences, @Cast("bool") boolean batch_first/*=false*/, double padding_value/*=0.0*/, @StringView BytePointer padding_side/*="right"*/);
+@Namespace("at") public static native @ByVal Tensor pad_sequence(@ByVal TensorArrayRef sequences, @Cast("bool") boolean batch_first/*=false*/, double padding_value/*=0.0*/, @StringView @Cast("const char*") BytePointer padding_side/*="right"*/);
 @Namespace("at") public static native @ByVal Tensor pad_sequence(@ByVal TensorArrayRef sequences);
 @Namespace("at") public static native @ByVal Tensor pad_sequence(@ByVal TensorVector sequences, @Cast("bool") boolean batch_first/*=false*/, double padding_value/*=0.0*/, @StringView String padding_side/*="right"*/);
 @Namespace("at") public static native @ByVal Tensor pad_sequence(@ByVal TensorVector sequences);
-@Namespace("at") public static native @ByVal Tensor pad_sequence(@ByVal TensorVector sequences, @Cast("bool") boolean batch_first/*=false*/, double padding_value/*=0.0*/, @StringView BytePointer padding_side/*="right"*/);
+@Namespace("at") public static native @ByVal Tensor pad_sequence(@ByVal TensorVector sequences, @Cast("bool") boolean batch_first/*=false*/, double padding_value/*=0.0*/, @StringView @Cast("const char*") BytePointer padding_side/*="right"*/);
 @Namespace("at") public static native @ByVal Tensor pad_sequence(@ByVal TensorArrayRef sequences, @Cast("bool") boolean batch_first/*=false*/, double padding_value/*=0.0*/, @StringView String padding_side/*="right"*/);
 
 
@@ -44460,7 +44052,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44492,7 +44083,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44524,7 +44114,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44556,7 +44145,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44595,7 +44183,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44624,7 +44211,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44656,7 +44242,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44692,7 +44277,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44728,7 +44312,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44766,7 +44349,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44797,7 +44379,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44833,7 +44414,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44869,7 +44449,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44900,7 +44479,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44952,7 +44530,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -44983,7 +44560,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45031,7 +44607,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45062,7 +44637,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45100,7 +44674,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45131,7 +44704,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45167,7 +44739,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45203,7 +44774,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45234,7 +44804,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45265,7 +44834,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45294,7 +44862,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45314,29 +44881,29 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::quantile(Tensor self, Tensor q, int? dim=None, bool keepdim=False, *, str interpolation='linear') -> Tensor
-@Namespace("at") public static native @ByVal Tensor quantile(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView BytePointer interpolation/*="linear"*/);
+@Namespace("at") public static native @ByVal Tensor quantile(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView @Cast("const char*") BytePointer interpolation/*="linear"*/);
 @Namespace("at") public static native @ByVal Tensor quantile(@Const @ByRef Tensor self, @Const @ByRef Tensor q);
 @Namespace("at") public static native @ByVal Tensor quantile(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView String interpolation/*="linear"*/);
 
 // aten::quantile.out(Tensor self, Tensor q, int? dim=None, bool keepdim=False, *, str interpolation='linear', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor quantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView BytePointer interpolation/*="linear"*/);
+@Namespace("at") public static native @ByRef Tensor quantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView @Cast("const char*") BytePointer interpolation/*="linear"*/);
 @Namespace("at") public static native @ByRef Tensor quantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Const @ByRef Tensor q);
 @Namespace("at") public static native @ByRef Tensor quantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView String interpolation/*="linear"*/);
 // aten::quantile.out(Tensor self, Tensor q, int? dim=None, bool keepdim=False, *, str interpolation='linear', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor quantile_outf(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView BytePointer interpolation, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor quantile_outf(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView @Cast("const char*") BytePointer interpolation, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor quantile_outf(@Const @ByRef Tensor self, @Const @ByRef Tensor q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView String interpolation, @ByRef Tensor out);
 
 // aten::quantile.scalar(Tensor self, float q, int? dim=None, bool keepdim=False, *, str interpolation='linear') -> Tensor
-@Namespace("at") public static native @ByVal Tensor quantile(@Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView BytePointer interpolation/*="linear"*/);
+@Namespace("at") public static native @ByVal Tensor quantile(@Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView @Cast("const char*") BytePointer interpolation/*="linear"*/);
 @Namespace("at") public static native @ByVal Tensor quantile(@Const @ByRef Tensor self, double q);
 @Namespace("at") public static native @ByVal Tensor quantile(@Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView String interpolation/*="linear"*/);
 
 // aten::quantile.scalar_out(Tensor self, float q, int? dim=None, bool keepdim=False, *, str interpolation='linear', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor quantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView BytePointer interpolation/*="linear"*/);
+@Namespace("at") public static native @ByRef Tensor quantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView @Cast("const char*") BytePointer interpolation/*="linear"*/);
 @Namespace("at") public static native @ByRef Tensor quantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, double q);
 @Namespace("at") public static native @ByRef Tensor quantile_out(@ByRef Tensor out, @Const @ByRef Tensor self, double q, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional dim, @Cast("bool") boolean keepdim/*=false*/, @StringView String interpolation/*="linear"*/);
 // aten::quantile.scalar_out(Tensor self, float q, int? dim=None, bool keepdim=False, *, str interpolation='linear', Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor quantile_outf(@Const @ByRef Tensor self, double q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView BytePointer interpolation, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor quantile_outf(@Const @ByRef Tensor self, double q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView @Cast("const char*") BytePointer interpolation, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor quantile_outf(@Const @ByRef Tensor self, double q, @ByVal LongOptional dim, @Cast("bool") boolean keepdim, @StringView String interpolation, @ByRef Tensor out);
 
 
@@ -45348,7 +44915,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45384,7 +44950,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45439,7 +45004,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45475,7 +45039,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45511,7 +45074,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45542,7 +45104,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45574,7 +45135,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45617,7 +45177,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45660,7 +45219,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45703,7 +45261,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45734,7 +45291,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45765,7 +45321,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45804,7 +45359,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45910,7 +45464,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -45962,7 +45515,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46146,7 +45698,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46342,7 +45893,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46448,7 +45998,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46500,7 +46049,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46558,7 +46106,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46654,7 +46201,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46702,7 +46248,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46733,7 +46278,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46764,7 +46308,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46803,7 +46346,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46832,7 +46374,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46887,7 +46428,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46942,7 +46482,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -46997,7 +46536,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47052,7 +46590,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47107,7 +46644,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47162,7 +46698,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47201,7 +46736,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47235,7 +46769,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47287,7 +46820,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47323,7 +46855,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47370,7 +46901,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47446,7 +46976,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47501,7 +47030,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47556,7 +47084,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47611,7 +47138,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47666,7 +47192,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47721,7 +47246,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47776,7 +47300,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47805,7 +47328,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47842,7 +47364,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47871,7 +47392,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47933,7 +47453,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -47975,7 +47494,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48014,7 +47532,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48045,7 +47562,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48076,7 +47592,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48116,7 +47631,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48145,7 +47659,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48174,7 +47687,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48214,7 +47726,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48250,7 +47761,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48282,7 +47792,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48318,7 +47827,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48350,7 +47858,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48414,7 +47921,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48455,7 +47961,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48505,7 +48010,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48534,7 +48038,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48570,7 +48073,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48609,7 +48111,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48645,7 +48146,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48691,7 +48191,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48727,7 +48226,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48771,7 +48269,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48810,7 +48307,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48858,7 +48354,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48897,7 +48392,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48929,7 +48423,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -48965,25 +48458,25 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 @Namespace("at") public static native @ByRef Tensor scatter_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @ByRef Tensor out);
 
 // aten::scatter.reduce(Tensor self, int dim, Tensor index, Tensor src, *, str reduce) -> Tensor
-@Namespace("at") public static native @ByVal Tensor scatter(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByVal Tensor scatter(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByVal Tensor scatter(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView String reduce);
 
 // aten::scatter.reduce_out(Tensor self, int dim, Tensor index, Tensor src, *, str reduce, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor scatter_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByRef Tensor scatter_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByRef Tensor scatter_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView String reduce);
 // aten::scatter.reduce_out(Tensor self, int dim, Tensor index, Tensor src, *, str reduce, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor scatter_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView BytePointer reduce, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor scatter_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView @Cast("const char*") BytePointer reduce, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor scatter_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView String reduce, @ByRef Tensor out);
 
 // aten::scatter.value_reduce(Tensor self, int dim, Tensor index, Scalar value, *, str reduce) -> Tensor
-@Namespace("at") public static native @ByVal Tensor scatter(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByVal Tensor scatter(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByVal Tensor scatter(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView String reduce);
 
 // aten::scatter.value_reduce_out(Tensor self, int dim, Tensor index, Scalar value, *, str reduce, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor scatter_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByRef Tensor scatter_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByRef Tensor scatter_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView String reduce);
 // aten::scatter.value_reduce_out(Tensor self, int dim, Tensor index, Scalar value, *, str reduce, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor scatter_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView BytePointer reduce, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor scatter_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView @Cast("const char*") BytePointer reduce, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor scatter_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Scalar value, @StringView String reduce, @ByRef Tensor out);
 
 
@@ -48995,7 +48488,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49031,7 +48523,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49051,18 +48542,18 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::scatter_reduce.two(Tensor self, int dim, Tensor index, Tensor src, str reduce, *, bool include_self=True) -> Tensor
-@Namespace("at") public static native @ByVal Tensor scatter_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView BytePointer reduce, @Cast("bool") boolean include_self/*=true*/);
-@Namespace("at") public static native @ByVal Tensor scatter_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByVal Tensor scatter_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView @Cast("const char*") BytePointer reduce, @Cast("bool") boolean include_self/*=true*/);
+@Namespace("at") public static native @ByVal Tensor scatter_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByVal Tensor scatter_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView String reduce, @Cast("bool") boolean include_self/*=true*/);
 @Namespace("at") public static native @ByVal Tensor scatter_reduce(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView String reduce);
 
 // aten::scatter_reduce.two_out(Tensor self, int dim, Tensor index, Tensor src, str reduce, *, bool include_self=True, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor scatter_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView BytePointer reduce, @Cast("bool") boolean include_self/*=true*/);
-@Namespace("at") public static native @ByRef Tensor scatter_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByRef Tensor scatter_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView @Cast("const char*") BytePointer reduce, @Cast("bool") boolean include_self/*=true*/);
+@Namespace("at") public static native @ByRef Tensor scatter_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByRef Tensor scatter_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView String reduce, @Cast("bool") boolean include_self/*=true*/);
 @Namespace("at") public static native @ByRef Tensor scatter_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView String reduce);
 // aten::scatter_reduce.two_out(Tensor self, int dim, Tensor index, Tensor src, str reduce, *, bool include_self=True, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor scatter_reduce_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView BytePointer reduce, @Cast("bool") boolean include_self, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor scatter_reduce_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView @Cast("const char*") BytePointer reduce, @Cast("bool") boolean include_self, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor scatter_reduce_outf(@Const @ByRef Tensor self, @Cast("int64_t") long dim, @Const @ByRef Tensor index, @Const @ByRef Tensor src, @StringView String reduce, @Cast("bool") boolean include_self, @ByRef Tensor out);
 
 
@@ -49074,7 +48565,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49094,21 +48584,21 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::searchsorted.Tensor(Tensor sorted_sequence, Tensor self, *, bool out_int32=False, bool right=False, str? side=None, Tensor? sorter=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor searchsorted(@Const @ByRef Tensor sorted_sequence, @Const @ByRef Tensor self, @Cast("bool") boolean out_int32/*=false*/, @Cast("bool") boolean right/*=false*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional side, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional sorter);
+@Namespace("at") public static native @ByVal Tensor searchsorted(@Const @ByRef Tensor sorted_sequence, @Const @ByRef Tensor self, @Cast("bool") boolean out_int32/*=false*/, @Cast("bool") boolean right/*=false*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional side, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional sorter);
 @Namespace("at") public static native @ByVal Tensor searchsorted(@Const @ByRef Tensor sorted_sequence, @Const @ByRef Tensor self);
 
 // aten::searchsorted.Tensor_out(Tensor sorted_sequence, Tensor self, *, bool out_int32=False, bool right=False, str? side=None, Tensor? sorter=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor searchsorted_out(@ByRef Tensor out, @Const @ByRef Tensor sorted_sequence, @Const @ByRef Tensor self, @Cast("bool") boolean out_int32/*=false*/, @Cast("bool") boolean right/*=false*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional side, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional sorter);
+@Namespace("at") public static native @ByRef Tensor searchsorted_out(@ByRef Tensor out, @Const @ByRef Tensor sorted_sequence, @Const @ByRef Tensor self, @Cast("bool") boolean out_int32/*=false*/, @Cast("bool") boolean right/*=false*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional side, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional sorter);
 @Namespace("at") public static native @ByRef Tensor searchsorted_out(@ByRef Tensor out, @Const @ByRef Tensor sorted_sequence, @Const @ByRef Tensor self);
 // aten::searchsorted.Tensor_out(Tensor sorted_sequence, Tensor self, *, bool out_int32=False, bool right=False, str? side=None, Tensor? sorter=None, Tensor(a!) out) -> Tensor(a!)
 @Namespace("at") public static native @ByRef Tensor searchsorted_outf(@Const @ByRef Tensor sorted_sequence, @Const @ByRef Tensor self, @Cast("bool") boolean out_int32, @Cast("bool") boolean right, @ByVal StringViewOptional side, @Const @ByRef TensorOptional sorter, @ByRef Tensor out);
 
 // aten::searchsorted.Scalar(Tensor sorted_sequence, Scalar self, *, bool out_int32=False, bool right=False, str? side=None, Tensor? sorter=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor searchsorted(@Const @ByRef Tensor sorted_sequence, @Const @ByRef Scalar self, @Cast("bool") boolean out_int32/*=false*/, @Cast("bool") boolean right/*=false*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional side, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional sorter);
+@Namespace("at") public static native @ByVal Tensor searchsorted(@Const @ByRef Tensor sorted_sequence, @Const @ByRef Scalar self, @Cast("bool") boolean out_int32/*=false*/, @Cast("bool") boolean right/*=false*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional side, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional sorter);
 @Namespace("at") public static native @ByVal Tensor searchsorted(@Const @ByRef Tensor sorted_sequence, @Const @ByRef Scalar self);
 
 // aten::searchsorted.Scalar_out(Tensor sorted_sequence, Scalar self, *, bool out_int32=False, bool right=False, str? side=None, Tensor? sorter=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor searchsorted_out(@ByRef Tensor out, @Const @ByRef Tensor sorted_sequence, @Const @ByRef Scalar self, @Cast("bool") boolean out_int32/*=false*/, @Cast("bool") boolean right/*=false*/, @ByVal(nullValue = "std::optional<c10::string_view>(::std::nullopt)") StringViewOptional side, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional sorter);
+@Namespace("at") public static native @ByRef Tensor searchsorted_out(@ByRef Tensor out, @Const @ByRef Tensor sorted_sequence, @Const @ByRef Scalar self, @Cast("bool") boolean out_int32/*=false*/, @Cast("bool") boolean right/*=false*/, @ByVal(nullValue = "std::optional<std::string_view>(::std::nullopt)") StringViewOptional side, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional sorter);
 @Namespace("at") public static native @ByRef Tensor searchsorted_out(@ByRef Tensor out, @Const @ByRef Tensor sorted_sequence, @Const @ByRef Scalar self);
 // aten::searchsorted.Scalar_out(Tensor sorted_sequence, Scalar self, *, bool out_int32=False, bool right=False, str? side=None, Tensor? sorter=None, Tensor(a!) out) -> Tensor(a!)
 @Namespace("at") public static native @ByRef Tensor searchsorted_outf(@Const @ByRef Tensor sorted_sequence, @Const @ByRef Scalar self, @Cast("bool") boolean out_int32, @Cast("bool") boolean right, @ByVal StringViewOptional side, @Const @ByRef TensorOptional sorter, @ByRef Tensor out);
@@ -49122,7 +48612,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49142,18 +48631,18 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 
 // aten::segment_reduce(Tensor data, str reduce, *, Tensor? lengths=None, Tensor? indices=None, Tensor? offsets=None, int axis=0, bool unsafe=False, Scalar? initial=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor segment_reduce(@Const @ByRef Tensor data, @StringView BytePointer reduce, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional lengths, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional indices, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional offsets, @Cast("int64_t") long axis/*=0*/, @Cast("bool") boolean unsafe/*=false*/, @Const @ByRef(nullValue = "std::optional<at::Scalar>(::std::nullopt)") ScalarOptional initial);
-@Namespace("at") public static native @ByVal Tensor segment_reduce(@Const @ByRef Tensor data, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByVal Tensor segment_reduce(@Const @ByRef Tensor data, @StringView @Cast("const char*") BytePointer reduce, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional lengths, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional indices, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional offsets, @Cast("int64_t") long axis/*=0*/, @Cast("bool") boolean unsafe/*=false*/, @Const @ByRef(nullValue = "std::optional<at::Scalar>(::std::nullopt)") ScalarOptional initial);
+@Namespace("at") public static native @ByVal Tensor segment_reduce(@Const @ByRef Tensor data, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByVal Tensor segment_reduce(@Const @ByRef Tensor data, @StringView String reduce, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional lengths, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional indices, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional offsets, @Cast("int64_t") long axis/*=0*/, @Cast("bool") boolean unsafe/*=false*/, @Const @ByRef(nullValue = "std::optional<at::Scalar>(::std::nullopt)") ScalarOptional initial);
 @Namespace("at") public static native @ByVal Tensor segment_reduce(@Const @ByRef Tensor data, @StringView String reduce);
 
 // aten::segment_reduce.out(Tensor data, str reduce, *, Tensor? lengths=None, Tensor? indices=None, Tensor? offsets=None, int axis=0, bool unsafe=False, Scalar? initial=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor segment_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor data, @StringView BytePointer reduce, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional lengths, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional indices, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional offsets, @Cast("int64_t") long axis/*=0*/, @Cast("bool") boolean unsafe/*=false*/, @Const @ByRef(nullValue = "std::optional<at::Scalar>(::std::nullopt)") ScalarOptional initial);
-@Namespace("at") public static native @ByRef Tensor segment_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor data, @StringView BytePointer reduce);
+@Namespace("at") public static native @ByRef Tensor segment_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor data, @StringView @Cast("const char*") BytePointer reduce, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional lengths, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional indices, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional offsets, @Cast("int64_t") long axis/*=0*/, @Cast("bool") boolean unsafe/*=false*/, @Const @ByRef(nullValue = "std::optional<at::Scalar>(::std::nullopt)") ScalarOptional initial);
+@Namespace("at") public static native @ByRef Tensor segment_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor data, @StringView @Cast("const char*") BytePointer reduce);
 @Namespace("at") public static native @ByRef Tensor segment_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor data, @StringView String reduce, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional lengths, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional indices, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional offsets, @Cast("int64_t") long axis/*=0*/, @Cast("bool") boolean unsafe/*=false*/, @Const @ByRef(nullValue = "std::optional<at::Scalar>(::std::nullopt)") ScalarOptional initial);
 @Namespace("at") public static native @ByRef Tensor segment_reduce_out(@ByRef Tensor out, @Const @ByRef Tensor data, @StringView String reduce);
 // aten::segment_reduce.out(Tensor data, str reduce, *, Tensor? lengths=None, Tensor? indices=None, Tensor? offsets=None, int axis=0, bool unsafe=False, Scalar? initial=None, Tensor(a!) out) -> Tensor(a!)
-@Namespace("at") public static native @ByRef Tensor segment_reduce_outf(@Const @ByRef Tensor data, @StringView BytePointer reduce, @Const @ByRef TensorOptional lengths, @Const @ByRef TensorOptional indices, @Const @ByRef TensorOptional offsets, @Cast("int64_t") long axis, @Cast("bool") boolean unsafe, @Const @ByRef ScalarOptional initial, @ByRef Tensor out);
+@Namespace("at") public static native @ByRef Tensor segment_reduce_outf(@Const @ByRef Tensor data, @StringView @Cast("const char*") BytePointer reduce, @Const @ByRef TensorOptional lengths, @Const @ByRef TensorOptional indices, @Const @ByRef TensorOptional offsets, @Cast("int64_t") long axis, @Cast("bool") boolean unsafe, @Const @ByRef ScalarOptional initial, @ByRef Tensor out);
 @Namespace("at") public static native @ByRef Tensor segment_reduce_outf(@Const @ByRef Tensor data, @StringView String reduce, @Const @ByRef TensorOptional lengths, @Const @ByRef TensorOptional indices, @Const @ByRef TensorOptional offsets, @Cast("int64_t") long axis, @Cast("bool") boolean unsafe, @Const @ByRef ScalarOptional initial, @ByRef Tensor out);
 
 
@@ -49165,7 +48654,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49201,7 +48689,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49256,7 +48743,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49308,7 +48794,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49360,7 +48845,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49394,7 +48878,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49482,7 +48965,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49511,7 +48993,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49547,7 +49028,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49586,7 +49066,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49622,7 +49101,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49658,7 +49136,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49694,7 +49171,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49733,7 +49209,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49769,7 +49244,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49808,7 +49282,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49847,7 +49320,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49886,7 +49358,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49917,7 +49388,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -49955,7 +49425,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50010,7 +49479,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50066,7 +49534,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50104,7 +49571,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50160,7 +49626,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50196,7 +49661,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50257,7 +49721,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50312,7 +49775,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50373,7 +49835,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50434,7 +49895,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50495,7 +49955,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50556,7 +50015,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50587,7 +50045,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50625,7 +50082,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50661,7 +50117,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50699,7 +50154,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50735,7 +50189,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50773,7 +50226,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50811,7 +50263,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50847,7 +50298,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50885,7 +50335,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50921,7 +50370,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -50969,7 +50417,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51009,7 +50456,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51049,7 +50495,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51100,7 +50545,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51157,7 +50601,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51197,7 +50640,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51237,7 +50679,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51266,7 +50707,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51299,7 +50739,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51338,7 +50777,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51377,7 +50815,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51415,7 +50852,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51451,7 +50887,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51487,7 +50922,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51523,7 +50957,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51559,7 +50992,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51595,7 +51027,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51647,7 +51078,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51699,7 +51129,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51751,7 +51180,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51803,7 +51231,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51839,7 +51266,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51875,7 +51301,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51911,7 +51336,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51947,7 +51371,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -51983,7 +51406,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52019,7 +51441,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52055,7 +51476,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52091,7 +51511,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52127,7 +51546,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52163,7 +51581,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52199,7 +51616,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52235,7 +51651,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52287,7 +51702,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52339,7 +51753,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52375,7 +51788,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52411,7 +51823,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52447,7 +51858,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52483,7 +51893,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52535,7 +51944,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52587,7 +51995,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52623,7 +52030,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52659,7 +52065,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52691,7 +52096,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52729,7 +52133,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52772,7 +52175,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52808,7 +52210,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52844,7 +52245,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52880,7 +52280,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52916,7 +52315,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52952,7 +52350,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -52988,7 +52385,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53024,7 +52420,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53060,7 +52455,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53096,7 +52490,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53134,7 +52527,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53170,7 +52562,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53206,7 +52597,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53258,7 +52648,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53310,7 +52699,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53362,7 +52750,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53414,7 +52801,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53450,7 +52836,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53482,7 +52867,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53518,7 +52902,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53570,7 +52953,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53622,7 +53004,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53674,7 +53055,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53724,7 +53104,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53786,7 +53165,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53826,7 +53204,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53890,7 +53267,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53929,7 +53305,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -53968,7 +53343,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54006,7 +53380,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54061,7 +53434,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54099,7 +53471,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54142,7 +53513,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54201,7 +53571,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54251,7 +53620,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54274,7 +53642,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 @Namespace("at") public static native @ByVal Tensor stft(@Const @ByRef Tensor self, @Cast("int64_t") long n_fft, @ByVal LongOptional hop_length, @ByVal LongOptional win_length, @Const @ByRef TensorOptional window, @Cast("bool") boolean normalized, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional onesided, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional return_complex, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional align_to_window);
 
 // aten::stft.center(Tensor self, int n_fft, int? hop_length=None, int? win_length=None, Tensor? window=None, bool center=True, str pad_mode="reflect", bool normalized=False, bool? onesided=None, bool? return_complex=None, bool? align_to_window=None) -> Tensor
-@Namespace("at") public static native @ByVal Tensor stft(@Const @ByRef Tensor self, @Cast("int64_t") long n_fft, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional hop_length, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional win_length, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional window, @Cast("bool") boolean center/*=true*/, @StringView BytePointer pad_mode/*="reflect"*/, @Cast("bool") boolean normalized/*=false*/, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional onesided, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional return_complex, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional align_to_window);
+@Namespace("at") public static native @ByVal Tensor stft(@Const @ByRef Tensor self, @Cast("int64_t") long n_fft, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional hop_length, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional win_length, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional window, @Cast("bool") boolean center/*=true*/, @StringView @Cast("const char*") BytePointer pad_mode/*="reflect"*/, @Cast("bool") boolean normalized/*=false*/, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional onesided, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional return_complex, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional align_to_window);
 @Namespace("at") public static native @ByVal Tensor stft(@Const @ByRef Tensor self, @Cast("int64_t") long n_fft, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional hop_length, @ByVal(nullValue = "std::optional<int64_t>(::std::nullopt)") LongOptional win_length, @Const @ByRef(nullValue = "std::optional<at::Tensor>{}") TensorOptional window, @Cast("bool") boolean center/*=true*/, @StringView String pad_mode/*="reflect"*/, @Cast("bool") boolean normalized/*=false*/, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional onesided, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional return_complex, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional align_to_window);
 
 
@@ -54286,7 +53654,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54317,7 +53684,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54365,7 +53731,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54407,7 +53772,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54460,7 +53824,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54489,7 +53852,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54527,7 +53889,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54558,7 +53919,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54589,7 +53949,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54621,7 +53980,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54653,7 +54011,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54684,7 +54041,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54715,7 +54071,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54746,7 +54101,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54777,7 +54131,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54808,7 +54161,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54844,7 +54196,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54880,7 +54231,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54918,7 +54268,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54957,7 +54306,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -54996,7 +54344,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55032,7 +54379,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55172,7 +54518,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55211,7 +54556,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55272,7 +54616,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55311,7 +54654,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55347,7 +54689,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55384,7 +54725,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55413,7 +54753,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55442,7 +54781,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55474,7 +54812,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55508,7 +54845,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55539,7 +54875,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55588,7 +54923,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55617,7 +54951,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55646,7 +54979,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55675,7 +55007,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55704,7 +55035,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55733,7 +55063,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55789,7 +55118,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55825,7 +55153,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55862,7 +55189,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55893,7 +55219,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55929,7 +55254,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -55965,7 +55289,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56001,7 +55324,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56039,7 +55361,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56096,7 +55417,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56136,7 +55456,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56168,7 +55487,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56225,7 +55543,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56265,7 +55582,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56304,7 +55620,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56343,7 +55658,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56372,7 +55686,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56404,7 +55717,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56445,7 +55757,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56482,7 +55793,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56514,7 +55824,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56543,7 +55852,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56598,7 +55906,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56634,7 +55941,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56672,7 +55978,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56710,7 +56015,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56748,7 +56052,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56786,7 +56089,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56818,7 +56120,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56880,7 +56181,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56944,7 +56244,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -56975,7 +56274,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57011,7 +56309,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57082,7 +56379,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57143,7 +56439,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57234,7 +56529,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57295,7 +56589,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57366,7 +56659,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57427,7 +56719,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57498,7 +56789,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57559,7 +56849,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57650,7 +56939,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57711,7 +56999,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57782,7 +57069,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57843,7 +57129,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57914,7 +57199,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -57975,7 +57259,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58012,7 +57295,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58041,7 +57323,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58077,7 +57358,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58109,7 +57389,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58168,7 +57447,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58218,7 +57496,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58254,7 +57531,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58283,7 +57559,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58312,7 +57587,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58343,7 +57617,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58379,7 +57652,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58410,7 +57682,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58446,7 +57717,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58509,7 +57779,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58544,7 +57813,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58583,7 +57851,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58631,7 +57898,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58689,7 +57955,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58723,7 +57988,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58762,7 +58026,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -58829,7 +58092,6 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // @generated by torchgen/gen.py from Function.h
 
-// #include <ATen/Context.h>
 // #include <ATen/DeviceGuard.h>
 // #include <ATen/TensorUtils.h>
 // #include <ATen/TracerMode.h>
@@ -59201,6 +58463,8 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 // #include <ATen/ops/_prelu_kernel_backward.h>
 // #include <ATen/ops/_print.h>
 // #include <ATen/ops/_propagate_xla_data.h>
+// #include <ATen/ops/_quantize_tensor.h>
+// #include <ATen/ops/_quantize_tensor_dual.h>
 // #include <ATen/ops/_remove_batch_dim.h>
 // #include <ATen/ops/_reshape_alias.h>
 // #include <ATen/ops/_reshape_alias_copy.h>
@@ -59320,6 +58584,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 // #include <ATen/ops/_upsample_bicubic2d_aa_backward.h>
 // #include <ATen/ops/_upsample_bilinear2d_aa.h>
 // #include <ATen/ops/_upsample_bilinear2d_aa_backward.h>
+// #include <ATen/ops/_upsample_inter_area2d.h>
 // #include <ATen/ops/_upsample_lanczos2d_aa.h>
 // #include <ATen/ops/_upsample_lanczos2d_aa_backward.h>
 // #include <ATen/ops/_upsample_nearest_exact1d.h>
@@ -60782,6 +60047,8 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // #pragma once
 
+// #include <c10/core/impl/FakeTensorModeTLS.h>
+// #include <c10/core/impl/LocalDispatchKeySet.h>
 // #include <c10/core/impl/TorchDispatchModeTLS.h>
 // Targeting ../StashTorchDispatchModeGuard.java
 
@@ -61847,6 +61114,8 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 // #include <ATen/Tensor.h>
 // #include <c10/core/Scalar.h>
 
+// #include <string_view>
+
 // #ifndef AT_PER_OPERATOR_HEADERS
 // #include <ATen/Functions.h>
 // #else
@@ -61884,6 +61153,14 @@ public static final int CPU_DEVICE = CPU_DEVICE();
     @Const @ByRef Scalar scalar);
 
  // namespace at::native
+
+// Whether Python numbers may bind to Tensor arguments of the functions and ops
+// of this name, without namespace or overload (add for aten::add.Tensor). The
+// Python argument parser and FakeTensorMode ask it.
+@Namespace("at") public static native @Cast("bool") boolean should_allow_numbers_as_tensors(@StringView @Cast("const char*") BytePointer name);
+@Namespace("at") public static native @Cast("bool") boolean should_allow_numbers_as_tensors(@StringView String name);
+
+ // namespace at
 
 
 // Parsed from c10/util/strides.h
@@ -62128,6 +61405,10 @@ public static final int CPU_DEVICE = CPU_DEVICE();
     ScalarType src_type,
     @Const Pointer ptr);
 
+@Namespace("c10") public static native @ByVal @Name("fetch_and_cast<at::Float8_e5m3fnu>") Float8_e5m3fnu fetch_and_cast_to_Float8_e5m3fnu(
+    ScalarType src_type,
+    @Const Pointer ptr);
+
 @Namespace("c10") public static native @ByVal @Name("fetch_and_cast<at::Float8_e4m3fnuz>") Float8_e4m3fnuz fetch_and_cast_to_Float8_e4m3fnuz(
     ScalarType src_type,
     @Const Pointer ptr);
@@ -62218,6 +61499,10 @@ public static final int CPU_DEVICE = CPU_DEVICE();
     ScalarType dest_type,
     Pointer ptr,
     @ByVal Float8_e5m2fnuz value);
+@Namespace("c10") public static native @Name("cast_and_store<at::Float8_e5m3fnu>") void cast_and_store_from_Float8_e5m3fnu(
+    ScalarType dest_type,
+    Pointer ptr,
+    @ByVal Float8_e5m3fnu value);
 @Namespace("c10") public static native @Name("cast_and_store<at::Float8_e4m3fnuz>") void cast_and_store_from_Float8_e4m3fnuz(
     ScalarType dest_type,
     Pointer ptr,
@@ -62642,6 +61927,8 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 // #include <ATen/ops/_prelu_kernel_backward_native.h>
 // #include <ATen/ops/_print_native.h>
 // #include <ATen/ops/_propagate_xla_data_native.h>
+// #include <ATen/ops/_quantize_tensor_native.h>
+// #include <ATen/ops/_quantize_tensor_dual_native.h>
 // #include <ATen/ops/_remove_batch_dim_native.h>
 // #include <ATen/ops/_reshape_alias_native.h>
 // #include <ATen/ops/_reshape_alias_copy_native.h>
@@ -62761,6 +62048,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 // #include <ATen/ops/_upsample_bicubic2d_aa_backward_native.h>
 // #include <ATen/ops/_upsample_bilinear2d_aa_native.h>
 // #include <ATen/ops/_upsample_bilinear2d_aa_backward_native.h>
+// #include <ATen/ops/_upsample_inter_area2d_native.h>
 // #include <ATen/ops/_upsample_lanczos2d_aa_native.h>
 // #include <ATen/ops/_upsample_lanczos2d_aa_backward_native.h>
 // #include <ATen/ops/_upsample_nearest_exact1d_native.h>
@@ -63737,6 +63025,7 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 
 // #include <ATen/ExpandUtils.h>
 // #include <ATen/ScalarOps.h>
+// #include <ATen/core/LegacyTypeDispatch.h>
 // #include <ATen/core/Tensor.h>
 // #include <ATen/core/TensorBody.h>
 // #include <c10/core/SymInt.h>
@@ -64174,6 +63463,8 @@ public static final int CPU_DEVICE = CPU_DEVICE();
 @Namespace("at") public static native @StdString BytePointer get_openmp_version();
 
 @Namespace("at") public static native @StdString BytePointer get_cxx_flags();
+
+@Namespace("at") public static native @ByVal StringPair get_cxx_compiler();
 
 @Namespace("at") public static native @StdString BytePointer get_cpu_capability();
 
@@ -64957,6 +64248,7 @@ copy pasted in from VariableTypeEverything.cpp with appropriate substitutions.
 
 // #include <ATen/Dispatch.h>
 // #include <ATen/ScalarOps.h>
+// #include <ATen/core/LegacyTypeDispatch.h>
 // #include <ATen/core/Tensor.h>
 // #include <ATen/core/grad_mode.h>
 
@@ -65293,8 +64585,8 @@ copy pasted in from VariableTypeEverything.cpp with appropriate substitutions.
 @Namespace("torch") public static native @ByVal @Name("full") Tensor torch_full(@ByVal @Cast({"int64_t*", "c10::ArrayRef<int64_t>", "std::vector<int64_t>&"}) @StdVector("int64_t") long[] size, @Const @ByRef Scalar fill_value);
 @Namespace("torch") public static native @ByVal @Name("full_like") Tensor torch_full_like(@Const @ByRef Tensor self, @Const @ByRef Scalar fill_value, @ByVal(nullValue = "at::TensorOptions{}") TensorOptions options, @ByVal(nullValue = "std::optional<at::MemoryFormat>(::std::nullopt)") MemoryFormatOptional memory_format);
 @Namespace("torch") public static native @ByVal @Name("full_like") Tensor torch_full_like(@Const @ByRef Tensor self, @Const @ByRef Scalar fill_value);
-@Namespace("torch") public static native @ByVal @Name("from_file") Tensor torch_from_file(@StringView BytePointer filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size, @ByVal(nullValue = "at::TensorOptions{}") TensorOptions options);
-@Namespace("torch") public static native @ByVal @Name("from_file") Tensor torch_from_file(@StringView BytePointer filename);
+@Namespace("torch") public static native @ByVal @Name("from_file") Tensor torch_from_file(@StringView @Cast("const char*") BytePointer filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size, @ByVal(nullValue = "at::TensorOptions{}") TensorOptions options);
+@Namespace("torch") public static native @ByVal @Name("from_file") Tensor torch_from_file(@StringView @Cast("const char*") BytePointer filename);
 @Namespace("torch") public static native @ByVal @Name("from_file") Tensor torch_from_file(@StringView String filename, @ByVal(nullValue = "std::optional<bool>(::std::nullopt)") BoolOptional shared, @ByVal(nullValue = "std::optional<int64_t>(0)") LongOptional size, @ByVal(nullValue = "at::TensorOptions{}") TensorOptions options);
 @Namespace("torch") public static native @ByVal @Name("from_file") Tensor torch_from_file(@StringView String filename);
 @Namespace("torch") public static native @ByVal @Name("hann_window") Tensor torch_hann_window(@Cast("int64_t") long window_length, @ByVal(nullValue = "at::TensorOptions{}") TensorOptions options);
@@ -69026,7 +68318,7 @@ apis for specific fusers.
 // #define AT_MKL_ENABLED() 0
 // #define AT_MKL_SEQUENTIAL() 0
 // #define AT_POCKETFFT_ENABLED() 1
-// #define AT_NNPACK_ENABLED() 1
+// #define AT_NNPACK_ENABLED() 0
 // #define CAFFE2_STATIC_LINK_CUDA() 0
 // #define AT_BUILD_WITH_BLAS() 1
 // #define AT_BUILD_WITH_LAPACK() 1
@@ -69548,6 +68840,14 @@ body of your function, only data pointers.
 @Namespace("torch::autograd::profiler") public static native void toggleCollectionDynamic(
     @Cast("const bool") boolean enable,
     @Const @ByRef ActivityTypeSet activities);
+
+// Stops collecting in the current Kineto profiling session and ends its trace
+// now. disableProfiler() later processes what was collected.
+@Namespace("torch::autograd::profiler") public static native void stopProfilerCollection();
+
+// Toggles Python stack tracing in the current Kineto profiling session. CPU and
+// device activity collection are unaffected. Only stopping is supported so far.
+@Namespace("torch::autograd::profiler") public static native void togglePythonCollectionDynamic(@Cast("bool") boolean enable);
 
 @Namespace("torch::autograd::profiler") public static native void startMemoryProfile();
 @Namespace("torch::autograd::profiler") public static native void stopMemoryProfile();
@@ -79221,6 +78521,7 @@ in Python API, we skip std::nullopt values when serializing the param state. */
 // #include <cerrno>
 // #include <cstdio>
 // #include <cstring>
+// #include <exception>
 // #include <fstream>
 // #include <istream>
 // #include <mutex>
@@ -79626,6 +78927,8 @@ in Python API, we skip std::nullopt values when serializing the param state. */
 
 // #pragma once
 
+// #include <array>
+// #include <optional>
 // #include <string>
 // #include <string_view>
 // #include <utility>
@@ -80219,9 +79522,6 @@ in Python API, we skip std::nullopt values when serializing the param state. */
     @ByVal(nullValue = "torch::jit::TypeResolver(nullptr)") TypeResolver type_resolver,
     @ByVal(nullValue = "c10::ArrayRef<at::Tensor>{}") TensorArrayRef tensor_table,
     TypeParser type_parser/*=torch::jit::Unpickler::defaultTypeParser*/);
-
-// #ifndef C10_MOBILE
-// #endif
  // namespace torch::jit
 
 
@@ -80454,6 +79754,7 @@ in Python API, we skip std::nullopt values when serializing the param state. */
 // #include <cstdlib>
 // #include <functional>
 // #include <string>
+// #include <type_traits>
 // #include <vector>
 
 @Namespace("c10d") public static native @Cast("size_t") long getTensorsNumel(@Const @ByRef TensorVector tensors);
@@ -80741,6 +80042,9 @@ public static final int C10D_ENV_NOT_SET = -2;
 
 // Send and receive
 
+// Overloads for stream types (e.g. a socket with TLS) that provide
+// sendBytes(data, length, moreData) and recvBytes(data, length).
+
 // send a vector's length and data
 
 // receive a vector as sent in sendVector
@@ -80748,23 +80052,8 @@ public static final int C10D_ENV_NOT_SET = -2;
 // this is only for convenience when sending rvalues
 
 // send a string's length and data
-@Namespace("c10d::tcputil") public static native void sendString(
-    int socket,
-    @StdString BytePointer str,
-    @Cast("bool") boolean moreData/*=false*/);
-@Namespace("c10d::tcputil") public static native void sendString(
-    int socket,
-    @StdString BytePointer str);
-@Namespace("c10d::tcputil") public static native void sendString(
-    int socket,
-    @StdString String str,
-    @Cast("bool") boolean moreData/*=false*/);
-@Namespace("c10d::tcputil") public static native void sendString(
-    int socket,
-    @StdString String str);
 
 // receive a string as sent in sendString
-@Namespace("c10d::tcputil") public static native @StdString BytePointer recvString(int socket);
 
  // namespace tcputil
  // namespace c10d
@@ -80859,8 +80148,10 @@ public static final int C10D_ENV_NOT_SET = -2;
 // #include <vector>
 
 // #include <ATen/core/Tensor.h>
+// #include <c10/core/Device.h>
 // #include <c10/util/intrusive_ptr.h>
 
+// #include <torch/csrc/distributed/c10d/Window.hpp>
 // #include <torch/csrc/distributed/c10d/Work.hpp>
 
 // Identifies the operation a pre/post hook is firing for. One value per
@@ -80868,6 +80159,8 @@ public static final int C10D_ENV_NOT_SET = -2;
 // the name into the trace and the analyzer keys its size rules off it, so
 // folding e.g. every allgather variant into ALLGATHER would report an
 // _allgather_base as a plain all_gather and apply the wrong check to it.
+// SPLIT, NEW_WINDOW and RECONFIGURE are group lifecycle ops, not dispatcher
+// ops; they fire with no tensors.
 // Consumers that only care about the family (NanCheckHook) can ignore the
 // extra values.
 @Namespace("c10d") public enum HookOpName {
@@ -80891,7 +80184,8 @@ public static final int C10D_ENV_NOT_SET = -2;
   REDUCE_SCATTER_BASE((byte)(17)),
   REDUCE_SCATTER_TENSOR_COALESCED((byte)(18)),
   ALLTOALL_BASE((byte)(19)),
-  UNKNOWN((byte)(20));
+  RECONFIGURE((byte)(20)),
+  UNKNOWN((byte)(21));
 
     public final byte value;
     private HookOpName(byte v) { this.value = v; }
@@ -80899,12 +80193,10 @@ public static final int C10D_ENV_NOT_SET = -2;
     public HookOpName intern() { for (HookOpName e : values()) if (e.value == value) return e; return this; }
     @Override public String toString() { return intern().name(); }
 }
-// Targeting ../PreHookArgs.java
 
+// Arguments passed to a pre-hook, fired before an operation is issued.
 
-// Targeting ../PostHookArgs.java
-
-
+// Arguments passed to a post-hook, fired after an operation is issued.
 
 // Abort hook - called before aborting when a collective times out or fails.
 // This allows users to capture debug information before the abort.
@@ -80916,22 +80208,6 @@ public static final int C10D_ENV_NOT_SET = -2;
 // thread that terminates the process is not the thread that detects the
 // failure, so a hook that returned early on "already ran" would let the process
 // die mid-capture. The hook's own one-shot has to block, not skip.
-// Targeting ../CompletionHookArgs.java
-
-
-
-// Completion hook - called by a backend when it establishes that an operation
-// completed *successfully*. A backend already learns this to garbage collect
-// its work queue, so pushing it out saves every consumer from re-deriving the
-// same fact by polling Work::isCompleted() on everything it has issued.
-//
-// Failed and timed-out work deliberately fires nothing. Work::isCompleted() is
-// true for those too, and a consumer that took them for completed would erase
-// the one fact a post-mortem needs: that the collective never finished.
-//
-// Fires once per Work. May run on the backend's watchdog thread and with
-// backend locks held, so the hook must be short, must not take the GIL, and
-// must not call back into the backend.
 
  // namespace c10d
 
@@ -81244,10 +80520,6 @@ public static final int C10D_BACKEND_HAS_HOOKS = 1;
 // #include <functional>
 // #include <type_traits>
 
-// #if defined(C10_IOS) && defined(C10_MOBILE)
-// #include <sys/time.h> // for gettimeofday()
-// #endif
-
 // #if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
 // #define C10_RDTSC
 // #if defined(_MSC_VER)
@@ -81379,6 +80651,7 @@ public static final int C10D_BACKEND_HAS_HOOKS = 1;
 
 // #ifdef USE_C10D_GLOO
 
+// #include <atomic>
 // #include <condition_variable>
 // #include <deque>
 // #include <mutex>
@@ -81398,7 +80671,6 @@ public static final int C10D_BACKEND_HAS_HOOKS = 1;
 // #include <torch/csrc/distributed/c10d/Store.hpp>
 // #include <torch/csrc/distributed/c10d/Types.hpp>
 // #include <torch/csrc/distributed/c10d/Utils.hpp>
-// #include <torch/csrc/distributed/c10d/logger.hpp>
 
 // #include <ATen/ThreadLocalState.h>
 

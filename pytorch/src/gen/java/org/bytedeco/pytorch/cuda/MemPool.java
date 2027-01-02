@@ -72,6 +72,9 @@ public class MemPool extends Pointer {
   public native @ByVal LongPair id();
   public native int use_count();
   public native byte device();
+  // The caching allocator keeps a custom allocator only on the device of the
+  // pool. Returns this device, or nullopt if the pool has no custom allocator.
+  public native @ByVal ByteOptional allocator_device();
   public static native @ByVal LongPair graph_pool_handle(@Cast("bool") boolean is_user_created/*=true*/);
   public static native @ByVal LongPair graph_pool_handle();
 }

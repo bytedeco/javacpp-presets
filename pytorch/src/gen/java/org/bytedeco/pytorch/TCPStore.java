@@ -110,6 +110,7 @@ public class TCPStore extends Store {
   // Returns the port used by the TCPStore.
   public native @Cast("std::uint16_t") @NoException(true) short getPort();
 
+  // Always true; libuv is the only server backend.
   public native @Cast("bool") @NoException(true) boolean isLibUvBackend();
 
   // note(xilunwu): this function is only for internal testing

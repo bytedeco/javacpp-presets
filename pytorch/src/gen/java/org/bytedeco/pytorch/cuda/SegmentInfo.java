@@ -60,6 +60,16 @@ public class SegmentInfo extends Pointer {
   public native Pointer stream(); public native SegmentInfo stream(Pointer setter); // Records the address of the underlying stream
   public native @Cast("bool") boolean is_large(); public native SegmentInfo is_large(boolean setter);
   public native @Cast("bool") boolean is_expandable(); public native SegmentInfo is_expandable(boolean setter);
+  // Base and size of the whole expandable reservation this segment is a mapped
+  // run of, and the segment size it maps in (large_segment_size_mb, or 2 MB for
+  // the small pool), so a later process can recreate the same reservation
+  // whatever its own settings. 0 for non-expandable segments.
+  public native @Cast("size_t") long expandable_segment_base(); public native SegmentInfo expandable_segment_base(long setter);
+  public native @Cast("size_t") long expandable_reservation_size(); public native SegmentInfo expandable_reservation_size(long setter);
+  public native @Cast("size_t") long expandable_segment_size(); public native SegmentInfo expandable_segment_size(long setter);
+  // The Expandable_Segments_Handle_Type its handles were created shareable as
+  // (c10/cuda/CUDAAllocatorConfig.h), 0 when they are not shareable.
+  public native int expandable_segment_handle_type(); public native SegmentInfo expandable_segment_handle_type(int setter);
   public native @ByRef LongPair owner_private_pool_id(); public native SegmentInfo owner_private_pool_id(LongPair setter);
   public native @StdVector BlockInfo blocks(); public native SegmentInfo blocks(BlockInfo setter);
   public native @SharedPtr GatheredContext context_when_allocated(); public native SegmentInfo context_when_allocated(GatheredContext setter);

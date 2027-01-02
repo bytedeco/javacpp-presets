@@ -20,8 +20,6 @@ import static org.bytedeco.pytorch.global.torch.*;
 
 
 // Used in StorageImpl to store extra metadata.
-// Currently used only for storing a custom error message
-// used when throwing an exception when data_ptr is accessed.
 @Namespace("c10") @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
 public class StorageExtraMeta extends Pointer {
     static { Loader.load(); }
@@ -41,4 +39,8 @@ public class StorageExtraMeta extends Pointer {
     }
 
   public native @ByRef StringOptional custom_data_ptr_error_msg_(); public native StorageExtraMeta custom_data_ptr_error_msg_(StringOptional setter);
+  // Pointer extraction may materialize without ordering previous readers.
+  // Retain their allocation until completion or storage release. Lazy cloning
+  // falls back to an eager copy while this reference is present.
+  
 }

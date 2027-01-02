@@ -88,19 +88,11 @@ public class Stream extends Pointer {
    *  should use the provided APIs to get a stream.  In particular,
    *  we don't require backends to give any guarantees about non-zero
    *  StreamIds; they are welcome to allocate in whatever way they like. */
-  public Stream(Unsafe arg0, @ByVal Device device, @Cast("c10::StreamId") long id) { super((Pointer)null); allocate(arg0, device, id); }
-  private native void allocate(Unsafe arg0, @ByVal Device device, @Cast("c10::StreamId") long id);
-  public Stream(@Cast("c10::Stream::Unsafe") int arg0, @ByVal Device device, @Cast("c10::StreamId") long id) { super((Pointer)null); allocate(arg0, device, id); }
-  private native void allocate(@Cast("c10::Stream::Unsafe") int arg0, @ByVal Device device, @Cast("c10::StreamId") long id);
 
   /** Construct the default stream of a Device.  The default stream is
    *  NOT the same as the current stream; default stream is a fixed stream
    *  that never changes, whereas the current stream may be changed by
    *  StreamGuard. */
-  public Stream(Default arg0, @ByVal Device device) { super((Pointer)null); allocate(arg0, device); }
-  private native void allocate(Default arg0, @ByVal Device device);
-  public Stream(@Cast("c10::Stream::Default") int arg0, @ByVal Device device) { super((Pointer)null); allocate(arg0, device); }
-  private native void allocate(@Cast("c10::Stream::Default") int arg0, @ByVal Device device);
 
   public native @Cast("bool") @Name("operator ==") @NoException(true) boolean equals(@Const @ByRef Stream other);
   public native @Cast("bool") @Name("operator !=") @NoException(true) boolean notEquals(@Const @ByRef Stream other);

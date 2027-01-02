@@ -71,6 +71,8 @@ public class Scalar extends Pointer {
   private native void allocate(@ByVal Float8_e4m3fnuz vv);
   public Scalar(@ByVal Float8_e8m0fnu vv) { super((Pointer)null); allocate(vv); }
   private native void allocate(@ByVal Float8_e8m0fnu vv);
+  public Scalar(@ByVal Float8_e5m3fnu vv) { super((Pointer)null); allocate(vv); }
+  private native void allocate(@ByVal Float8_e5m3fnu vv);
 
   // Helper constructors to allow Scalar creation from long and long long types
   // As std::is_same_v<long, long long> is false(except Android), one needs to
@@ -105,11 +107,11 @@ public class Scalar extends Pointer {
 //     if (Tag::HAS_b == tag) {
 //       return c10::checked_convert<type, bool>(v.i, #type);
 //     } else if (Tag::HAS_i == tag) {
-//       return c10::checked_convert<type, int64_t>(v.i, #type);
+//       return c10::unsafe_wrapping_convert<type, int64_t>(v.i, #type);
 //     } else if (Tag::HAS_u == tag) {
 //       return c10::checked_convert<type, uint64_t>(v., #type);
 //     } else if (Tag::HAS_si == tag) {
-//       return c10::checked_convert<type, int64_t>(
+//       return c10::unsafe_wrapping_convert<type, int64_t>(
 //           toSymInt().guard_int(__FILE__, __LINE__), #type);
 //     } else if (Tag::HAS_sb == tag) {
 //       return c10::checked_convert<type, int64_t>(
@@ -140,6 +142,7 @@ public class Scalar extends Pointer {
   public native @ByVal Float8_e5m2fnuz toFloat8_e5m2fnuz();
   public native @ByVal Float8_e4m3fnuz toFloat8_e4m3fnuz();
   public native @ByVal Float8_e8m0fnu toFloat8_e8m0fnu();
+  public native @ByVal Float8_e5m3fnu toFloat8_e5m3fnu();
   public native @ByVal BFloat16Complex toBComplex32();
   public native @Cast("uint16_t") short toUInt16();
   public native @Cast("uint32_t") int toUInt32();

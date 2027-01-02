@@ -43,6 +43,14 @@ public class AOTIModelContainerRunner extends Pointer {
   public native @ByVal TensorVector boxed_run(
         @ByRef(true) TensorVector inputs);
 
+  // Runs the model as CUDA graphs; see
+  // AOTInductorModelContainerRunWithLazyCudaGraphs.
+  public native @ByVal TensorVector run_with_lazy_cuda_graphs(
+        @Const @ByRef TensorVector inputs,
+        Pointer stream_handle/*=nullptr*/);
+  public native @ByVal TensorVector run_with_lazy_cuda_graphs(
+        @Const @ByRef TensorVector inputs);
+
   public native @ByVal ExtraFilesMap getConstantNamesToOriginalFQNs();
   public native @ByVal StringIntMap getConstantNamesToDtypes();
 

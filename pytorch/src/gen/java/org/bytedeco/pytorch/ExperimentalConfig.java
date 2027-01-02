@@ -38,7 +38,6 @@ public class ExperimentalConfig extends Pointer {
         @Cast("bool") boolean verbose/*=false*/,
         @ByVal(nullValue = "std::vector<std::string>{}") StringVector performance_events,
         @Cast("bool") boolean enable_cuda_sync_events/*=false*/,
-        @Cast("bool") boolean adjust_profiler_step/*=false*/,
         @Cast("bool") boolean disable_external_correlation/*=false*/,
         @Cast("bool") boolean profile_all_threads/*=false*/,
         @Cast("bool") boolean capture_overload_names/*=false*/,
@@ -46,12 +45,11 @@ public class ExperimentalConfig extends Pointer {
         @Cast("bool") boolean expose_kineto_event_metadata/*=false*/,
         @StdString BytePointer custom_profiler_config/*=""*/,
         @Cast("bool") boolean adjust_timestamps/*=false*/,
-        @Cast("bool") boolean trace_only/*=false*/) { super((Pointer)null); allocate(verbose, performance_events, enable_cuda_sync_events, adjust_profiler_step, disable_external_correlation, profile_all_threads, capture_overload_names, record_python_gc_info, expose_kineto_event_metadata, custom_profiler_config, adjust_timestamps, trace_only); }
+        @Cast("bool") boolean trace_only/*=false*/) { super((Pointer)null); allocate(verbose, performance_events, enable_cuda_sync_events, disable_external_correlation, profile_all_threads, capture_overload_names, record_python_gc_info, expose_kineto_event_metadata, custom_profiler_config, adjust_timestamps, trace_only); }
   private native void allocate(
         @Cast("bool") boolean verbose/*=false*/,
         @ByVal(nullValue = "std::vector<std::string>{}") StringVector performance_events,
         @Cast("bool") boolean enable_cuda_sync_events/*=false*/,
-        @Cast("bool") boolean adjust_profiler_step/*=false*/,
         @Cast("bool") boolean disable_external_correlation/*=false*/,
         @Cast("bool") boolean profile_all_threads/*=false*/,
         @Cast("bool") boolean capture_overload_names/*=false*/,
@@ -66,7 +64,6 @@ public class ExperimentalConfig extends Pointer {
         @Cast("bool") boolean verbose/*=false*/,
         @ByVal(nullValue = "std::vector<std::string>{}") StringVector performance_events,
         @Cast("bool") boolean enable_cuda_sync_events/*=false*/,
-        @Cast("bool") boolean adjust_profiler_step/*=false*/,
         @Cast("bool") boolean disable_external_correlation/*=false*/,
         @Cast("bool") boolean profile_all_threads/*=false*/,
         @Cast("bool") boolean capture_overload_names/*=false*/,
@@ -74,12 +71,11 @@ public class ExperimentalConfig extends Pointer {
         @Cast("bool") boolean expose_kineto_event_metadata/*=false*/,
         @StdString String custom_profiler_config/*=""*/,
         @Cast("bool") boolean adjust_timestamps/*=false*/,
-        @Cast("bool") boolean trace_only/*=false*/) { super((Pointer)null); allocate(verbose, performance_events, enable_cuda_sync_events, adjust_profiler_step, disable_external_correlation, profile_all_threads, capture_overload_names, record_python_gc_info, expose_kineto_event_metadata, custom_profiler_config, adjust_timestamps, trace_only); }
+        @Cast("bool") boolean trace_only/*=false*/) { super((Pointer)null); allocate(verbose, performance_events, enable_cuda_sync_events, disable_external_correlation, profile_all_threads, capture_overload_names, record_python_gc_info, expose_kineto_event_metadata, custom_profiler_config, adjust_timestamps, trace_only); }
   private native void allocate(
         @Cast("bool") boolean verbose/*=false*/,
         @ByVal(nullValue = "std::vector<std::string>{}") StringVector performance_events,
         @Cast("bool") boolean enable_cuda_sync_events/*=false*/,
-        @Cast("bool") boolean adjust_profiler_step/*=false*/,
         @Cast("bool") boolean disable_external_correlation/*=false*/,
         @Cast("bool") boolean profile_all_threads/*=false*/,
         @Cast("bool") boolean capture_overload_names/*=false*/,
@@ -101,13 +97,6 @@ public class ExperimentalConfig extends Pointer {
    * This feature is new and currently disabled by default.
    */
   public native @Cast("bool") boolean enable_cuda_sync_events(); public native ExperimentalConfig enable_cuda_sync_events(boolean setter);
-  /*
-   * Deprecated no-op. Used to align ProfilerStep annotations with their parent
-   * Python event; removed because the alignment made downstream tools
-   * misreport step durations. Retained so the Python layer can detect it and
-   * warn, and so the constructor's argument order stays stable.
-   */
-  public native @Cast("bool") boolean adjust_profiler_step(); public native ExperimentalConfig adjust_profiler_step(boolean setter);
   /*
    * Controls whether or not external correlation is disabled. This is used to
    * lower the amount of events received by CUPTI as correlation events are

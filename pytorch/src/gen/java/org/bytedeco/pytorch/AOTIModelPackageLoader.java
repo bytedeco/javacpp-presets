@@ -77,6 +77,14 @@ public class AOTIModelPackageLoader extends Pointer {
   public native @ByVal TensorVector boxed_run(
         @ByRef(true) TensorVector inputs);
 
+  // Runs the model as CUDA graphs; see
+  // AOTInductorModelContainerRunWithLazyCudaGraphs.
+  public native @ByVal TensorVector run_with_lazy_cuda_graphs(
+        @Const @ByRef TensorVector inputs,
+        Pointer stream_handle/*=nullptr*/);
+  public native @ByVal TensorVector run_with_lazy_cuda_graphs(
+        @Const @ByRef TensorVector inputs);
+
   public native @ByVal StringVector get_call_spec();
   // When allow_h2d_copy is true, CPU tensors in constants_map are silently
   // copied to the model's device. allow_h2d_copy is incompatible with

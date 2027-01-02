@@ -188,6 +188,8 @@ public class PyInterpreterVTable extends Pointer {
   public native @ByVal SymInt sym_numel(@Const TensorImpl self);
   public native @ByVal SymIntArrayRef sym_strides(@Const TensorImpl self);
   public native @ByVal SymInt sym_storage_offset(@Const TensorImpl self);
+  // torch.fx.experimental._config.backed_size_oblivious
+  public native @Cast("bool") boolean backed_size_oblivious();
 
   public native void trace_gpu_event_creation(
         DeviceType device_type,

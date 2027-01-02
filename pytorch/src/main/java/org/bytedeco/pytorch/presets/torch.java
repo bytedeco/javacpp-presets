@@ -94,16 +94,16 @@ import org.bytedeco.openblas.presets.openblas;
         ),
         @Platform(
             value = {"linux", "macosx", "windows"},
-            includepath = {"/usr/local/cuda/include", "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/include/"},
+            includepath = {"/usr/local/cuda/include", "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/include/"},
             preloadpath = {
-                "/usr/local/cuda-13.4/lib64/",
-                "/usr/local/cuda-13.4/extras/CUPTI/lib64/",
+                "/usr/local/cuda-13.5/lib64/",
+                "/usr/local/cuda-13.5/extras/CUPTI/lib64/",
                 "/usr/local/cuda/lib64/",
                 "/usr/local/cuda/extras/CUPTI/lib64/",
                 "/usr/lib64/",
-                "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/lib/x64/",
-                "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/extras/CUPTI/lib64/",
-                "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4/extras/CUPTI/lib/x64/",
+                "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/lib/x64/",
+                "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/extras/CUPTI/lib64/",
+                "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/extras/CUPTI/lib/x64/",
                 "C:/Program Files/NVIDIA Corporation/NvToolsExt/bin/x64/",
             },
             extension = "-gpu"
@@ -201,7 +201,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
                     : lib.equals("curand") ? "@.10"
                     : lib.equals("cusparse") ? "@.12"
                     : lib.equals("cusolver") ? "@.12"
-                    : lib.equals("nvrtc-builtins") ? "@.13.4"
+                    : lib.equals("nvrtc-builtins") ? "@.13.5"
                     : "@.13";
             } else if (platform.startsWith("windows")) {
                 lib += lib.startsWith("cudnn") ? "64_9"
@@ -217,7 +217,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
                     : lib.equals("nvrtc") ? "64_130_0"
                     : lib.equals("nvrtc-builtins") ? "64_134"
                     : lib.equals("nvJitLink") ? "_130_0"
-                    : lib.equals("cupti") ? "64_2026.3.1"
+                    : lib.equals("cupti") ? "64_2026.4.1"
                     : "64_13";
             } else {
                 continue; // no CUDA
@@ -292,7 +292,8 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
         infoMap
             .put(new Info().enumerate().friendly())
             .put(new Info("auto", "c10::reverse_iterator", "ska::flat_hash_map", /*"std::atomic", */"std::conditional", "std::iterator_traits",
-                "std::initializer_list", "std::integral_constant", "std::mutex", "std::nullopt_t", "std::reverse_iterator" /*, "std::weak_ptr"*/).skip())
+                "std::initializer_list", "std::integral_constant", "std::mutex", "std::nullopt_t", "std::reverse_iterator" /*, "std::weak_ptr"*/,
+                "std::is_class_v").skip())
             .put(new Info("basic/containers").cppTypes("torch::optional"))
         ;
 
@@ -335,6 +336,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
                 "defined(USE_ROCM)", "USE_ROCM", "SYCL_LANGUAGE_VERSION",
                 "defined(CUDA_VERSION) && CUDA_VERSION >= 11000",
                 "defined ENABLE_RECORD_KERNEL_FUNCTION_DTYPE",
+                "defined(TORCH_LIBRARY_THREAD_UNSAFE_LAZY_INIT)",
                 "__OBJC__").define(false))
 
             .put(new Info("C10_DEFINE_DEPRECATED_USING").cppText("#define C10_DEFINE_DEPRECATED_USING(TypeName, TypeThingy)").cppTypes())
@@ -379,6 +381,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
             .put(new Info(
                 "std::size_t",
                 "c10::Dict<c10::IValue,c10::IValue>::size_type",
+                "c10::Dict<std::string,c10::IValue>::size_type",
                 "c10::Dict<std::string,c10::impl::GenericList>::size_type",
                 "c10::Dict<torch::Tensor,torch::Tensor>::size_type"
             ).cast().valueTypes("long").pointerTypes("SizeTPointer"))
@@ -403,6 +406,8 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
                           "decltype(::c10::impl::ScalarTypeToCPPType<::c10::ScalarType::Float8_e4m3fn>::t)").pointerTypes("Float8_e4m3fn"))
             .put(new Info("c10::impl::ScalarTypeToCPPTypeT<c10::ScalarType::Float8_e5m2fnuz>",
                           "decltype(::c10::impl::ScalarTypeToCPPType<::c10::ScalarType::Float8_e5m2fnuz>::t)").pointerTypes("Float8_e5m2fnuz"))
+            .put(new Info("c10::impl::ScalarTypeToCPPTypeT<c10::ScalarType::Float8_e5m3fnu>",
+                          "decltype(::c10::impl::ScalarTypeToCPPType<::c10::ScalarType::Float8_e5m3fnu>::t)").pointerTypes("Float8_e5m3fnu"))
             .put(new Info("c10::impl::ScalarTypeToCPPTypeT<c10::ScalarType::Float8_e4m3fnuz>",
                           "decltype(::c10::impl::ScalarTypeToCPPType<::c10::ScalarType::Float8_e4m3fnuz>::t)").pointerTypes("Float8_e4m3fnuz"))
             .put(new Info("c10::ClassType").purify().pointerTypes("ClassType")) // Issue #669
@@ -528,8 +533,8 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
             .put(new Info("std::optional<std::tuple<std::string,size_t,size_t> >").pointerTypes("T_StringSizeTSizeT_TOptional").define())
             .put(new Info("torch::optional<std::tuple<torch::Tensor,torch::Tensor> >").pointerTypes("T_TensorTensor_TOptional").define())
             .put(new Info("std::optional<std::tuple<c10::TypePtr,int32_t> >", "std::optional<std::pair<c10::TypePtr,int32_t> >").pointerTypes("T_TypePtrLong_TOptional").cast().define())
-            .put(new Info("std::optional<c10::string_view>", "std::optional<std::string_view>").pointerTypes("StringViewOptional").define())
-            .put(new Info("std::optional<std::vector<c10::string_view> >", "std::optional<std::vector<std::string_view> >").pointerTypes("StringViewVectorOptional").define())
+            .put(new Info("std::optional<std::string_view>").pointerTypes("StringViewOptional").define())
+            .put(new Info("std::optional<std::vector<std::string_view> >").pointerTypes("StringViewVectorOptional").define())
             .put(new Info("std::optional<std::pair<void*,void*> >", "std::optional<std::pair<torch::jit::BackendMetaPtr,torch::jit::BackendMetaPtr> >")/*.cast?*/.pointerTypes("PointerPairOptional").define())
             .put(new Info("std::optional<std::vector<c10::weak_intrusive_ptr<c10::StorageImpl> > >", "std::optional<std::vector<c10::ivalue::Future::WeakStorage> >").pointerTypes("WeakStorageVectorOptional").define())
             .put(new Info("std::optional<c10::impl::CppSignature>").pointerTypes("CppSignatureOptional").define())
@@ -541,6 +546,8 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
             .put(new Info("std::optional<std::weak_ptr<c10d::Logger> >").pointerTypes("LoggerOptional").define())
              //.put(new Info("std::optional<std::function<std::string()> >").pointerTypes("StringSupplierOptional").define()) // .get() of the optional would return a std::function
             .put(new Info("std::optional<std::shared_ptr<c10::SafePyObjectT<c10::impl::TorchDispatchModeKey> > >", "std::optional<std::shared_ptr<c10::impl::PyObject_TorchDispatchMode> >").pointerTypes("PyObject_TorchDispatchModeOptional").define())
+            .put(new Info("std::optional<c10::Dict<std::string,c10::IValue> >").pointerTypes("OptionalCollectiveConfig").define())
+            .put(new Info("const std::optional<c10::DataPtr>", "std::optional<c10::DataPtr>").pointerTypes("DataPtrOptional").define())
         ;
 
 
@@ -705,7 +712,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
             .put(new Info("std::vector<double>").cast().pointerTypes("DoubleVector").define())
             .put(new Info("std::vector<size_t>").cast().pointerTypes("SizeTVector").define())
             .put(new Info("std::vector<std::string>").pointerTypes("StringVector").define())
-            .put(new Info("std::vector<c10::string_view>", "std::vector<std::string_view>").pointerTypes("StringViewVector").define())
+            .put(new Info("std::vector<std::string_view>").pointerTypes("StringViewVector").define())
             .put(new Info("std::vector<std::pair<int,int> >").pointerTypes("IntPairVector").define())
             .put(new Info("std::vector<std::pair<std::string,int64_t> >").pointerTypes("StringLongVector").define())
             .put(new Info("const std::vector<c10::Device>", "std::vector<c10::Device>").pointerTypes("DeviceVector").define())
@@ -1083,6 +1090,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
         //// c10 Dict
         for (String[] d : new String[][] {
             { "c10::IValue", "c10::IValue", "Generic" },
+            { "std::string", "c10::IValue", "CollectiveConfig" },
             { "std::string", "c10::impl::GenericList", "StringGenericList" },
             { "torch::Tensor", "torch::Tensor", "TensorTensor" }
         }) {
@@ -1201,7 +1209,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
 
 
         //// Classes that Parser cannot detect as virtual
-        infoMap.put(new Info("c10::SharedType", "c10::StrongTypePtr",
+        infoMap.put(new Info("c10::AllocationStreamInfo", "c10::Stream", "c10::SharedType", "c10::StrongTypePtr",
             "c10::WeakTypePtr", "torch::autograd::CppFunctionPreHook", "torch::autograd::DifferentiableViewMeta",
             "torch::autograd::TraceableFunction", "torch::jit::Instruction", "torch::jit::Method", "torch::jit::ModuleInstanceInfo",
             "torch::jit::Object::Property", "torch::jit::OperatorSet", "torch::jit::SourceRangePickler", "torch::jit::Unpickler",
@@ -1214,7 +1222,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
                 "c10::detail::MultiDispatchKeySet", "c10::ExclusivelyOwnedTraits", "c10::FunctionSchema::dump",
                 "c10::domain_prefix", "c10::C10FlagsRegistry", "c10::enforce_detail::EnforceFailMessage", "c10::impl::build_feature_required_feature_not_available",
                 "c10::detail::getMaybeFakeTypePtr_", "c10::complex_literals::operator \"\"_if", "c10::complex_literals::operator \"\"_id",
-                "c10::impl::ScalarTypeToCPPTypeT<c10::ScalarType::ComplexHalf>",
+                "c10::impl::ScalarTypeToCPPTypeT<c10::ScalarType::ComplexHalf>", "c10::BackendMeta::clone_for_fake", "c10::StorageExtraMeta::cow_retired_data",
                 "decltype(::c10::impl::ScalarTypeToCPPType<::c10::ScalarType::ComplexHalf>::t)", "c10::BoxedKernel", "c10::ExtraMeta", "c10::remove_symint",
                 "c10::InefficientStdFunctionContext", "c10::DataPtr::move_context", "c10::detail::UniqueVoidPtr::move_context", "QuantizerPtr", "c10::IValue::toModule", "c10::toBackendComponent",
                 "std::optional<THPObjectPtr>", "c10::asIntArrayRefSlow", "c10::standardizeVectorForUnion",
@@ -2410,6 +2418,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
             {"at::Float8_e4m3fn", "Float8_e4m3fn"},
             {"at::Float8_e5m2", "Float8_e5m2"},
             {"at::Float8_e5m2fnuz", "Float8_e5m2fnuz"},
+            {"at::Float8_e5m3fnu", "Float8_e5m3fnu"},
             {"at::Float8_e4m3fnuz", "Float8_e4m3fnuz"}
         }) {
             infoMap.put(new Info(template("c10::fetch_and_cast", t[0])).javaNames("fetch_and_cast_to_" + t[1]))
@@ -2417,9 +2426,9 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
         }
 
 
-        //// c10::string_view
-        infoMap.put(new Info("c10::basic_string_view<char>", "c10::string_view").annotations("@StringView").valueTypes("BytePointer", "String"));
-        infoMap.put(new Info("std::string_view").annotations("@StringView").valueTypes("@Cast(\"const char*\") BytePointer", "String").pointerTypes("@Cast({\"const char*\", \"c10::string_view*\"}) BytePointer"));
+        //// std:::string_view
+        infoMap.put(new Info("std::basic_string_view<char>").annotations("@StringView").valueTypes("BytePointer", "String"));
+        infoMap.put(new Info("std::string_view").annotations("@StringView").valueTypes("@Cast(\"const char*\") BytePointer", "String").pointerTypes("@Cast({\"const char*\", \"std::string_view*\"}) BytePointer"));
 
         // Registries.
         // Skipped them for now. Much burden with variadic args and creator function pointers.
@@ -2737,8 +2746,8 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
             "c10::operator <<(std::ostream&, c10::SourceLocation&)",
             "c10d::checkForNan", // Not exported
             "c10d::Logger::operator <<(std::ostream&, const c10d::Logger&)", // No definition
-            "c10d::ProcessGroup::registerPreHook",
-            "c10d::ProcessGroup::registerPostHook",
+            "c10d::ProcessGroup::registerPreHook", "c10d::PreHookArgs",
+            "c10d::ProcessGroup::registerPostHook", "c10d::PostHookArgs",
             "c10d::ProcessGroupGloo::createProcessGroupGloo", // No definition
             "c10::TensorImpl::set_allow_tensor_metadata_change",
             "caffe2::serialize::detail::getOffset",
@@ -3040,6 +3049,7 @@ public class torch implements LoadEnabled, InfoMapper, BuildEnabled {
                                  cppHeaderOnlyName + "(" + elementTypes[0] + "&)",
                                  cppHeaderOnlyName + "::operator ==",
                                  cppHeaderOnlyName + "::operator !=",
+                                 cppHeaderOnlyName + "::operator <<",
                                  cppHeaderOnlyName + "::allMatch",
                                  cppHeaderOnlyName + "::equals").skip());
 

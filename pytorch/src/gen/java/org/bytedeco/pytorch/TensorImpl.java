@@ -464,6 +464,17 @@ public class TensorImpl extends Pointer {
   public native void set_wrapped_number(@Cast("bool") boolean value);
 
   /**
+   * The SymInt, SymFloat or SymBool node a wrapped number stands for, or null.
+   * The wrapped number's value is a placeholder; Python also keeps the
+   * symbolic number as the {@code _wrapped_number} attribute.
+   */
+  public native SymNode symbolic_wrapped_number();
+
+  public native @Cast("bool") boolean is_symbolic_wrapped_number();
+
+  public native void set_symbolic_wrapped_number(@IntrusivePtr("c10::SymNodeImpl") @Cast({"", "c10::intrusive_ptr<c10::SymNodeImpl>&"}) SymNode node);
+
+  /**
    * Returns true if Tensor supports as_strided and as_strided_backward.
    * This is used in autograd to perform inplace update on view Tensors.
    * See Note [View + Inplace update for base tensor] and
@@ -519,13 +530,8 @@ public class TensorImpl extends Pointer {
    * to DispatchKeySet
    */
 
-  // this is the fast path: caller guarantees fake_device already has a valid
-  // index
+  // Caller guarantees fake_device is normalized.
   public native void set_fake_device(@ByVal Device fake_device);
-
-  // Normalizes the device index then calls set_fake_device.
-  // use when the device might lack an index ("cuda" vs "cuda:0").
-  public native void set_and_normalize_fake_device(@ByVal Device fake_device);
 
   // the fake device recorded for this tensor, or nullopt if none
   public native @ByVal DeviceOptional fake_device();
@@ -533,6 +539,59 @@ public class TensorImpl extends Pointer {
   public native void set_fake_tensor_mode(@SharedPtr FakeTensorMode mode);
 
   public native @SharedPtr FakeTensorMode fake_tensor_mode();
+
+  // The recorded dispatch keys of the real tensor this fake stands for.
+  public native void set_fake_dispatch_keys(@Optional DispatchKeySet keys);
+
+  public native @Optional DispatchKeySet fake_dispatch_keys();
+
+  // The real tensor this fake shadows under propagate_real_tensors, or nullptr.
+  public native void set_real_tensor(@IntrusivePtr("c10::TensorImpl") @Cast({"", "c10::intrusive_ptr<c10::TensorImpl>&"}) TensorImpl real);
+
+  public native @IntrusivePtr("c10::TensorImpl") @Cast({"", "c10::intrusive_ptr<c10::TensorImpl>&"}) TensorImpl real_tensor();
+
+  // Records memo as this fake's SymInt memo `name`, set in fake mode epoch
+  // `epoch`. Like fake_sym_memo, safe to call concurrently.
+  public native void set_fake_sym_memo(
+        @StdString BytePointer name,
+        @ByVal SymInt memo,
+        @Cast("uint64_t") long epoch);
+  public native void set_fake_sym_memo(
+        @StdString String name,
+        @ByVal SymInt memo,
+        @Cast("uint64_t") long epoch);
+
+  // The memo named `name`, or nullopt if there is none or it is stale: the
+  // tensor was mutated since, or it was set in an epoch other than `epoch`.
+  // A stale memo is dropped.
+  public native @ByVal SymIntOptional fake_sym_memo(
+        @StdString BytePointer name,
+        @Cast("uint64_t") long epoch);
+  public native @ByVal SymIntOptional fake_sym_memo(
+        @StdString String name,
+        @Cast("uint64_t") long epoch);
+
+  // Records memo as this fake's item memo, set in fake mode epoch `epoch`, or
+  // kept across epochs if `epoch` is nullopt. The caller decides which memos
+  // are kept (a backed SymFloat, see SymNumberMemoDescriptor); this does not
+  // check. Like set_fake_sym_memo, safe to call concurrently. memo must not be
+  // or refer to a Tensor (see SafePyObject): the GC does not traverse
+  // ExtraMeta, so such a reference cycle would leak.
+  public native void set_fake_item_memo(
+        @SharedPtr("c10::SafePyObject") @ByVal SafePyObject memo,
+        @Cast("uint64_t*") @Optional LongPointer epoch);
+  public native void set_fake_item_memo(
+        @SharedPtr("c10::SafePyObject") @ByVal SafePyObject memo,
+        @Cast("uint64_t*") @Optional LongBuffer epoch);
+  public native void set_fake_item_memo(
+        @SharedPtr("c10::SafePyObject") @ByVal SafePyObject memo,
+        @Cast("uint64_t*") @Optional long[] epoch);
+
+  // The item memo, or nullptr if there is none or it is stale: the tensor was
+  // mutated since (not checked for inference tensors, which track no version),
+  // or it was set in an epoch other than `epoch` (a memo kept across epochs is
+  // only dropped on mutation). A stale memo is dropped.
+  public native @SharedPtr("c10::SafePyObject") @ByVal SafePyObject fake_item_memo(@Cast("uint64_t") long epoch);
 
   // the ExtraMeta backing this tensor, or nullptr if none; does not allocate.
   // Used as the identity key for FakeTensorMode constant tracking.

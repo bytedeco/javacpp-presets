@@ -27,6 +27,7 @@ public class MemoryReportingInfoBase extends DebugInfoBase {
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
     public MemoryReportingInfoBase(Pointer p) { super(p); }
 
+
   /**
    * alloc_size corresponds to the size of the ptr.
    *

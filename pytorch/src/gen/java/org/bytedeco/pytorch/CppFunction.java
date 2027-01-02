@@ -40,7 +40,6 @@ public class CppFunction extends Pointer {
   /** This overload accepts lambdas, e.g., {@code CppFunction([](const Tensor& self) {
    *  ... })} */
 
-// #if defined C10_MOBILE
   /** This overload accepts function pointers, e.g., {@code CppFunction(&add_impl,
    *  NoInferSchemaTag())} */
 
@@ -49,7 +48,6 @@ public class CppFunction extends Pointer {
 
   /** This overload accepts lambdas, e.g., {@code CppFunction([](const Tensor& self) {
    *  ... }. NoInferSchemaTag())} */
-// #endif
 
   
   

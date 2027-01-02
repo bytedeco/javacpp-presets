@@ -18,13 +18,13 @@ import static org.bytedeco.javacpp.global.chrono.*;
 
 import static org.bytedeco.pytorch.global.torch.*;
 
-@Name("std::vector<c10::string_view>") @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
+@Name("std::vector<std::string_view>") @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
 public class StringViewVector extends Pointer {
     static { Loader.load(); }
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
     public StringViewVector(Pointer p) { super(p); }
-    public StringViewVector(BytePointer value) { this(1); put(0, value); }
-    public StringViewVector(BytePointer ... array) { this(array.length); put(array); }
+    public StringViewVector(@Cast("const char*") BytePointer value) { this(1); put(0, value); }
+    public StringViewVector(@Cast("const char*") BytePointer ... array) { this(array.length); put(array); }
     public StringViewVector(String value) { this(1); put(0, value); }
     public StringViewVector(String ... array) { this(array.length); put(array); }
     public StringViewVector()       { allocate();  }
@@ -40,11 +40,11 @@ public class StringViewVector extends Pointer {
 
     public BytePointer front() { return get(0); }
     public BytePointer back() { return get(size() - 1); }
-    @Index(function = "at") public native @StringView BytePointer get(@Cast("size_t") long i);
+    @Index(function = "at") public native @StringView @Cast("const char*") BytePointer get(@Cast("size_t") long i);
     public native StringViewVector put(@Cast("size_t") long i, BytePointer value);
     @ValueSetter @Index(function = "at") public native StringViewVector put(@Cast("size_t") long i, @StringView String value);
 
-    public native @ByVal Iterator insert(@ByVal Iterator pos, @StringView BytePointer value);
+    public native @ByVal Iterator insert(@ByVal Iterator pos, @StringView @Cast("const char*") BytePointer value);
     public native @ByVal Iterator erase(@ByVal Iterator pos);
     public native @ByVal Iterator begin();
     public native @ByVal Iterator end();
@@ -54,7 +54,7 @@ public class StringViewVector extends Pointer {
 
         public native @Name("operator ++") @ByRef Iterator increment();
         public native @Name("operator ==") boolean equals(@ByRef Iterator it);
-        public native @Name("operator *") @StringView BytePointer get();
+        public native @Name("operator *") @StringView @Cast("const char*") BytePointer get();
     }
 
     public BytePointer[] get() {

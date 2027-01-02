@@ -24,7 +24,6 @@ public class StringGenericListDictIterator extends Pointer {
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
     public StringGenericListDictIterator(Pointer p) { super(p); }
 
-   // C++17 friendly std::iterator implementation
   public native @ByRef @Name("operator =") StringGenericListDictIterator put(@Const @ByRef StringGenericListDictIterator rhs);
 
   public native @ByRef @Name("operator ++") StringGenericListDictIterator increment();

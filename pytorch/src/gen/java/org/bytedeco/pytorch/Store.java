@@ -52,13 +52,13 @@ public class Store extends CustomClassHolder {
         @StdString String newValue);
 
   public native @ByVal @Cast("std::vector<uint8_t>*") ByteVector compareSet(
-        @StdString BytePointer key,
-        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector currentValue,
-        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector newValue);
+        @StdString BytePointer arg0,
+        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector arg1,
+        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector arg2);
   public native @ByVal @Cast("std::vector<uint8_t>*") ByteVector compareSet(
-        @StdString String key,
-        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector currentValue,
-        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector newValue);
+        @StdString String arg0,
+        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector arg1,
+        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector arg2);
 
   public native @StdString BytePointer get_to_str(@StdString BytePointer key);
   public native @StdString String get_to_str(@StdString String key);
@@ -107,17 +107,21 @@ public class Store extends CustomClassHolder {
   public native @Cast("bool") boolean hasExtendedApi();
 
   public native void queuePush(
-        @StdString BytePointer key,
-        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector value);
+        @StdString BytePointer arg0,
+        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector arg1);
   public native void queuePush(
-        @StdString String key,
-        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector value);
+        @StdString String arg0,
+        @Cast("const std::vector<uint8_t>*") @ByRef ByteVector arg1);
 
-  public native @ByVal @Cast("std::vector<uint8_t>*") ByteVector queuePop(@StdString BytePointer key, @Cast("bool") boolean block);
-  public native @ByVal @Cast("std::vector<uint8_t>*") ByteVector queuePop(@StdString String key, @Cast("bool") boolean block);
+  public native @ByVal @Cast("std::vector<uint8_t>*") ByteVector queuePop(
+        @StdString BytePointer arg0,
+        @Cast("bool") boolean arg1);
+  public native @ByVal @Cast("std::vector<uint8_t>*") ByteVector queuePop(
+        @StdString String arg0,
+        @Cast("bool") boolean arg1);
 
-  public native @Cast("int64_t") long queueLen(@StdString BytePointer key);
-  public native @Cast("int64_t") long queueLen(@StdString String key);
+  public native @Cast("int64_t") long queueLen(@StdString BytePointer arg0);
+  public native @Cast("int64_t") long queueLen(@StdString String arg0);
 
   public native @ByVal StringVector listKeys();
 

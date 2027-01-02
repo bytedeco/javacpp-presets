@@ -149,5 +149,9 @@ private native void allocate();
    *  precisely scoped and being non-templates after class instantiation. */
   
   
+  /** \}
+   *  \name Stream operator
+   *  \{ */
+  
   /** \} */
 }

@@ -21,7 +21,7 @@ import static org.bytedeco.pytorch.global.torch.*;
 
 // Structure used to pack all the thread local boolean
 // flags used by autograd
-@Namespace("c10") @NoOffset @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
+@Namespace("c10") @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
 public class AutogradState extends Pointer {
     static { Loader.load(); }
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
@@ -53,8 +53,6 @@ public class AutogradState extends Pointer {
 
   public native void set_grad_layout_enforcement_enabled(@Cast("bool") boolean enabled);
 
-  public native void set_graph_exec_group(@Optional SafePyObject group);
-
   public native @Cast("bool") boolean get_grad_mode();
 
   public native @Cast("bool") boolean get_fw_grad_mode();
@@ -66,6 +64,4 @@ public class AutogradState extends Pointer {
   public native @Cast("bool") boolean get_view_replay_enabled();
 
   public native @Cast("bool") boolean get_grad_layout_enforcement_enabled();
-
-  public native @Optional SafePyObject get_graph_exec_group();
 }

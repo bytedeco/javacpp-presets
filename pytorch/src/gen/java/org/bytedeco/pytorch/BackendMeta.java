@@ -38,4 +38,8 @@ public class BackendMeta extends Pointer {
 
   public native @IntrusivePtr("c10::BackendMeta") @Cast({"", "c10::intrusive_ptr<c10::BackendMeta>&"}) BackendMeta clone(
         @IntrusivePtr("c10::BackendMeta") @Cast({"", "c10::intrusive_ptr<c10::BackendMeta>&"}) BackendMeta ptr);
+  // Clone this metadata for a FakeTensor. Defaults to nullptr (dropped) so
+  // existing backends are unaffected; a backend opts in by overriding this and
+  // should strip data that is only valid on a real tensor.
+  
 }

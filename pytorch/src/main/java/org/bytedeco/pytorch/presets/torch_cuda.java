@@ -99,6 +99,7 @@ public class torch_cuda implements LoadEnabled, InfoMapper {
                 "at::cuda::EventPool",
                 "at::cuda::WorkspaceMapWithMutex",
                 "at::CUDAGeneratorImpl",
+                "torch::inductor::AOTIModelContainerRunnerCuda::run_with_lazy_cuda_graphs_impl",
                 "torch::inductor::AOTIModelContainerRunnerCuda::run_impl"
             ).skip())
 

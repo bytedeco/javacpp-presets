@@ -18,12 +18,12 @@ import static org.bytedeco.javacpp.global.chrono.*;
 
 import static org.bytedeco.pytorch.global.torch.*;
 
-@NoOffset @Name("std::optional<c10::string_view>") @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
+@NoOffset @Name("std::optional<std::string_view>") @Properties(inherit = org.bytedeco.pytorch.presets.torch.class)
 public class StringViewOptional extends Pointer {
     static { Loader.load(); }
     /** Pointer cast constructor. Invokes {@link Pointer#Pointer(Pointer)}. */
     public StringViewOptional(Pointer p) { super(p); }
-    public StringViewOptional(BytePointer value) { this(); put(value); }
+    public StringViewOptional(@Cast("const char*") BytePointer value) { this(); put(value); }
     public StringViewOptional(String value) { this(); put(value); }
     public StringViewOptional()       { allocate();  }
     private native void allocate();
@@ -31,8 +31,8 @@ public class StringViewOptional extends Pointer {
 
     public native boolean has_value();
     public native void reset();
-    public native @Name("value") @StringView BytePointer get();
-    @ValueSetter public native StringViewOptional put(@StringView BytePointer value);
+    public native @Name("value") @StringView @Cast("const char*") BytePointer get();
+    @ValueSetter public native StringViewOptional put(@StringView @Cast("const char*") BytePointer value);
     @ValueSetter public native StringViewOptional put(@StringView String value);
 }
 

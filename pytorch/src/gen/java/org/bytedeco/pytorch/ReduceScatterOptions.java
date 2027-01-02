@@ -40,4 +40,5 @@ public class ReduceScatterOptions extends Pointer {
   public native @ByRef @NoOffset ReduceOp reduceOp(); public native ReduceScatterOptions reduceOp(ReduceOp setter);
   public native @ByRef @NoOffset Milliseconds timeout(); public native ReduceScatterOptions timeout(Milliseconds setter);
   public native @Cast("bool") @NoOffset boolean asyncOp(); public native ReduceScatterOptions asyncOp(boolean setter);
+  public native @ByRef OptionalCollectiveConfig config(); public native ReduceScatterOptions config(OptionalCollectiveConfig setter);
 }

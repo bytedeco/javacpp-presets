@@ -63,8 +63,8 @@ public class DebugInfoKind extends Pointer {
   // If called with a null value in a constexpr context, will trigger a compile
   // time error. If called with a null value in a non-constexpr context, will
   // trigger a runtime exception.
-  public DebugInfoKind(@StringView @Cast({"const char*", "c10::string_view*"}) BytePointer value) { super((Pointer)null); allocate(value); }
-  private native void allocate(@StringView @Cast({"const char*", "c10::string_view*"}) BytePointer value);
+  public DebugInfoKind(@StringView @Cast({"const char*", "std::string_view*"}) BytePointer value) { super((Pointer)null); allocate(value); }
+  private native void allocate(@StringView @Cast({"const char*", "std::string_view*"}) BytePointer value);
 
   // Predefined DebugInfoKinds for common use cases.
   @MemberGetter public static native @Const @ByRef DebugInfoKind PRODUCER_INFO();

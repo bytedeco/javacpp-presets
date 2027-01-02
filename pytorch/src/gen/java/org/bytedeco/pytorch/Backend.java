@@ -88,6 +88,15 @@ public class Backend extends CustomClassHolder {
     // not initialized until reconfigure() is called. Backends that support
     // fault tolerance honor this; others ignore it.
     public native @Cast("bool") boolean enable_reconfigure(); public native Options enable_reconfigure(boolean setter);
+
+    // Holds the Python object of a Python subclass of Backend.Options while
+    // C++ references it, so its Python attributes survive; see
+    // PyBackendOptions.
+    public native @Cast("c10::impl::PyObjectSlot*") Pointer pyobj_slot();
+
+    public native @NoException(true) void incref_pyobject();
+    public native @NoException(true) void decref_pyobject();
+    public native @Cast("bool") @NoException(true) boolean try_incref_pyobject();
   }
 
   public native int getRank();
@@ -181,23 +190,6 @@ public class Backend extends CustomClassHolder {
   public native void registerAbortHook(@Cast("int64_t") long arg0, @ByVal @Cast("c10d::AbortHook*") Func arg1);
 
   public native void unregisterAbortHook(@Cast("int64_t") long arg0);
-
-  // Completion Hook API
-  //
-  // Completion hooks are invoked when the backend establishes that an operation
-  // has completed, which a backend with a watchdog already does to garbage
-  // collect its work queue. Same hook_id keying and same capability query as
-  // the abort hooks above; see Hooks.hpp for what is reported and the threading
-  // contract. A backend without them leaves its consumers to poll, so
-  // supportsCompletionHooks is what lets a caller choose a fallback rather than
-  // catch a throw.
-  public native @Cast("bool") boolean supportsCompletionHooks();
-
-  public native void registerCompletionHook(
-        @Cast("int64_t") long arg0,
-        @ByVal CompletionHook arg1);
-
-  public native void unregisterCompletionHook(@Cast("int64_t") long arg0);
 
   public native void startCoalescing();
 
@@ -470,6 +462,13 @@ public class Backend extends CustomClassHolder {
   public native void waitForPendingWorks();
 
   public native void enableCollectivesTiming();
+
+  // Whether Works constructed after this returns report getDuration() once
+  // complete without throwing. Called on the issuing thread for every op
+  // FlightRecorderHook records, so it must be cheap and safe against a
+  // concurrent enableCollectivesTiming(). When true the hook holds each Work
+  // until its result to read duration_ms.
+  public native @Cast("bool") boolean collectivesTimingEnabled();
 
   // The caller namespaces each child's rendezvous keys, but the Store may use
   // the parent's live connection. Implementations that block while holding or

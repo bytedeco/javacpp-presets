@@ -80,5 +80,12 @@ public class Allocator extends Pointer {
   //
   // Requires: src and dest were allocated by this allocator
   // Requires: src and dest both have length >= count
+  // CUDA implementations enqueue the copy on the current stream, including
+  // during capture. The caller is responsible for both allocations' lifetimes.
   public native void copy_data(Pointer dest, @Const Pointer src, @Cast("std::size_t") long count);
+
+  // The allocation's reuse stream and capture of origin (zero for eager).
+  // Unknown backends cannot safely defer CUDA copies using stream ordering.
+  public native @Optional AllocationStreamInfo allocation_stream_info(
+        @Const Pointer arg0);
 }

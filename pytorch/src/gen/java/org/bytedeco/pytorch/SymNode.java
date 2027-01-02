@@ -100,8 +100,6 @@ public class SymNode extends Pointer {
   public native @Cast("bool") boolean guard_bool(String arg0, @Cast("int64_t") long arg1);
   public native double guard_float(@Cast("const char*") BytePointer arg0, @Cast("int64_t") long arg1);
   public native double guard_float(String arg0, @Cast("int64_t") long arg1);
-  public native @Cast("bool") boolean guard_size_oblivious(@Cast("const char*") BytePointer file, @Cast("int64_t") long line);
-  public native @Cast("bool") boolean guard_size_oblivious(String file, @Cast("int64_t") long line);
   public native @Cast("bool") boolean guard_or_false(@Cast("const char*") BytePointer file, @Cast("int64_t") long line);
   public native @Cast("bool") boolean guard_or_false(String file, @Cast("int64_t") long line);
   public native @Cast("bool") boolean statically_known_true(@Cast("const char*") BytePointer file, @Cast("int64_t") long line);
@@ -113,6 +111,8 @@ public class SymNode extends Pointer {
   public native @Cast("int64_t") long int_();
   public native @Cast("bool") boolean bool_();
   public native @Cast("bool") boolean has_hint();
+  // The hint used for guarding decisions, if the node has one.
+  public native @ByVal LongOptional guarding_hint();
   public native @StdString BytePointer str();
   public native @StdString BytePointer _graph_repr();
   public native @ByVal LongOptional nested_int();

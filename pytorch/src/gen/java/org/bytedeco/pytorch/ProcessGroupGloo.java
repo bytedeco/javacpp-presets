@@ -62,8 +62,13 @@ public class ProcessGroupGloo extends Backend {
     public native @ByVal TensorVector result();
 
     public native @IntrusivePtr("c10::ivalue::Future") @Cast({"", "c10::intrusive_ptr<c10::ivalue::Future>&"}) Future getFuture();
+    // Completes when the gloo op finishes on the host. For CUDA tensors
+    // device-side work may still be queued.
+    public native @IntrusivePtr("c10::ivalue::Future") @Cast({"", "c10::intrusive_ptr<c10::ivalue::Future>&"}) Future getFutureResult();
+    public native @Cast("bool") boolean hasFutureResult();
     public native @Cast("uint64_t") long getSequencenumber();
     public native @ByVal Milliseconds getTimeout();
+    // These three are not read in-tree; kept for out-of-tree subclasses.
     public native @Const @ByVal TensorVector getInputTensors();
     public native @Const @ByVal TensorVector getOutputTensors();
     public native @StdString BytePointer getProfilerTitle();
@@ -143,6 +148,11 @@ public class ProcessGroupGloo extends Backend {
     public native void abort();
 
     public native @Cast("uint64_t") long getSequencenumber();
+
+    // Completes on the first wait() that finishes the op; stays pending if the
+    // work is never waited on or wait() is interrupted by abort().
+    public native @IntrusivePtr("c10::ivalue::Future") @Cast({"", "c10::intrusive_ptr<c10::ivalue::Future>&"}) Future getFutureResult();
+    public native @Cast("bool") boolean hasFutureResult();
   }
 
   @NoOffset public static class RecvWork extends Work {
@@ -203,6 +213,11 @@ public class ProcessGroupGloo extends Backend {
     public native void abort();
 
     public native @Cast("uint64_t") long getSequencenumber();
+
+    // Completes on the first wait() that finishes the op; stays pending if the
+    // work is never waited on or wait() is interrupted by abort().
+    public native @IntrusivePtr("c10::ivalue::Future") @Cast({"", "c10::intrusive_ptr<c10::ivalue::Future>&"}) Future getFutureResult();
+    public native @Cast("bool") boolean hasFutureResult();
   }
 
   @NoOffset public static class Options extends Backend.Options {

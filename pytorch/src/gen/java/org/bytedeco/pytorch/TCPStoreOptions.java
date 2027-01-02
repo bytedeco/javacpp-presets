@@ -55,6 +55,22 @@ public class TCPStoreOptions extends Pointer {
   // port assignment races in certain scenarios.
   public native @ByRef IntOptional masterListenFd(); public native TCPStoreOptions masterListenFd(IntOptional setter);
 
-  // A boolean value indicating whether to use the experimental libUV backend.
+  // Deprecated since 2.16 and ignored; libuv is the only server backend.
+  // Setting it to false warns.
   public native @Cast("bool") boolean useLibUV(); public native TCPStoreOptions useLibUV(boolean setter);
+
+  // TLS with mutual certificate authentication: PEM certificate (chain),
+  // private key and CA bundle, all three required. Alternatively, TLS 1.3 with
+  // a pre-shared key value of 32 to 256 random bytes, which cannot
+  // be combined with the certificate options. If no tls* option is set, the
+  // matching TORCH_TCPSTORE_TLS_{CERT,KEY,CA,PSK,PSK_FILE} environment
+  // variables are used instead. All empty/unset settings disable TLS; otherwise
+  // empty values are rejected. TORCH_TCPSTORE_TLS_REQUIRE=1 forbids disabled
+  // TLS. NUL bytes are rejected. Never log the PSK value.
+  public native @ByRef StringOptional tlsCert(); public native TCPStoreOptions tlsCert(StringOptional setter);
+  public native @ByRef StringOptional tlsKey(); public native TCPStoreOptions tlsKey(StringOptional setter);
+  public native @ByRef StringOptional tlsCa(); public native TCPStoreOptions tlsCa(StringOptional setter);
+  public native @ByRef StringOptional tlsPsk(); public native TCPStoreOptions tlsPsk(StringOptional setter);
+  // Owner-only regular file containing the raw PSK; exclusive with tlsPsk.
+  public native @ByRef StringOptional tlsPskFile(); public native TCPStoreOptions tlsPskFile(StringOptional setter);
 }

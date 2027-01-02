@@ -4,6 +4,7 @@ package org.bytedeco.pytorch.nccl;
 
 import org.bytedeco.pytorch.Allocator;
 import org.bytedeco.pytorch.Backend;
+import org.bytedeco.pytorch.nccl.ReduceOp;
 import java.nio.*;
 import org.bytedeco.javacpp.*;
 import org.bytedeco.javacpp.annotation.*;
@@ -34,7 +35,6 @@ import static org.bytedeco.pytorch.global.torch_cuda.*;
 
 import static org.bytedeco.pytorch.global.torch_nccl.*;
 
-// #endif
 
 // A shelf for stashing tensors between op call and `work.wait()`.
 // Used in case of async ops.

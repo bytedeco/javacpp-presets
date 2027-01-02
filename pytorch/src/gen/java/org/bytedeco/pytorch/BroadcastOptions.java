@@ -41,4 +41,5 @@ public class BroadcastOptions extends Pointer {
   public native @Cast("int64_t") long rootTensor(); public native BroadcastOptions rootTensor(long setter);
   public native @ByRef Milliseconds timeout(); public native BroadcastOptions timeout(Milliseconds setter);
   public native @Cast("bool") boolean asyncOp(); public native BroadcastOptions asyncOp(boolean setter);
+  public native @ByRef OptionalCollectiveConfig config(); public native BroadcastOptions config(OptionalCollectiveConfig setter);
 }
